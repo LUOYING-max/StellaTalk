@@ -426,7 +426,21 @@
 
   function openConnectionForm(id) {
     var existing = id ? findById(state.connections, id) : null;
-    openModal(existing ? '编辑连接' : '添加连接', '<form data-form="connection" data-id="' + esc(id || '') + '">' + formField('名称', 'name', existing ? existing.name : '', 'text', 'required placeholder="例如：我的 OpenAI"') + formField('提供商', 'provider', existing ? existing.provider : 'mock', 'text', 'placeholder="mock / OpenAI / Anthropic"') + formField('模型', 'model', existing ? existing.model : '', 'text', 'placeholder="模型名称"') + formField('API 地址', 'endpoint', existing ? existing.endpoint : '', 'url', 'placeholder="https://..."') + formField('密钥（仅内存）', 'secret', '', 'password', 'placeholder="关闭页面后不会保留" autocomplete="off"') + '<div class="modal__actions"><button class="button button--ghost" type="button" data-action="close-modal">取消</button><button class="button button--primary" type="submit">保存</button></div></form>');
+    var provider = normalizedProvider(existing || { provider: 'deepseek' }) || 'deepseek';
+    var defaults = {
+      deepseek: { name: 'DeepSeek', model: 'deepseek-chat', endpoint: 'https://api.deepseek.com' },
+      openai: { name: 'OpenAI', model: 'gpt-4o-mini', endpoint: 'https://api.openai.com/v1' },
+      openai_compatible: { name: '兼容接口', model: '', endpoint: '' },
+      mock: { name: '演示连接', model: '', endpoint: '' }
+    };
+    var preset = defaults[provider] || defaults.deepseek;
+    var currentName = existing ? existing.name : preset.name;
+    var currentModel = existing ? existing.model : preset.model;
+    var currentEndpoint = existing ? existing.endpoint : preset.endpoint;
+    var providerOptions = [['deepseek', 'DeepSeek'], ['openai', 'OpenAI'], ['openai_compatible', 'OpenAI Compatible'], ['mock', '演示模式']].map(function (item) {
+      return '<option value="' + item[0] + '" ' + (provider === item[0] ? 'selected' : '') + '>' + item[1] + '</option>';
+    }).join('');
+    openModal(existing ? '编辑连接' : '添加连接', '<form data-form="connection" data-id="' + esc(id || '') + '">' + formField('名称', 'name', currentName, 'text', 'required placeholder="例如：我的 DeepSeek"') + '<label class="form-field"><span>提供商</span><select name="provider">' + providerOptions + '</select></label>' + formField('模型', 'model', currentModel, 'text', 'placeholder="例如：deepseek-chat"') + formField('API 地址', 'endpoint', currentEndpoint, 'url', 'placeholder="DeepSeek 可填 https://api.deepseek.com"') + formField('密钥（仅内存）', 'secret', '', 'password', 'placeholder="关闭页面后不会保留" autocomplete="off"') + '<small class="muted">DeepSeek 地址会自动补全为 /chat/completions。浏览器刷新后需要重新输入密钥。</small><div class="modal__actions"><button class="button button--ghost" type="button" data-action="close-modal">取消</button><button class="button button--primary" type="submit">保存</button></div></form>');
   }
 
   function openPersonaForm(id) {

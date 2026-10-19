@@ -1,6 +1,6 @@
 # 星语庭 · AI 聊天空间 MVP
 
-这是根据《AI聊天空间移动端App-第一版-前端本地存储设计》落地的可运行前端原型。当前仓库没有 Flutter/Dart 工具链，因此先用无依赖的移动端优先 Web 实现验证 M1–M4 的核心交互和本地数据模型；后续接入 Flutter 时可以复用页面字段和编排规则。
+这是根据《AI聊天空间移动端App-第一版-前端本地存储设计》落地的可运行移动端 Web App 原型。界面采用 QQ 式会话列表、聊天气泡和底部导航，使用星空主题；后续接入 Flutter 时可以复用页面字段和编排规则。
 
 ## 运行
 
@@ -18,10 +18,11 @@ npm start
 - 连接、角色、群聊空间、定时任务的本地 CRUD。
 - 非敏感配置写入 `localStorage`；API Key 只进入运行时内存中的 `keyVault`，普通存储只保存 `apiKeyRef` 和掩码。
 - 私聊模拟流式输出、停止生成、失败重试；消息和会话重启后仍保留。
+- 支持 DeepSeek、OpenAI 和 OpenAI Compatible 真实调用；浏览器通过本机 `/api/chat` 转发请求。
 - 群聊按轮次串行模拟多个角色发言，并记录运行结果。
 - 一次性/每天/每周任务、到期扫描和运行记录（浏览器打开应用时执行）。
 - 数据导出和清除全部本地数据；导出 JSON 不包含明文 Key。
 
 ## 边界
 
-这是前端本地 MVP，模型调用使用可替换的模拟 Provider，尚未接入真实供应商 API、SQLite/Drift、系统后台调度和本地通知。生产移动端需要将 `keyVault` 替换为 `flutter_secure_storage`，将持久层替换为 Drift，并在 Android/iOS 上接入系统调度能力。
+API Key 只在当前页面运行时内存中使用，不写入 `localStorage`、导出文件或 Git；刷新浏览器后需要重新输入。`/api/chat` 只是本机开发转发服务，生产移动端需要将 `keyVault` 替换为 `flutter_secure_storage`，将持久层替换为 Drift，并在 Android/iOS 上接入系统调度能力。
