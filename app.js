@@ -274,14 +274,14 @@
         '<span class="conversation-item__meta">' + esc(conversation.type === 'group' ? '群聊' : '私聊') + ' · ' + count + ' 条</span>' +
         '</button>';
     }).join('');
-    var messages = selected ? getMessages(selected.id).map(renderMessage).join('') : '<div class="empty-state"><p>还没有对话</p><button class="button button--primary" data-action="new-conversation">开始一次聊天</button></div>';
+    var messages = selected ? getMessages(selected.id).map(renderMessage).join('') : '<div class="empty-state"><p>还没有对话</p><button class="button button--primary" data-action="new-conversation">开始聊天</button></div>';
     var composer = selected ?
       '<form class="composer" data-form="send-message" data-conversation-id="' + esc(selected.id) + '">' +
         '<textarea name="content" rows="2" placeholder="输入消息，按 Enter 发送" aria-label="消息内容"></textarea>' +
         '<button class="button button--primary" type="submit">发送</button>' +
       '</form>' : '';
     return '<section class="page page--chat" aria-label="聊天">' +
-      '<div class="page-heading"><div><p class="eyebrow">STELLATALK</p><h1>聊天</h1><p class="muted">和你的连接、人格一起思考。</p></div><button class="button button--primary" data-action="new-conversation">新建对话</button></div>' +
+      '<div class="page-heading"><div><h1>聊天</h1><p class="muted">连接与人格的对话空间。</p></div><button class="button button--primary" data-action="new-conversation">新建对话</button></div>' +
       '<div class="chat-layout">' +
         '<aside class="conversation-list"><div class="section-heading"><h2>对话</h2><button class="icon-button" data-action="new-conversation" aria-label="新建对话">＋</button></div>' +
           (list || '<p class="muted empty-copy">暂无对话</p>') + '</aside>' +
@@ -307,7 +307,7 @@
     if (connection && normalizedProvider(connection) !== 'mock') {
       return providerLabel(connection) + (connection.model ? ' · ' + connection.model : '');
     }
-    return '私聊模拟流式回复';
+    return '本地测试模式';
   }
 
   function renderMessage(message) {
@@ -337,7 +337,7 @@
       var count = (space.conversationIds || []).length;
       return '<article class="entity-card"><div class="entity-card__head"><div><h2>' + esc(space.name) + '</h2><p class="muted">' + esc(space.description || '没有描述') + '</p></div><span class="badge">' + count + ' 个对话</span></div><div class="entity-card__actions"><button class="button button--ghost" data-action="edit-space" data-space-id="' + esc(space.id) + '">编辑</button><button class="button button--danger" data-action="delete-space" data-space-id="' + esc(space.id) + '">删除</button></div></article>';
     }).join('');
-    return '<section class="page page--spaces"><div class="page-heading"><div><p class="eyebrow">WORKSPACES</p><h1>空间</h1><p class="muted">把多个对话组织成可重复运行的工作流。</p></div><button class="button button--primary" data-action="new-space">新建空间</button></div><div class="entity-grid">' + (cards || '<div class="empty-state"><p>还没有空间</p><button class="button button--primary" data-action="new-space">创建第一个空间</button></div>') + '</div></section>';
+    return '<section class="page page--spaces"><div class="page-heading"><div><h1>空间</h1><p class="muted">整理对话，形成可复用的工作空间。</p></div><button class="button button--primary" data-action="new-space">新建空间</button></div><div class="entity-grid">' + (cards || '<div class="empty-state"><p>还没有空间</p><button class="button button--primary" data-action="new-space">创建空间</button></div>') + '</div></section>';
   }
 
   function renderTasks() {
@@ -350,7 +350,7 @@
       var schedule = findById(state.schedules, run.scheduleId);
       return '<li class="run-row"><span><strong>' + esc(schedule ? schedule.name : '手动运行') + '</strong><small>' + esc(formatDateTime(run.startedAt)) + '</small></span><span class="badge badge--' + esc(run.status) + '">' + esc(runStatusLabel(run.status)) + '</span></li>';
     }).join('');
-    return '<section class="page page--tasks"><div class="page-heading"><div><p class="eyebrow">AUTOMATIONS</p><h1>任务</h1><p class="muted">按顺序运行空间中的对话，并保留每次运行记录。</p></div><button class="button button--primary" data-action="new-schedule">新建任务</button></div><div class="task-grid"><div><div class="section-heading"><h2>计划任务</h2></div><div class="entity-stack">' + (schedules || '<div class="empty-state"><p>还没有计划任务</p><button class="button button--primary" data-action="new-schedule">创建任务</button></div>') + '</div></div><div class="run-history"><div class="section-heading"><h2>运行记录</h2></div><ul>' + (runs || '<li class="empty-copy">暂无运行记录</li>') + '</ul></div></div></section>';
+    return '<section class="page page--tasks"><div class="page-heading"><div><h1>任务</h1><p class="muted">按顺序运行空间中的对话。</p></div><button class="button button--primary" data-action="new-schedule">新建任务</button></div><div class="task-grid"><div><div class="section-heading"><h2>计划任务</h2></div><div class="entity-stack">' + (schedules || '<div class="empty-state"><p>还没有计划任务</p><button class="button button--primary" data-action="new-schedule">创建任务</button></div>') + '</div></div><div class="run-history"><div class="section-heading"><h2>运行记录</h2></div><ul>' + (runs || '<li class="empty-copy">暂无运行记录</li>') + '</ul></div></div></section>';
   }
 
   function renderSettings() {
@@ -360,7 +360,7 @@
     var personas = state.personas.map(function (persona) {
       return '<li class="settings-row"><span><strong>' + esc(persona.name) + '</strong><small>' + esc(persona.description || '没有描述') + '</small></span><button class="button button--danger button--small" data-action="delete-persona" data-persona-id="' + esc(persona.id) + '">删除</button></li>';
     }).join('');
-    return '<section class="page page--settings"><div class="page-heading"><div><p class="eyebrow">PREFERENCES</p><h1>设置</h1><p class="muted">管理模型连接、人格和本地数据。</p></div></div><div class="settings-grid"><section class="settings-card"><div class="section-heading"><div><h2>连接</h2><p class="muted">密钥只存于当前页面内存。</p></div><button class="button button--primary" data-action="new-connection">添加连接</button></div><ul class="settings-list">' + (connections || '<li class="empty-copy">暂无连接，聊天会使用模拟回复。</li>') + '</ul></section><section class="settings-card"><div class="section-heading"><div><h2>人格</h2><p class="muted">定义群聊中的参与者。</p></div><button class="button button--primary" data-action="new-persona">添加人格</button></div><ul class="settings-list">' + (personas || '<li class="empty-copy">暂无人格</li>') + '</ul></section><section class="settings-card settings-card--wide"><div class="section-heading"><div><h2>偏好与数据</h2><p class="muted">数据默认保存在当前浏览器。</p></div></div><form class="inline-form" data-form="settings"><label>主题<select name="theme"><option value="dark" ' + (state.settings.theme === 'dark' ? 'selected' : '') + '>深色</option><option value="light" ' + (state.settings.theme === 'light' ? 'selected' : '') + '>浅色</option></select></label><label class="checkbox-label"><input type="checkbox" name="enterToSend" ' + (state.settings.enterToSend ? 'checked' : '') + '> Enter 发送消息</label><button class="button button--primary" type="submit">保存偏好</button></form><div class="data-actions"><button class="button button--ghost" data-action="export-data">导出数据</button><button class="button button--danger" data-action="clear-data">清除本地数据</button></div></section></div></section>';
+    return '<section class="page page--settings"><div class="page-heading"><div><h1>设置</h1><p class="muted">连接、人格和本地数据。</p></div></div><div class="settings-grid"><section class="settings-card"><div class="section-heading"><div><h2>连接</h2><p class="muted">密钥仅保存在当前页面。</p></div><button class="button button--primary" data-action="new-connection">添加连接</button></div><ul class="settings-list">' + (connections || '<li class="empty-copy">暂无连接，先使用本地回复。</li>') + '</ul></section><section class="settings-card"><div class="section-heading"><div><h2>人格</h2><p class="muted">群聊中的参与者。</p></div><button class="button button--primary" data-action="new-persona">添加人格</button></div><ul class="settings-list">' + (personas || '<li class="empty-copy">暂无人格</li>') + '</ul></section><section class="settings-card settings-card--wide"><div class="section-heading"><div><h2>偏好与数据</h2><p class="muted">数据保存在当前浏览器。</p></div></div><form class="inline-form" data-form="settings"><label>主题<select name="theme"><option value="dark" ' + (state.settings.theme === 'dark' ? 'selected' : '') + '>深色</option><option value="light" ' + (state.settings.theme === 'light' ? 'selected' : '') + '>浅色</option></select></label><label class="checkbox-label"><input type="checkbox" name="enterToSend" ' + (state.settings.enterToSend ? 'checked' : '') + '> Enter 发送消息</label><button class="button button--primary" type="submit">保存偏好</button></form><div class="data-actions"><button class="button button--ghost" data-action="export-data">导出数据</button><button class="button button--danger" data-action="clear-data">清除本地数据</button></div></section></div></section>';
   }
 
   function formatDateTime(value) {
