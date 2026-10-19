@@ -9,6 +9,7 @@
   var state;
   var keyVault = Object.create(null);
   var streamTimers = Object.create(null);
+  var streamResolvers = Object.create(null);
   var initialized = false;
   var modal;
   var toastTimer;
@@ -515,11 +516,13 @@
     var tokens = text.match(/.{1,5}/gu) || [text];
     var index = 0;
     return new Promise(function (resolve) {
+      streamResolvers[message.id] = function () { resolve(message); };
       var timer = setInterval(function () {
         message.content += tokens[index++] || '';
         if (index >= tokens.length) {
           clearInterval(timer);
           delete streamTimers[message.id];
+          delete streamResolvers[message.id];
           message.status = 'complete';
           message.updatedAt = now();
           persist();
@@ -539,7 +542,9 @@
     var message = findById(state.messages, messageId);
     if (!message || message.status !== 'streaming') return false;
     if (streamTimers[messageId]) { clearInterval(streamTimers[messageId]); delete streamTimers[messageId]; }
-    message.status = 'cancelled'; message.updatedAt = now(); persist(); render(); notify('已停止生成', 'info'); return true;
+    message.status = 'cancelled'; message.updatedAt = now();
+    if (streamResolvers[messageId]) { var resolve = streamResolvers[messageId]; delete streamResolvers[messageId]; resolve(); }
+    persist(); render(); notify('已停止生成', 'info'); return true;
   }
 
   function retryMessage(messageId) {
@@ -570,7 +575,7 @@
       chain = chain.then(function (messages) {
         if (run) run.steps.push({ type: 'conversation', personaId: persona.id, status: 'running', startedAt: now() });
         return streamReply(conversation.id, prompt, persona).then(function (message) {
-          if (run) { var step = run.steps[run.steps.length - 1]; if (step) { step.status = 'completed'; step.finishedAt = now(); step.messageId = message && message.id; } persist(); }
+          if (run) { var step = run.steps[run.steps.length - 1]; if (step) { step.status = message && message.status === 'cancelled' ? 'cancelled' : 'completed'; step.finishedAt = now(); step.messageId = message && message.id; } persist(); }
           messages.push(message);
           return messages;
         });
@@ -623,7 +628,8 @@
   }
 
   function clearData() {
-    Object.keys(streamTimers).forEach(function (id) { clearInterval(streamTimers[id]); delete streamTimers[id]; });
+    Object.keys(streamTimers).forEach(function (id) { clearInterval(streamTimers[id]); delete streamTimers[id]; delete streamResolvers[id]; });
+    Object.keys(streamResolvers).forEach(function (id) { delete streamResolvers[id]; });
     state = blankState();
     Object.keys(keyVault).forEach(function (id) { delete keyVault[id]; });
     var storage = getStorage();
