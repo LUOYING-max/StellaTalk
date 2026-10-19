@@ -360,6 +360,7 @@
   }
 
   function openModal(title, body, options) {
+    if (typeof document === 'undefined') return;
     modal = getModal() || modal;
     if (!modal) return;
     var opts = options || {};
@@ -383,6 +384,7 @@
   }
 
   function closeModal() {
+    if (typeof document === 'undefined') return;
     if (!modal) modal = getModal();
     if (modal) {
       modal.classList.remove('is-open');
@@ -395,7 +397,7 @@
 
   function formField(label, name, value, type, extra) {
     var control = type === 'textarea' ? '<textarea name="' + name + '" rows="3">' + esc(value || '') + '</textarea>' : '<input type="' + (type || 'text') + '" name="' + name + '" value="' + esc(value || '') + '" ' + (extra || '') + '>';
-    return '<label>' + esc(label) + control + '</label>';
+    return '<label class="form-field"><span>' + esc(label) + '</span>' + control + '</label>';
   }
 
   function openConversationForm(id) {
