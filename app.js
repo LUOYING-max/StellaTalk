@@ -10,6 +10,7 @@
   var keyVault = Object.create(null);
   var streamTimers = Object.create(null);
   var streamResolvers = Object.create(null);
+  var streamControllers = Object.create(null);
   var initialized = false;
   var modal;
   var toastTimer;
@@ -285,7 +286,7 @@
         '<aside class="conversation-list"><div class="section-heading"><h2>对话</h2><button class="icon-button" data-action="new-conversation" aria-label="新建对话">＋</button></div>' +
           (list || '<p class="muted empty-copy">暂无对话</p>') + '</aside>' +
         '<div class="chat-panel">' +
-          (selected ? '<header class="chat-header"><div><h2>' + esc(selected.title) + '</h2><p class="muted">' + esc(selected.type === 'group' ? groupMemberLabel(selected) : '私聊模拟流式回复') + '</p></div><button class="button button--ghost" data-action="delete-conversation" data-conversation-id="' + esc(selected.id) + '">删除</button></header>' : '') +
+          (selected ? '<header class="chat-header"><div><h2>' + esc(selected.title) + '</h2><p class="muted">' + esc(conversationModeLabel(selected)) + '</p></div><button class="button button--ghost" data-action="delete-conversation" data-conversation-id="' + esc(selected.id) + '">删除</button></header>' : '') +
           '<div class="message-list" aria-live="polite">' + messages + '</div>' + composer +
         '</div>' +
       '</div>' +
@@ -300,15 +301,27 @@
     return names.length ? names.join('、') : '顺序群聊';
   }
 
+  function conversationModeLabel(conversation) {
+    if (conversation && conversation.type === 'group') return groupMemberLabel(conversation);
+    var connection = conversation && conversation.connectionId ? findById(state.connections, conversation.connectionId) : null;
+    if (connection && normalizedProvider(connection) !== 'mock') {
+      return providerLabel(connection) + (connection.model ? ' · ' + connection.model : '');
+    }
+    return '私聊模拟流式回复';
+  }
+
   function renderMessage(message) {
     var role = message.role || 'assistant';
     var label = role === 'user' ? '你' : (message.authorName || (role === 'system' ? '系统' : 'Stella'));
+    var source = message.provider && message.model
+      ? '<small class="message__source">' + esc(message.provider) + ' · ' + esc(message.model) + '</small>'
+      : '';
     var actions = message.status === 'streaming'
       ? '<button class="button button--ghost button--small" data-action="stop-stream" data-message-id="' + esc(message.id) + '">停止生成</button>'
       : (message.status === 'cancelled' || message.status === 'failed'
         ? '<button class="button button--ghost button--small" data-action="retry-message" data-message-id="' + esc(message.id) + '">重试</button>' : '');
     return '<article class="message message--' + esc(role) + ' ' + (message.status === 'streaming' ? 'is-streaming' : '') + '" data-message-id="' + esc(message.id) + '">' +
-      '<div class="message__meta"><strong>' + esc(label) + '</strong><time>' + esc(formatTime(message.createdAt)) + '</time></div>' +
+      '<div class="message__meta"><strong>' + esc(label) + '</strong>' + source + '<time>' + esc(formatTime(message.createdAt)) + '</time></div>' +
       '<div class="message__content">' + esc(message.content || '') + (message.status === 'streaming' ? '<span class="typing-cursor" aria-label="正在输入">▌</span>' : '') + '</div>' +
       (actions ? '<div class="message__actions">' + actions + '</div>' : '') +
     '</article>';
@@ -498,16 +511,132 @@
     return prefix + '这是一次模拟流式回复。我会围绕“' + clean.slice(0, 120) + '”继续思考，并把可执行的下一步列出来。';
   }
 
-  function streamReply(conversationId, prompt, persona) {
-    var conversation = getConversation(conversationId);
-    if (!conversation) return Promise.resolve(null);
-    var message = addMessage(conversationId, 'assistant', '', { status: 'streaming', authorName: persona ? persona.name : undefined });
+  function normalizedProvider(connection) {
+    return String(connection && connection.provider || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
+  }
+
+  function remoteConnection(connection) {
+    var provider = normalizedProvider(connection);
+    return !!(connection && (provider === 'deepseek' || provider === 'openai' || provider === 'openai_compatible') &&
+      connection.apiKeyRef && keyVault[connection.apiKeyRef] && typeof global.fetch === 'function');
+  }
+
+  function providerLabel(connection) {
+    var provider = normalizedProvider(connection);
+    if (provider === 'deepseek') return 'DeepSeek';
+    if (provider === 'openai') return 'OpenAI';
+    if (provider === 'openai_compatible') return 'OpenAI Compatible';
+    return String(connection && connection.provider || 'AI');
+  }
+
+  function safeRemoteError(error, response) {
+    var status = response && response.status;
+    if (status === 401 || status === 403) return 'AI连接失败：密钥无效或没有权限。';
+    if (status === 404) return 'AI连接失败：API 地址或模型不存在。';
+    if (status === 429) return 'AI连接失败：请求过于频繁，请稍后重试。';
+    if (status >= 500) return 'AI连接失败：服务暂时不可用，请稍后重试。';
+    if (error && error.name === 'AbortError') return '已停止生成。';
+    return 'AI连接失败，请检查网络、API 地址、模型和密钥。';
+  }
+
+  function responseText(payload) {
+    if (!payload || typeof payload !== 'object') return '';
+    if (typeof payload.content === 'string') return payload.content;
+    if (payload.message && typeof payload.message.content === 'string') return payload.message.content;
+    if (Array.isArray(payload.choices) && payload.choices[0]) {
+      var choice = payload.choices[0];
+      if (choice.message && typeof choice.message.content === 'string') return choice.message.content;
+      if (typeof choice.text === 'string') return choice.text;
+      if (choice.delta && typeof choice.delta.content === 'string') return choice.delta.content;
+    }
+    if (typeof payload.output_text === 'string') return payload.output_text;
+    if (payload.output && Array.isArray(payload.output)) {
+      return payload.output.map(function (item) {
+        if (typeof item === 'string') return item;
+        if (item && typeof item.text === 'string') return item.text;
+        if (item && Array.isArray(item.content)) return item.content.map(function (part) { return part && (part.text || part.content) || ''; }).join('');
+        return '';
+      }).join('');
+    }
+    return '';
+  }
+
+  function conversationMessages(conversationId, persona) {
+    var messages = getMessages(conversationId).filter(function (item) {
+      if (item.role === 'user' || item.role === 'system') return true;
+      return item.role === 'assistant' && item.status === 'complete' && String(item.content || '').trim();
+    }).map(function (item) {
+      return { role: item.role, content: String(item.content || '') };
+    });
+    if (persona && persona.instructions && !messages.some(function (item) { return item.role === 'system' && item.content === persona.instructions; })) {
+      messages.unshift({ role: 'system', content: persona.instructions });
+    }
+    return messages;
+  }
+
+  function remoteReply(conversation, prompt, persona, message, connection) {
+    var controller = typeof global.AbortController === 'function' ? new global.AbortController() : null;
+    if (controller) streamControllers[message.id] = controller;
+    var provider = normalizedProvider(connection);
+    var body = {
+      provider: provider,
+      model: String(connection.model || '').trim(),
+      endpoint: String(connection.endpoint || '').trim(),
+      apiKey: keyVault[connection.apiKeyRef],
+      messages: conversationMessages(conversation.id, persona),
+      conversationId: conversation.id
+    };
+    var options = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+    if (controller) options.signal = controller.signal;
+    return global.fetch('/api/chat', options).then(function (response) {
+      if (!response.ok) throw { response: response };
+      return response.text().then(function (raw) {
+        var payload;
+        try { payload = raw ? JSON.parse(raw) : null; } catch (ignore) { throw { response: response }; }
+        var text = responseText(payload);
+        if (!text.trim()) throw { response: response };
+        return text;
+      });
+    }).then(function (text) {
+      if (message.status !== 'streaming') return message;
+      message.content = text;
+      message.status = 'complete';
+      message.provider = providerLabel(connection);
+      message.model = String(connection.model || '').trim() || '默认模型';
+      message.updatedAt = now();
+      persist();
+      render();
+      return message;
+    }).catch(function (error) {
+      if (message.status === 'cancelled') return message;
+      message.status = 'failed';
+      message.error = safeRemoteError(error, error && error.response);
+      message.content = message.error;
+      message.updatedAt = now();
+      persist();
+      render();
+      notify(message.error, 'error');
+      return message;
+    }).then(function (result) {
+      delete streamControllers[message.id];
+      return result;
+    });
+  }
+
+  function streamMockReply(conversation, prompt, persona, message) {
     var text = mockText(conversation, prompt, persona);
     var tokens = text.match(/.{1,5}/gu) || [text];
     var index = 0;
     return new Promise(function (resolve) {
       streamResolvers[message.id] = function () { resolve(message); };
       var timer = setInterval(function () {
+        if (message.status !== 'streaming') {
+          clearInterval(timer);
+          delete streamTimers[message.id];
+          delete streamResolvers[message.id];
+          resolve(message);
+          return;
+        }
         message.content += tokens[index++] || '';
         if (index >= tokens.length) {
           clearInterval(timer);
@@ -528,10 +657,20 @@
     });
   }
 
+  function streamReply(conversationId, prompt, persona) {
+    var conversation = getConversation(conversationId);
+    if (!conversation) return Promise.resolve(null);
+    var message = addMessage(conversationId, 'assistant', '', { status: 'streaming', authorName: persona ? persona.name : undefined });
+    var connection = conversation.connectionId ? findById(state.connections, conversation.connectionId) : null;
+    if (remoteConnection(connection)) return remoteReply(conversation, prompt, persona, message, connection);
+    return streamMockReply(conversation, prompt, persona, message);
+  }
+
   function stopStream(messageId) {
     var message = findById(state.messages, messageId);
     if (!message || message.status !== 'streaming') return false;
     if (streamTimers[messageId]) { clearInterval(streamTimers[messageId]); delete streamTimers[messageId]; }
+    if (streamControllers[messageId]) { try { streamControllers[messageId].abort(); } catch (ignore) {} delete streamControllers[messageId]; }
     message.status = 'cancelled'; message.updatedAt = now();
     if (streamResolvers[messageId]) { var resolve = streamResolvers[messageId]; delete streamResolvers[messageId]; resolve(); }
     persist(); render(); notify('已停止生成', 'info'); return true;
@@ -620,6 +759,7 @@
   function clearData() {
     Object.keys(streamTimers).forEach(function (id) { clearInterval(streamTimers[id]); delete streamTimers[id]; delete streamResolvers[id]; });
     Object.keys(streamResolvers).forEach(function (id) { delete streamResolvers[id]; });
+    Object.keys(streamControllers).forEach(function (id) { try { streamControllers[id].abort(); } catch (ignore) {} delete streamControllers[id]; });
     state = blankState();
     Object.keys(keyVault).forEach(function (id) { delete keyVault[id]; });
     var storage = getStorage();
