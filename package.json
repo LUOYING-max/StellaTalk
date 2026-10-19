@@ -1,0 +1,9 @@
+{
+  "name": "stellatalk-mvp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "星语庭 AI 聊天空间本地优先 MVP",
+  "scripts": {
+    "start": "node server.mjs"
+  }
+}

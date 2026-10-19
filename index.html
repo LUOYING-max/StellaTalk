@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#10172b" />
+    <meta name="description" content="星语庭 — 本地优先的 AI 聊天空间" />
+    <title>星语庭 · AI 聊天空间</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell" id="app-shell">
+      <aside class="sidebar" id="sidebar">
+        <div class="brand-row">
+          <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></div>
+          <div>
+            <div class="brand-name">星语庭</div>
+            <div class="brand-subtitle">LOCAL AI STUDIO</div>
+          </div>
+          <button class="icon-btn sidebar-close" id="sidebar-close" aria-label="关闭菜单">×</button>
+        </div>
+
+        <div class="local-badge"><span class="pulse-dot"></span><span>本地模式</span><span class="local-badge-sep">·</span><span id="connection-count">0 个连接</span></div>
+
+        <nav class="main-nav" aria-label="主导航">
+          <button class="nav-item active" data-view="chat"><span class="nav-icon">⌁</span><span>聊天</span><span class="nav-count" id="chat-count">0</span></button>
+          <button class="nav-item" data-view="spaces"><span class="nav-icon">◈</span><span>空间</span><span class="nav-count" id="space-count">0</span></button>
+          <button class="nav-item" data-view="schedules"><span class="nav-icon">◷</span><span>任务</span><span class="nav-count" id="schedule-count">0</span></button>
+          <button class="nav-item" data-view="settings"><span class="nav-icon">⚙</span><span>设置</span></button>
+        </nav>
+
+        <div class="sidebar-bottom">
+          <div class="privacy-note"><span class="privacy-icon">⌾</span><div><strong>数据只在本机</strong><p>密钥由设备保险库保护</p></div></div>
+          <div class="sidebar-version">STELLA / MVP 01</div>
+        </div>
+      </aside>
+
+      <main class="main-area">
+        <header class="topbar">
+          <button class="icon-btn mobile-menu" id="mobile-menu-toggle" aria-label="打开菜单">☰</button>
+          <div class="breadcrumb"><span class="breadcrumb-root">星语庭</span><span class="breadcrumb-slash">/</span><span id="page-label">聊天</span></div>
+          <div class="topbar-actions"><span class="sync-status"><span class="sync-dot"></span>本地已保存</span><button class="avatar-btn" id="profile-button" aria-label="个人设置">ME</button></div>
+        </header>
+
+        <section class="view-root" id="view-root" aria-live="polite"></section>
+      </main>
+    </div>
+
+    <div class="modal-backdrop" id="global-modal" hidden>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-head"><div><div class="eyebrow" id="modal-eyebrow">编辑</div><h2 id="modal-title">新建</h2></div><button class="icon-btn" data-action="close-modal" aria-label="关闭">×</button></div>
+        <div id="modal-body"></div>
+      </div>
+    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="app.js" defer></script>
+  </body>
+</html>
