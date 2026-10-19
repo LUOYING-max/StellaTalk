@@ -364,20 +364,10 @@
     modal = getModal() || modal;
     if (!modal) return;
     var opts = options || {};
-    modal.dataset.action = 'close-modal';
-    // Reuse the scaffold's modal card when present so its existing styles and
-    // hidden attribute continue to work. The fallback markup supports a
-    // minimal host page that only provides #global-modal.
-    var modalBody = modal.querySelector('#modal-body');
-    var modalTitle = modal.querySelector('#modal-title');
-    if (modalBody && modalTitle) {
-      modalTitle.textContent = title;
-      modalBody.innerHTML = body;
-      modal.hidden = false;
-    } else {
-      modal.innerHTML = '<div class="modal-backdrop" data-action="close-modal"><section class="modal modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title" data-modal-panel><header class="modal__head modal-head"><h2 id="modal-title">' + esc(title) + '</h2><button class="icon-button icon-btn" type="button" data-action="close-modal" aria-label="关闭">×</button></header><div class="modal__body" id="modal-body">' + body + '</div></section></div>';
-      modal.hidden = false;
-    }
+    // Always rebuild the dialog. Reusing the shell can leave the initial
+    // placeholder title/body visible when the host markup was already hidden.
+    modal.innerHTML = '<div class="modal-backdrop" data-action="close-modal"><section class="modal modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title" data-modal-panel><header class="modal__head modal-head"><div><div class="eyebrow">编辑</div><h2 id="modal-title">' + esc(title) + '</h2></div><button class="icon-button icon-btn" type="button" data-action="close-modal" aria-label="关闭">×</button></header><div class="modal__body" id="modal-body">' + body + '</div></section></div>';
+    modal.hidden = false;
     modal.classList.add('is-open');
     var first = modal.querySelector('input, textarea, select');
     if (first && !opts.noFocus) setTimeout(function () { first.focus(); }, 0);
@@ -389,9 +379,7 @@
     if (modal) {
       modal.classList.remove('is-open');
       modal.hidden = true;
-      delete modal.dataset.action;
-      var body = modal.querySelector('#modal-body');
-      if (body) body.innerHTML = '';
+      modal.innerHTML = '';
     }
   }
 
