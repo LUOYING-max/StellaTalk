@@ -404,7 +404,9 @@
   function openConversationForm(id) {
     var existing = id ? getConversation(id) : null;
     var selectedType = existing ? existing.type : 'private';
-    var connectionOptions = '<option value="">模拟连接</option>' + state.connections.map(function (connection) { return '<option value="' + esc(connection.id) + '" ' + (existing && existing.connectionId === connection.id ? 'selected' : '') + '>' + esc(connection.name) + '</option>'; }).join('');
+    var defaultConnection = !existing && state.connections.find(function (connection) { return isRemoteProvider(connection); }) || (!existing && state.connections[0]);
+    var selectedConnectionId = existing ? existing.connectionId : (defaultConnection ? defaultConnection.id : '');
+    var connectionOptions = '<option value="" ' + (!selectedConnectionId ? 'selected' : '') + '>模拟连接（演示）</option>' + state.connections.map(function (connection) { return '<option value="' + esc(connection.id) + '" ' + (selectedConnectionId === connection.id ? 'selected' : '') + '>' + esc(connection.name) + '</option>'; }).join('');
     var personaOptions = state.personas.map(function (persona) { return '<label class="checkbox-label"><input type="checkbox" name="memberPersonaIds" value="' + esc(persona.id) + '" ' + (existing && (existing.memberPersonaIds || []).indexOf(persona.id) >= 0 ? 'checked' : '') + '>' + esc(persona.name) + '</label>'; }).join('');
     openModal(existing ? '编辑对话' : '新建对话', '<form data-form="conversation" data-id="' + esc(id || '') + '">' + formField('标题', 'title', existing ? existing.title : '', 'text', 'required placeholder="例如：产品讨论"') + '<label>类型<select name="type"><option value="private" ' + (selectedType === 'private' ? 'selected' : '') + '>私聊</option><option value="group" ' + (selectedType === 'group' ? 'selected' : '') + '>群聊（顺序运行）</option></select></label><label>连接<select name="connectionId">' + connectionOptions + '</select></label><fieldset><legend>群聊人格</legend>' + (personaOptions || '<span class="muted">请先创建人格</span>') + '</fieldset><div class="modal__actions"><button class="button button--ghost" type="button" data-action="close-modal">取消</button><button class="button button--primary" type="submit">保存</button></div></form>');
   }
@@ -515,9 +517,14 @@
     return String(connection && connection.provider || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
   }
 
+  function isRemoteProvider(connection) {
+    var provider = normalizedProvider(connection);
+    return provider === 'deepseek' || provider === 'openai' || provider === 'openai_compatible';
+  }
+
   function remoteConnection(connection) {
     var provider = normalizedProvider(connection);
-    return !!(connection && (provider === 'deepseek' || provider === 'openai' || provider === 'openai_compatible') &&
+    return !!(connection && isRemoteProvider(connection) &&
       connection.apiKeyRef && keyVault[connection.apiKeyRef] && typeof global.fetch === 'function');
   }
 
@@ -662,6 +669,13 @@
     if (!conversation) return Promise.resolve(null);
     var message = addMessage(conversationId, 'assistant', '', { status: 'streaming', authorName: persona ? persona.name : undefined });
     var connection = conversation.connectionId ? findById(state.connections, conversation.connectionId) : null;
+    if (connection && isRemoteProvider(connection) && !remoteConnection(connection)) {
+      message.status = 'failed';
+      message.content = '请到“设置 → 连接”重新输入 API 密钥后再发送。密钥只保存在当前页面内存中。';
+      message.error = 'missing_api_key';
+      persist(); render(); notify('当前连接没有可用的 API 密钥', 'error');
+      return Promise.resolve(message);
+    }
     if (remoteConnection(connection)) return remoteReply(conversation, prompt, persona, message, connection);
     return streamMockReply(conversation, prompt, persona, message);
   }
