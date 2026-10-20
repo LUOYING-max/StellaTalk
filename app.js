@@ -34,7 +34,7 @@
     runs: [],
     settings: {
       activePage: 'chat',
-      theme: 'dark',
+      theme: 'light',
       enterToSend: true,
       defaultProvider: 'mock'
     }
@@ -204,6 +204,12 @@
     var labels = { chat: '聊天', spaces: '空间', tasks: '任务', schedules: '任务', settings: '设置' };
     var pageLabel = document.getElementById('page-label');
     if (pageLabel) pageLabel.textContent = labels[state.settings.activePage] || '聊天';
+    var modelLabel = document.getElementById('header-model-label');
+    if (modelLabel) {
+      var activeConversation = getConversation(state.settings.activeConversationId);
+      var activeConnection = activeConversation && activeConversation.connectionId ? findById(state.connections, activeConversation.connectionId) : null;
+      modelLabel.textContent = activeConnection ? providerLabel(activeConnection) : 'StellaTalk';
+    }
     var countNodes = {
       'connection-count': state.connections.length + ' 个连接',
       'chat-count': state.conversations.length,
@@ -211,13 +217,29 @@
       'schedule-count': state.schedules.length
     };
     Object.keys(countNodes).forEach(function (id) { var node = document.getElementById(id); if (node) node.textContent = countNodes[id]; });
+    renderSidebar();
+  }
+
+  function renderSidebar() {
+    var root = document.getElementById('sidebar-conversations');
+    if (!root) return;
+    var queryNode = document.getElementById('conversation-search');
+    var query = queryNode ? String(queryNode.value || '').trim().toLowerCase() : '';
+    var conversations = state.conversations.filter(function (conversation) {
+      return !query || String(conversation.title || '').toLowerCase().indexOf(query) >= 0;
+    });
+    root.innerHTML = conversations.slice().sort(function (a, b) { return String(b.updatedAt || b.createdAt).localeCompare(String(a.updatedAt || a.createdAt)); }).map(function (conversation) {
+      var active = state.settings.activeConversationId === conversation.id;
+      var count = getMessages(conversation.id).length;
+      return '<div class="conversation-item ' + (active ? 'is-active active' : '') + '"><button class="conversation-open" data-action="select-conversation" data-conversation-id="' + esc(conversation.id) + '"><span class="conversation-item__title">' + esc(conversation.title || '未命名对话') + '</span><span class="conversation-item__meta">' + esc(conversation.type === 'group' ? '群聊' : (count ? formatTime(conversation.updatedAt) : '新对话')) + '</span></button><button class="conversation-delete" data-action="delete-conversation" data-conversation-id="' + esc(conversation.id) + '" aria-label="删除对话">×</button></div>';
+    }).join('') || '<p class="sidebar-empty">' + (query ? '没有匹配的对话' : '还没有对话，开始一次新的聊天吧。') + '</p>';
   }
 
   function render() {
     if (typeof document === 'undefined') return;
     var root = ensureScaffold();
     renderNav();
-    document.documentElement.dataset.theme = state.settings.theme || 'dark';
+    document.documentElement.dataset.theme = state.settings.theme || 'light';
     var pages = {
       chat: renderChat,
       spaces: renderSpaces,
@@ -267,30 +289,16 @@
       state.settings.activeConversationId = selected.id;
       persist();
     }
-    var list = state.conversations.map(function (conversation) {
-      var count = getMessages(conversation.id).length;
-      return '<button class="conversation-item ' + (selected && selected.id === conversation.id ? 'is-active' : '') + '" data-action="select-conversation" data-conversation-id="' + esc(conversation.id) + '">' +
-        '<span class="conversation-item__title">' + esc(conversation.title || '未命名对话') + '</span>' +
-        '<span class="conversation-item__meta">' + esc(conversation.type === 'group' ? '群聊' : '私聊') + ' · ' + count + ' 条</span>' +
-        '</button>';
+    var messages = selected ? getMessages(selected.id).map(renderMessage).join('') : '';
+    var connectionOptions = state.connections.map(function (connection) {
+      return '<option value="' + esc(connection.id) + '" ' + (selected && selected.connectionId === connection.id ? 'selected' : '') + '>' + esc(connection.name) + '</option>';
     }).join('');
-    var messages = selected ? getMessages(selected.id).map(renderMessage).join('') : '<div class="empty-state"><p>还没有对话</p><button class="button button--primary" data-action="new-conversation">开始聊天</button></div>';
-    var composer = selected ?
-      '<form class="composer" data-form="send-message" data-conversation-id="' + esc(selected.id) + '">' +
-        '<textarea name="content" rows="2" placeholder="输入消息，按 Enter 发送" aria-label="消息内容"></textarea>' +
-        '<button class="button button--primary" type="submit">发送</button>' +
-      '</form>' : '';
-    return '<section class="page page--chat" aria-label="聊天">' +
-      '<div class="page-heading"><div><h1>聊天</h1><p class="muted">连接与人格的对话空间。</p></div><button class="button button--primary" data-action="new-conversation">新建对话</button></div>' +
-      '<div class="chat-layout">' +
-        '<aside class="conversation-list"><div class="section-heading"><h2>对话</h2><button class="icon-button" data-action="new-conversation" aria-label="新建对话">＋</button></div>' +
-          (list || '<p class="muted empty-copy">暂无对话</p>') + '</aside>' +
-        '<div class="chat-panel">' +
-          (selected ? '<header class="chat-header"><div><h2>' + esc(selected.title) + '</h2><p class="muted">' + esc(conversationModeLabel(selected)) + '</p></div><button class="button button--ghost" data-action="delete-conversation" data-conversation-id="' + esc(selected.id) + '">删除</button></header>' : '') +
-          '<div class="message-list" aria-live="polite">' + messages + '</div>' + composer +
-        '</div>' +
-      '</div>' +
-    '</section>';
+    var welcome = '<div class="chat-welcome"><div class="welcome-mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M24 5.5 28.5 19.5 42.5 24l-14 4.5L24 42.5l-4.5-14L5.5 24l14-4.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" /><path d="m37 7 .9 2.8L41 11l-3.1 1.2L37 15l-1.2-2.8L32.7 11l3.1-1.2Z" stroke="currentColor" stroke-width="1.2" /></svg></div><span class="welcome-kicker">你的想法，值得继续</span><h1>今天，有什么新想法？</h1><p>把问题交给 Stella，让思考自然发生。</p></div>';
+    var composer = '<div class="composer-dock"><form class="composer" data-form="send-message" data-conversation-id="' + esc(selected ? selected.id : '') + '"><div class="composer-wrap"><textarea name="content" rows="1" placeholder="给 Stella 发消息" aria-label="消息内容"></textarea><button class="send-button" type="submit" aria-label="发送消息"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6" /></svg></button></div><div class="composer-toolbar"><div class="composer-left"><button class="composer-tool" type="button" data-action="new-conversation"><span>＋</span> 新对话</button><label class="composer-model"><span>连接</span><select name="connectionId" aria-label="选择 AI 连接"><option value="">本地测试</option>' + connectionOptions + '</select></label></div><span class="composer-hint">Enter 发送 · Shift Enter 换行</span></div></form><div class="prompt-suggestions"><button class="prompt-card" data-action="fill-prompt" data-prompt="帮我整理一个清晰的计划"><span class="prompt-icon">✦</span><span><strong>整理一个计划</strong><small>把想法变成下一步</small></span></button><button class="prompt-card" data-action="fill-prompt" data-prompt="帮我分析这个问题"><span class="prompt-icon">◌</span><span><strong>分析一个问题</strong><small>从不同角度深入思考</small></span></button><button class="prompt-card" data-action="fill-prompt" data-prompt="帮我写一段文字"><span class="prompt-icon">Aa</span><span><strong>写一段文字</strong><small>从草稿开始表达</small></span></button><button class="prompt-card" data-action="fill-prompt" data-prompt="给我一些灵感"><span class="prompt-icon">⌁</span><span><strong>获得一些灵感</strong><small>打开新的可能性</small></span></button></div><p class="composer-note">Stella 可能会犯错，请核对重要信息。</p></div>';
+    if (!selected) {
+      return '<section class="page page--chat is-welcome" aria-label="聊天"><div class="welcome-shell"><div class="message-list"><div class="message-thread">' + welcome + '</div></div>' + composer + '</div></section>';
+    }
+    return '<section class="page page--chat" aria-label="聊天"><div class="chat-layout"><div class="chat-panel"><header class="chat-header"><div class="chat-title-wrap"><button class="icon-button chat-back" data-action="start-chat" aria-label="新建对话">＋</button><div><h2>' + esc(selected.title) + '</h2><p class="muted">' + esc(conversationModeLabel(selected)) + '</p></div></div><div class="chat-header-actions"><button class="icon-button" data-action="edit-conversation" data-conversation-id="' + esc(selected.id) + '" aria-label="编辑对话">⋯</button><button class="icon-button" data-action="delete-conversation" data-conversation-id="' + esc(selected.id) + '" aria-label="删除对话">×</button></div></header><div class="message-list" aria-live="polite"><div class="message-thread">' + (messages || '<div class="empty-state"><p>从这里开始聊天</p></div>') + '</div></div>' + composer + '</div></div></section>';
   }
 
   function groupMemberLabel(conversation) {
@@ -811,13 +819,31 @@
     var actionNode = event.target.closest && event.target.closest('[data-action]');
     if (!actionNode) return;
     var action = actionNode.dataset.action;
+    if (action === 'close-sidebar') {
+      document.body.classList.remove('menu-open');
+      var openSidebar = document.getElementById('sidebar');
+      if (openSidebar) openSidebar.classList.remove('open');
+      var menuButton = document.getElementById('mobile-menu-toggle');
+      if (menuButton) menuButton.setAttribute('aria-expanded', 'false');
+      return;
+    }
+    if (action === 'toggle-theme') {
+      state.settings.theme = state.settings.theme === 'dark' ? 'light' : 'dark';
+      persist(); render(); return;
+    }
+    if (action === 'fill-prompt') {
+      var promptBox = document.querySelector('[data-form="send-message"] textarea[name="content"]');
+      if (promptBox) { promptBox.value = actionNode.dataset.prompt || ''; promptBox.focus(); }
+      return;
+    }
+    if (action === 'choose-model') return setPage('settings');
     if (action === 'close-modal') {
       // The backdrop owns the close action; clicks inside the dialog should
       // keep it open, while the explicit X button always closes it.
       if (actionNode.classList.contains('modal-backdrop') && event.target.closest('[data-modal-panel], .modal-card, [role="dialog"]')) return;
       closeModal(); return;
     }
-    if (action === 'new-conversation' || action === 'create-conversation' || action === 'new-chat') return openConversationForm();
+    if (action === 'new-conversation' || action === 'create-conversation' || action === 'new-chat' || action === 'start-chat') return openConversationForm();
     if (action === 'edit-conversation') return openConversationForm(actionNode.dataset.conversationId);
     if (action === 'select-conversation') { state.settings.activeConversationId = actionNode.dataset.conversationId; persist(); render(); return; }
     if (action === 'stop-stream') return stopStream(actionNode.dataset.messageId);
@@ -849,7 +875,23 @@
     var data = readForm(form);
     if (formType === 'send-message') {
       var textarea = form.querySelector('[name="content"]');
-      if (textarea && textarea.value.trim()) { var content = textarea.value; textarea.value = ''; sendMessage(form.dataset.conversationId, content); }
+      if (textarea && textarea.value.trim()) {
+        var content = textarea.value.trim();
+        var conversationId = form.dataset.conversationId || '';
+        var selectedConnection = data.connectionId || '';
+        if (!conversationId) {
+          var quick = { id: uid('conversation'), title: content.slice(0, 28) + (content.length > 28 ? '…' : ''), type: 'private', connectionId: selectedConnection, memberPersonaIds: [], createdAt: now(), updatedAt: now() };
+          state.conversations.push(quick);
+          state.settings.activeConversationId = quick.id;
+          conversationId = quick.id;
+          persist();
+        } else if (selectedConnection) {
+          var activeConversation = getConversation(conversationId);
+          if (activeConversation) { activeConversation.connectionId = selectedConnection; persist(); }
+        }
+        textarea.value = '';
+        sendMessage(conversationId, content);
+      }
       return;
     }
     if (formType === 'conversation') return saveConversation(data, form.dataset.id || null);
@@ -878,11 +920,13 @@
     document.addEventListener('submit', onSubmit);
     document.addEventListener('keydown', onKeyDown);
     var menu = document.getElementById('mobile-menu-toggle');
-    if (menu) menu.addEventListener('click', function () { document.body.classList.toggle('menu-open'); var sidebar = document.getElementById('sidebar'); if (sidebar) sidebar.classList.toggle('open'); });
+    if (menu) menu.addEventListener('click', function () { var open = !document.body.classList.contains('menu-open'); document.body.classList.toggle('menu-open', open); var sidebar = document.getElementById('sidebar'); if (sidebar) sidebar.classList.toggle('open', open); menu.setAttribute('aria-expanded', open ? 'true' : 'false'); var backdrop = document.querySelector('.sidebar-backdrop'); if (backdrop) backdrop.hidden = !open; });
     var closeMenu = document.getElementById('sidebar-close');
-    if (closeMenu) closeMenu.addEventListener('click', function () { document.body.classList.remove('menu-open'); var sidebar = document.getElementById('sidebar'); if (sidebar) sidebar.classList.remove('open'); });
+    if (closeMenu) closeMenu.addEventListener('click', function () { document.body.classList.remove('menu-open'); var sidebar = document.getElementById('sidebar'); if (sidebar) sidebar.classList.remove('open'); var backdrop = document.querySelector('.sidebar-backdrop'); if (backdrop) backdrop.hidden = true; if (menu) menu.setAttribute('aria-expanded', 'false'); });
     var profile = document.getElementById('profile-button');
     if (profile) profile.addEventListener('click', function () { setPage('settings'); });
+    var search = document.getElementById('conversation-search');
+    if (search) search.addEventListener('input', renderSidebar);
     render();
     return api;
   }
