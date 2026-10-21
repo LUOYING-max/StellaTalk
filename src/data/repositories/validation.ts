@@ -1,0 +1,390 @@
+import { APP_THEMES } from "../models";
+import { validateAvatar } from "../../core/media/avatar";
+import type {
+  AiConnection,
+  Persona,
+  Conversation,
+  Space,
+  SpaceMember,
+  Message,
+  Schedule,
+  ScheduleRun,
+  AppSettings,
+} from "../models";
+
+export interface BackupData {
+  connections: AiConnection[];
+  personas: Persona[];
+  conversations: Conversation[];
+  spaces: Space[];
+  members: SpaceMember[];
+  messages: Message[];
+  schedules: Schedule[];
+  runs: ScheduleRun[];
+  settings: AppSettings;
+}
+type Rule = { validate: (value: unknown) => boolean; optional?: boolean };
+type Shape = Record<string, Rule>;
+const str = (max = 200, min = 0): Rule => ({
+  validate: (value) =>
+    typeof value === "string" && value.length >= min && value.length <= max,
+});
+const number = (min = 0, max = 8.64e15, integer = true): Rule => ({
+  validate: (value) =>
+    typeof value === "number" &&
+    Number.isFinite(value) &&
+    value >= min &&
+    value <= max &&
+    (!integer || Number.isInteger(value)),
+});
+const bool: Rule = { validate: (value) => typeof value === "boolean" };
+const one = (...values: string[]): Rule => ({
+  validate: (value) => typeof value === "string" && values.includes(value),
+});
+const optional = (rule: Rule): Rule => ({ ...rule, optional: true });
+const id = str(200, 1);
+const stamp = { createdAt: number(), updatedAt: number() };
+export const shapes = {
+  connections: {
+    id,
+    providerType: one("openai", "anthropic", "gemini"),
+    displayName: str(100, 1),
+    baseUrl: str(2048, 1),
+    apiKeyRef: id,
+    defaultModel: str(200),
+    enabled: bool,
+    requestTimeoutMs: number(1000, 3_600_000),
+    maxRetries: number(0, 5),
+    allowLocalHttp: optional(bool),
+    ...stamp,
+  },
+  personas: {
+    id,
+    name: str(100, 1),
+    avatar: { validate: validateAvatar },
+    description: str(2000),
+    systemPrompt: str(100_000),
+    connectionId: str(),
+    model: str(200),
+    temperature: number(0, 2, false),
+    maxOutputTokens: number(1, 1_000_000),
+    memoryEnabled: bool,
+    ...stamp,
+  },
+  conversations: {
+    id,
+    kind: one("private", "group", "task_run"),
+    title: str(500, 1),
+    personaId: optional(id),
+    spaceId: optional(id),
+    summary: optional(str(100_000)),
+    lastMessageAt: number(),
+    createdAt: number(),
+  },
+  spaces: {
+    id,
+    name: str(100, 1),
+    description: str(2000),
+    icon: str(1000),
+    color: str(100),
+    groupPrompt: str(100_000),
+    turnPolicy: one("round_robin", "moderator", "mention"),
+    maxRounds: number(1, 20),
+    maxCalls: number(1, 100),
+    maxOutputTokens: number(1, 1_000_000),
+    ...stamp,
+  },
+  members: {
+    spaceId: id,
+    personaId: id,
+    sortOrder: number(0, 1000),
+    isModerator: bool,
+  },
+  messages: {
+    id,
+    conversationId: id,
+    senderType: one("user", "assistant", "system"),
+    senderPersonaId: optional(id),
+    content: str(2_000_000),
+    status: one("sending", "streaming", "sent", "failed", "cancelled"),
+    providerType: optional(str(100)),
+    model: optional(str(200)),
+    promptTokens: optional(number()),
+    completionTokens: optional(number()),
+    createdAt: number(),
+    completedAt: optional(number()),
+    errorCode: optional(str(100)),
+    errorMessage: optional(str(1000)),
+    durationMs: optional(number()),
+  },
+  schedules: {
+    id,
+    name: str(100, 1),
+    enabled: bool,
+    scheduleType: one("once", "daily", "weekly"),
+    localTime: {
+      validate: (value) =>
+        typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value),
+    },
+    weekdays: {
+      validate: (value) =>
+        Array.isArray(value) &&
+        value.length <= 7 &&
+        new Set(value).size === value.length &&
+        value.every((day) => Number.isInteger(day) && day >= 0 && day <= 6),
+    },
+    nextRunAt: number(),
+    timezone: str(100, 1),
+    targetType: one("persona", "space"),
+    targetId: id,
+    prompt: str(100_000, 1),
+    notificationEnabled: bool,
+    missedPolicy: one("skip", "latest"),
+    ...stamp,
+  },
+  runs: {
+    id,
+    scheduleId: id,
+    scheduledFor: number(),
+    startedAt: number(),
+    finishedAt: optional(number()),
+    status: one("pending", "running", "success", "failed", "skipped"),
+    conversationId: optional(id),
+    errorCode: optional(str(100)),
+    errorMessage: optional(str(1000)),
+    leaseExpiresAt: number(),
+    retryOf: optional(id),
+  },
+  settings: {
+    theme: one(...APP_THEMES),
+    userAvatar: { validate: validateAvatar },
+    historyEnabled: bool,
+    enterToSend: bool,
+    cancelWhenHidden: bool,
+  },
+} satisfies Record<string, Shape>;
+export type EntityName = keyof typeof shapes;
+
+export function plain(value: unknown): value is Record<string, unknown> {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value) &&
+    Object.getPrototypeOf(value) === Object.prototype
+  );
+}
+export function invalid(message: string): never {
+  throw new Error(`本地数据校验失败：${message}`);
+}
+
+export function validateRecord<T>(
+  name: EntityName,
+  input: unknown,
+  strict = true,
+): T {
+  if (!plain(input)) invalid(`${name} 应为对象。`);
+  const shape: Shape = shapes[name];
+  if (
+    strict &&
+    Object.keys(input).some(
+      (key) => !Object.prototype.hasOwnProperty.call(shape, key),
+    )
+  )
+    invalid(`${name} 含有不支持的字段。`);
+  const result: Record<string, unknown> = {};
+  for (const [key, rule] of Object.entries(shape)) {
+    // 添加头像前的设置与 v2 备份只缺少此新字段，其他必填校验保持严格。
+    const value =
+      name === "settings" && key === "userAvatar" && input[key] === undefined
+        ? ""
+        : input[key];
+    if (value === undefined && rule.optional) continue;
+    if (!rule.validate(value)) invalid(`${name}.${key} 格式无效。`);
+    result[key] = value;
+  }
+  if (name === "connections") {
+    let url: URL;
+    try {
+      url = new URL(String(result.baseUrl));
+    } catch {
+      invalid("服务地址无效。");
+    }
+    const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+    if (
+      url.username ||
+      url.password ||
+      url.search ||
+      url.hash ||
+      (url.protocol !== "https:" &&
+        !(url.protocol === "http:" && local && result.allowLocalHttp))
+    )
+      invalid("服务地址必须为 HTTPS，不能包含凭据或查询参数。");
+  }
+  if (name === "schedules") {
+    try {
+      new Intl.DateTimeFormat("en", {
+        timeZone: String(result.timezone),
+      }).format();
+    } catch {
+      invalid("任务时区无效。");
+    }
+    if (
+      result.scheduleType === "weekly" &&
+      !(result.weekdays as number[]).length
+    )
+      invalid("每周任务至少选择一天。");
+  }
+  return result as T;
+}
+
+export const DEFAULT_SETTINGS: AppSettings = {
+  theme: "light",
+  userAvatar: "",
+  historyEnabled: true,
+  enterToSend: true,
+  cancelWhenHidden: false,
+};
+export const BACKUP_VERSION = 2;
+export const MAX_BACKUP_BYTES = 25 * 1024 * 1024;
+
+export function validateReferences(data: BackupData) {
+  const ids = <T extends { id: string }>(values: T[], label: string) => {
+    const set = new Set(values.map((item) => item.id));
+    if (set.size !== values.length) invalid(`${label} 存在重复标识。`);
+    return set;
+  };
+  const connections = ids(data.connections, "连接");
+  const personas = ids(data.personas, "角色");
+  const conversations = ids(data.conversations, "会话");
+  const spaces = ids(data.spaces, "空间");
+  const schedules = ids(data.schedules, "任务");
+  const runs = ids(data.runs, "运行记录");
+  ids(data.messages, "消息");
+  if (
+    new Set(data.connections.map((item) => item.apiKeyRef)).size !==
+    data.connections.length
+  )
+    invalid("不同连接不能共享凭据标识。");
+  for (const persona of data.personas)
+    if (persona.connectionId && !connections.has(persona.connectionId))
+      invalid("角色引用了不存在的连接。");
+  for (const conversation of data.conversations) {
+    if (conversation.personaId && !personas.has(conversation.personaId))
+      invalid("会话角色不存在。");
+    if (conversation.spaceId && !spaces.has(conversation.spaceId))
+      invalid("会话空间不存在。");
+    if (
+      conversation.kind === "private" &&
+      (!conversation.personaId || conversation.spaceId)
+    )
+      invalid("私聊必须且仅引用一个角色。");
+    if (
+      conversation.kind === "group" &&
+      (!conversation.spaceId || conversation.personaId)
+    )
+      invalid("群聊必须且仅引用一个空间。");
+    if (
+      conversation.kind === "task_run" &&
+      Boolean(conversation.personaId) === Boolean(conversation.spaceId)
+    )
+      invalid("任务会话必须引用一个执行目标。");
+  }
+  const memberKeys = new Set<string>();
+  for (const member of data.members) {
+    const key = JSON.stringify([member.spaceId, member.personaId]);
+    if (memberKeys.has(key)) invalid("空间中有重复成员。");
+    memberKeys.add(key);
+    if (!spaces.has(member.spaceId) || !personas.has(member.personaId))
+      invalid("空间成员引用不存在。");
+  }
+  for (const space of data.spaces)
+    if (
+      data.members.filter(
+        (member) => member.spaceId === space.id && member.isModerator,
+      ).length > 1
+    )
+      invalid("一个空间只能设置一位主持人。");
+  for (const message of data.messages)
+    if (
+      !conversations.has(message.conversationId) ||
+      (message.senderPersonaId && !personas.has(message.senderPersonaId))
+    )
+      invalid("消息引用不存在。");
+  for (const schedule of data.schedules)
+    if (
+      !(schedule.targetType === "persona" ? personas : spaces).has(
+        schedule.targetId,
+      )
+    )
+      invalid("任务执行目标不存在。");
+  const slots = new Set<string>();
+  for (const run of data.runs) {
+    if (
+      !schedules.has(run.scheduleId) ||
+      (run.conversationId && !conversations.has(run.conversationId)) ||
+      (run.retryOf && (!runs.has(run.retryOf) || run.retryOf === run.id))
+    )
+      invalid("运行记录引用不存在或指向自身。");
+    const slot = JSON.stringify([run.scheduleId, run.scheduledFor]);
+    if (slots.has(slot)) invalid("任务运行时点重复。");
+    slots.add(slot);
+  }
+}
+
+export function parseBackup(text: string): BackupData {
+  if (
+    typeof text !== "string" ||
+    text.length > MAX_BACKUP_BYTES ||
+    new TextEncoder().encode(text).byteLength > MAX_BACKUP_BYTES
+  )
+    invalid("备份文件超过 25 MB。");
+  let document: unknown;
+  try {
+    document = JSON.parse(text);
+  } catch {
+    invalid("备份不是有效的 JSON。");
+  }
+  if (
+    !plain(document) ||
+    Object.keys(document).some(
+      (key) => !["version", "exportedAt", "data"].includes(key),
+    ) ||
+    document.version !== BACKUP_VERSION ||
+    typeof document.exportedAt !== "number" ||
+    !Number.isFinite(document.exportedAt) ||
+    !plain(document.data)
+  )
+    invalid("备份版本或结构不支持。");
+  const raw = document.data;
+  const keys = [
+    "connections",
+    "personas",
+    "conversations",
+    "spaces",
+    "members",
+    "messages",
+    "schedules",
+    "runs",
+  ] as const;
+  if (
+    Object.keys(raw).some(
+      (key) => ![...keys, "settings"].includes(key as (typeof keys)[number]),
+    )
+  )
+    invalid("备份含有不支持的数据表。");
+  const result = {} as BackupData;
+  for (const key of keys) {
+    const values = raw[key];
+    if (
+      !Array.isArray(values) ||
+      values.length > (key === "messages" ? 100_000 : 10_000)
+    )
+      invalid(`${key} 数量或格式无效。`);
+    (result[key] as unknown[]) = values.map((value) =>
+      validateRecord(key, value),
+    );
+  }
+  result.settings = validateRecord("settings", raw.settings);
+  validateReferences(result);
+  return result;
+}

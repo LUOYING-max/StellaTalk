@@ -1,0 +1,136 @@
+import { defineStore } from "pinia";
+import { ref, reactive } from "vue";
+import { repository } from "../data/repositories";
+import {
+  uid,
+  type AiConnection,
+  type Persona,
+  type Conversation,
+  type Space,
+  type SpaceMember,
+  type Schedule,
+  type ScheduleRun,
+  type AppSettings,
+} from "../data/models";
+
+export const useWorkspaceStore = defineStore("workspace", () => {
+  const connections = ref<AiConnection[]>([]);
+  const personas = ref<Persona[]>([]);
+  const conversations = ref<Conversation[]>([]);
+  const spaces = ref<Space[]>([]);
+  const members = ref<SpaceMember[]>([]);
+  const schedules = ref<Schedule[]>([]);
+  const runs = ref<ScheduleRun[]>([]);
+  const ready = ref(false);
+  const storageError = ref("");
+  const toast = reactive({
+    message: "",
+    type: "info" as "success" | "error" | "info",
+  });
+  const settings = ref<AppSettings>({
+    theme: "light",
+    userAvatar: "",
+    historyEnabled: true,
+    enterToSend: true,
+    cancelWhenHidden: false,
+  });
+  let toastTimer: ReturnType<typeof setTimeout>;
+
+  function notify(
+    message: string,
+    type: "success" | "error" | "info" = "info",
+  ) {
+    toast.message = message;
+    toast.type = type;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toast.message = "";
+    }, 4800);
+  }
+  async function refresh() {
+    try {
+      const data = await repository.all();
+      connections.value = data.connections;
+      personas.value = data.personas;
+      conversations.value = data.conversations.sort(
+        (a, b) => b.lastMessageAt - a.lastMessageAt,
+      );
+      spaces.value = data.spaces;
+      members.value = data.members;
+      schedules.value = data.schedules;
+      runs.value = data.runs.sort((a, b) => b.startedAt - a.startedAt);
+      settings.value = await repository.getSettings();
+      storageError.value = "";
+    } catch (error) {
+      storageError.value =
+        error instanceof Error
+          ? error.message
+          : "本地数据库暂时不可用，请检查浏览器存储权限。";
+      throw error;
+    }
+  }
+  async function init() {
+    try {
+      await repository.initialize();
+      await refresh();
+    } catch (error) {
+      storageError.value =
+        error instanceof Error ? error.message : "无法打开本地数据。";
+    } finally {
+      ready.value = true;
+    }
+  }
+  async function setSettings(value: Partial<AppSettings>) {
+    await repository.setSettings(value);
+    settings.value = { ...settings.value, ...value };
+  }
+  async function createChat(personaId: string) {
+    const persona = personas.value.find((p) => p.id === personaId);
+    if (!persona) throw new Error("请先创建一位 AI 伙伴。");
+    const conversation: Conversation = {
+      id: uid(),
+      kind: "private",
+      title: `与${persona.name}的对话`,
+      personaId,
+      createdAt: Date.now(),
+      lastMessageAt: Date.now(),
+    };
+    await repository.createConversation(conversation);
+    await refresh();
+    return conversation;
+  }
+  async function createGroupChat(spaceId: string) {
+    const space = spaces.value.find((s) => s.id === spaceId);
+    if (!space) throw new Error("这个空间已不存在。");
+    const conversation: Conversation = {
+      id: uid(),
+      kind: "group",
+      title: space.name,
+      spaceId,
+      createdAt: Date.now(),
+      lastMessageAt: Date.now(),
+    };
+    await repository.createConversation(conversation);
+    await refresh();
+    return conversation;
+  }
+  return {
+    connections,
+    personas,
+    conversations,
+    spaces,
+    members,
+    schedules,
+    runs,
+    ready,
+    storageError,
+    settings,
+    toast,
+    notify,
+    refresh,
+    init,
+    setSettings,
+    createChat,
+    createGroupChat,
+  };
+});

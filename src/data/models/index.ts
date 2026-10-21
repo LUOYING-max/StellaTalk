@@ -1,0 +1,171 @@
+export type ProviderType = "openai" | "anthropic" | "gemini";
+export interface AiConnection {
+  id: string;
+  providerType: ProviderType;
+  displayName: string;
+  baseUrl: string;
+  apiKeyRef: string;
+  defaultModel: string;
+  enabled: boolean;
+  requestTimeoutMs: number;
+  maxRetries: number;
+  allowLocalHttp?: boolean;
+  createdAt: number;
+  updatedAt: number;
+}
+export interface CredentialRecord {
+  id: string;
+  ciphertext: string;
+  salt: string;
+  iv: string;
+  kdfParams: { iterations: number; hash: string };
+  algorithmVersion: number;
+}
+export interface Persona {
+  id: string;
+  name: string;
+  avatar: string;
+  description: string;
+  systemPrompt: string;
+  connectionId: string;
+  model: string;
+  temperature: number;
+  maxOutputTokens: number;
+  memoryEnabled: boolean;
+  createdAt: number;
+  updatedAt: number;
+}
+export type ConversationKind = "private" | "group" | "task_run";
+export interface Conversation {
+  id: string;
+  kind: ConversationKind;
+  title: string;
+  personaId?: string;
+  spaceId?: string;
+  summary?: string;
+  lastMessageAt: number;
+  createdAt: number;
+}
+export interface Space {
+  id: string;
+  name: string;
+  description: string;
+  icon: string;
+  color: string;
+  groupPrompt: string;
+  turnPolicy: "round_robin" | "moderator" | "mention";
+  maxRounds: number;
+  maxCalls: number;
+  maxOutputTokens: number;
+  createdAt: number;
+  updatedAt: number;
+}
+export interface SpaceMember {
+  spaceId: string;
+  personaId: string;
+  sortOrder: number;
+  isModerator: boolean;
+}
+export type MessageStatus =
+  "sending" | "streaming" | "sent" | "failed" | "cancelled";
+export interface Message {
+  id: string;
+  conversationId: string;
+  senderType: "user" | "assistant" | "system";
+  senderPersonaId?: string;
+  content: string;
+  status: MessageStatus;
+  providerType?: string;
+  model?: string;
+  promptTokens?: number;
+  completionTokens?: number;
+  createdAt: number;
+  completedAt?: number;
+  errorCode?: string;
+  errorMessage?: string;
+  durationMs?: number;
+}
+export interface Schedule {
+  id: string;
+  name: string;
+  enabled: boolean;
+  scheduleType: "once" | "daily" | "weekly";
+  localTime: string;
+  weekdays: number[];
+  nextRunAt: number;
+  timezone: string;
+  targetType: "persona" | "space";
+  targetId: string;
+  prompt: string;
+  notificationEnabled: boolean;
+  missedPolicy: "skip" | "latest";
+  createdAt: number;
+  updatedAt: number;
+}
+export interface ScheduleRun {
+  id: string;
+  scheduleId: string;
+  scheduledFor: number;
+  startedAt: number;
+  finishedAt?: number;
+  status: "pending" | "running" | "success" | "failed" | "skipped";
+  conversationId?: string;
+  errorCode?: string;
+  errorMessage?: string;
+  leaseExpiresAt: number;
+  retryOf?: string;
+}
+export interface Setting {
+  key: string;
+  value: unknown;
+}
+// 统一主题值，供设置、备份校验与旧数据迁移共用。
+export const APP_THEMES = [
+  "light",
+  "dark",
+  "starry",
+  "sakura",
+  "system",
+] as const;
+export type AppTheme = (typeof APP_THEMES)[number];
+export function isAppTheme(value: unknown): value is AppTheme {
+  return (
+    typeof value === "string" && APP_THEMES.some((theme) => theme === value)
+  );
+}
+export interface AppSettings {
+  theme: AppTheme;
+  userAvatar: string;
+  historyEnabled: boolean;
+  enterToSend: boolean;
+  cancelWhenHidden: boolean;
+}
+export interface TokenUsage {
+  promptTokens: number;
+  completionTokens: number;
+}
+export interface CompletionChunk {
+  content: string;
+  usage?: TokenUsage;
+  done?: boolean;
+}
+export interface ChatRequest {
+  model: string;
+  messages: { role: "system" | "user" | "assistant"; content: string }[];
+  temperature: number;
+  maxOutputTokens: number;
+}
+export interface ProviderHealth {
+  ok: boolean;
+  latencyMs: number;
+  models: string[];
+  message: string;
+}
+export interface SafeError {
+  code: string;
+  safeMessage: string;
+  retryable: boolean;
+  diagnosticId?: string;
+  providerRequestId?: string;
+}
+export const uid = () => crypto.randomUUID();
