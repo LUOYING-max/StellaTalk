@@ -138,7 +138,9 @@ export function isAppTheme(value: unknown): value is AppTheme {
 export interface AppSettings {
   theme: AppTheme;
   userAvatar: string;
+  userCover: string;
   userName: string;
+  userSignature: string;
   historyEnabled: boolean;
   enterToSend: boolean;
   cancelWhenHidden: boolean;

@@ -17,6 +17,7 @@ export const useWorkspaceStore = defineStore("workspace", () => {
   const connections = ref<AiConnection[]>([]);
   const personas = ref<Persona[]>([]);
   const conversations = ref<Conversation[]>([]);
+  const conversationPreviews = ref<Record<string, string>>({});
   const spaces = ref<Space[]>([]);
   const members = ref<SpaceMember[]>([]);
   const schedules = ref<Schedule[]>([]);
@@ -30,7 +31,9 @@ export const useWorkspaceStore = defineStore("workspace", () => {
   const settings = ref<AppSettings>({
     theme: "light",
     userAvatar: "",
+    userCover: "",
     userName: "我",
+    userSignature: "",
     historyEnabled: true,
     enterToSend: true,
     cancelWhenHidden: false,
@@ -51,11 +54,15 @@ export const useWorkspaceStore = defineStore("workspace", () => {
   async function refresh() {
     try {
       const data = await repository.all();
+      const previews = await repository.conversationPreviews(
+        data.conversations.map((conversation) => conversation.id),
+      );
       connections.value = data.connections;
       personas.value = data.personas;
       conversations.value = data.conversations.sort(
         (a, b) => b.lastMessageAt - a.lastMessageAt,
       );
+      conversationPreviews.value = previews;
       spaces.value = data.spaces;
       members.value = data.members;
       schedules.value = data.schedules;
@@ -119,6 +126,7 @@ export const useWorkspaceStore = defineStore("workspace", () => {
     connections,
     personas,
     conversations,
+    conversationPreviews,
     spaces,
     members,
     schedules,

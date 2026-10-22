@@ -1,5 +1,6 @@
 import { APP_THEMES } from "../models";
 import { validateAvatar } from "../../core/media/avatar";
+import { validateCover } from "../../core/media/cover";
 import type {
   AiConnection,
   Persona,
@@ -159,12 +160,14 @@ export const shapes = {
   settings: {
     theme: one(...APP_THEMES),
     userAvatar: { validate: validateAvatar },
+    userCover: { validate: validateCover },
     userName: {
       validate: (value) =>
         typeof value === "string" &&
         value.trim().length > 0 &&
         value.length <= 40,
     },
+    userSignature: str(120),
     historyEnabled: bool,
     enterToSend: bool,
     cancelWhenHidden: bool,
@@ -205,7 +208,10 @@ export function validateRecord<T>(
       input[key] === undefined && name === "settings" && key === "userName"
         ? "我"
         : input[key] === undefined &&
-            ((name === "settings" && key === "userAvatar") ||
+            ((name === "settings" &&
+              (key === "userAvatar" ||
+                key === "userCover" ||
+                key === "userSignature")) ||
               (name === "personas" && key === "memory"))
           ? ""
           : input[key];
@@ -251,7 +257,9 @@ export function validateRecord<T>(
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: "light",
   userAvatar: "",
+  userCover: "",
   userName: "我",
+  userSignature: "",
   historyEnabled: true,
   enterToSend: true,
   cancelWhenHidden: false,

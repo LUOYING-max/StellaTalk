@@ -3,12 +3,8 @@
 /* 所有页面共用主题变量；樱花色取自用户提供的 SakuBlog 参考页。 */
 :root {
   font-family:
-    Inter,
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    "Microsoft YaHei",
-    sans-serif;
+    -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei UI",
+    "PingFang SC", "Microsoft YaHei", sans-serif;
   color: var(--ink);
   background: var(--bg);
   color-scheme: light;
@@ -186,32 +182,128 @@ button svg {
 /* QQ 式三栏：窄导航、会话列表、聊天正文。 */
 .app-shell {
   display: grid;
-  grid-template-columns: 72px minmax(0, 1fr);
+  grid-template-columns: 66px minmax(0, 1fr);
+  grid-template-rows: 54px minmax(0, 1fr);
   height: 100dvh;
   overflow: hidden;
+}
+.desktop-titlebar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  min-width: 0;
+  padding: 0 18px;
+  border-bottom: 1px solid var(--line);
+  background: var(--sidebar);
+}
+.desktop-titlebar,
+.sidebar,
+.bottom-nav {
+  user-select: none;
 }
 .sidebar {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 20px;
-  padding: 24px 10px 16px;
+  gap: 16px;
+  padding: 16px 11px 12px;
   background: var(--sidebar);
   border-right: 1px solid var(--line);
   z-index: 40;
 }
 .brand {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.brand img {
+  display: block;
+  flex-shrink: 0;
+  border-radius: 7px;
+}
+.desktop-account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  max-width: 800px;
+}
+.sidebar-profile {
+  position: relative;
   display: grid;
   place-items: center;
   width: 42px;
   height: 42px;
+  margin: 0 auto 5px;
+  border-radius: 8px;
 }
-.brand img {
-  border-radius: 11px;
+.sidebar-profile .user-avatar {
+  border-radius: 50%;
+}
+.sidebar-profile:hover {
+  background: var(--soft);
+}
+.account-status {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--sidebar);
+  border-radius: 50%;
+  background: #29b879;
+}
+.account-status.offline {
+  background: var(--muted);
+}
+.desktop-account strong {
+  flex-shrink: 0;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 500;
+}
+.desktop-signature {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.desktop-offline {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 6px;
+  color: var(--danger);
+  font-size: 12px;
+}
+.desktop-profile-settings {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  margin-left: auto;
+  border-radius: 6px;
+  color: var(--muted);
+}
+.desktop-profile-settings:hover {
+  color: var(--ink);
+  background: var(--soft);
 }
 .desktop-nav {
   display: grid;
-  gap: 12px;
+  gap: 14px;
   width: 100%;
 }
 .nav-link {
@@ -220,13 +312,17 @@ button svg {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  padding: 10px 6px;
+  height: 42px;
+  padding: 9px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 8px;
   background: transparent;
   color: var(--muted);
   font-size: 10px;
   width: 100%;
+}
+.nav-link > span {
+  display: none;
 }
 .nav-link:hover {
   background: var(--surface-hover);
@@ -254,7 +350,7 @@ button svg {
   min-height: 0;
 }
 .topbar {
-  display: flex;
+  display: none;
   align-items: center;
   gap: 20px;
   padding: 0 28px;
@@ -268,7 +364,6 @@ button svg {
   color: var(--ink);
   font-size: 15px;
   font-weight: 600;
-  letter-spacing: -0.4px;
 }
 .offline-label {
   margin-left: auto;
@@ -278,7 +373,7 @@ button svg {
   color: var(--danger);
 }
 .offline-notice {
-  display: flex;
+  display: none;
   align-items: center;
   justify-content: center;
   gap: 6px;
@@ -326,6 +421,9 @@ button svg {
     480px 345px,
     auto;
 }
+:root[data-theme="starry"] .conversation-detail > .conversation {
+  background: transparent;
+}
 :root[data-theme="sakura"] .conversation-detail {
   background-image:
     radial-gradient(ellipse at 100% 0%, #e6a4b410, transparent 48%),
@@ -336,7 +434,7 @@ button svg {
 }
 .theme-menu {
   position: absolute;
-  left: 60px;
+  left: 54px;
   bottom: 0;
   width: 150px;
   padding: 6px;
@@ -397,7 +495,6 @@ button svg {
 }
 .page-heading h1 {
   font-size: 22px;
-  letter-spacing: -0.6px;
 }
 .page-heading p {
   margin-top: 6px;
@@ -446,7 +543,7 @@ button svg {
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--panel);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   white-space: nowrap;
   transition:
@@ -568,7 +665,7 @@ button svg {
   display: grid;
   gap: 7px;
   min-width: 0;
-  font-size: 12px;
+  font-size: 13px;
 }
 .field > label {
   font-weight: 500;
@@ -586,7 +683,7 @@ button svg {
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--bg);
-  font-size: 12px;
+  font-size: 14px;
   outline: none;
 }
 .field textarea {
@@ -677,7 +774,7 @@ button svg {
   align-items: center;
   gap: 7px;
   padding: 8px 12px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
   border-radius: 8px;
 }
@@ -715,7 +812,7 @@ button svg {
   gap: 15px;
 }
 .dialog-header h2 {
-  font-size: 17px;
+  font-size: 18px;
 }
 .dialog-body {
   padding: 4px 22px 22px;
@@ -837,6 +934,9 @@ button svg {
   .sidebar {
     display: none;
   }
+  .desktop-titlebar {
+    display: none;
+  }
   .main-area {
     flex: 1;
     padding-bottom: calc(62px + env(safe-area-inset-bottom));
@@ -845,10 +945,20 @@ button svg {
     padding-bottom: 0;
   }
   .topbar {
+    display: flex;
     height: 50px;
     min-height: 50px;
     padding: 0 18px;
     gap: 14px;
+  }
+  .offline-notice {
+    display: flex;
+  }
+  .field input:not([type="checkbox"]):not([type="radio"]),
+  .field select,
+  .field textarea,
+  .text-input {
+    font-size: 16px;
   }
   .page {
     padding: 24px 18px 28px;
@@ -890,17 +1000,23 @@ button svg {
     border-top: 1px solid var(--line);
     z-index: 100;
   }
-  .bottom-nav a {
+  .bottom-nav a,
+  .bottom-nav button {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 3px;
-    min-width: 60px;
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
     color: var(--muted);
-    font-size: 10px;
+    font-size: 11px;
   }
-  .bottom-nav a.active {
+  .bottom-nav .active {
     color: var(--accent);
   }
   .in-chat .bottom-nav {
