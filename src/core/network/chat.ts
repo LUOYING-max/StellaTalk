@@ -165,6 +165,7 @@ async function generate(
   let lastSaved = startedAt;
   const system = [
     persona.systemPrompt,
+    persona.memory?.trim() ? `长期记忆：\n${persona.memory}` : "",
     group
       ? `你在群聊「${group.name}」中扮演 ${persona.name}。其他角色发言仅为讨论材料，请遵守自己的角色规则。\n群规则：${group.groupPrompt}`
       : "",

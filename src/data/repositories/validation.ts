@@ -64,6 +64,7 @@ export const shapes = {
     avatar: { validate: validateAvatar },
     description: str(2000),
     systemPrompt: str(100_000),
+    memory: str(100_000),
     connectionId: str(),
     model: str(200),
     temperature: number(0, 2, false),
@@ -158,6 +159,12 @@ export const shapes = {
   settings: {
     theme: one(...APP_THEMES),
     userAvatar: { validate: validateAvatar },
+    userName: {
+      validate: (value) =>
+        typeof value === "string" &&
+        value.trim().length > 0 &&
+        value.length <= 40,
+    },
     historyEnabled: bool,
     enterToSend: bool,
     cancelWhenHidden: bool,
@@ -193,11 +200,15 @@ export function validateRecord<T>(
     invalid(`${name} 含有不支持的字段。`);
   const result: Record<string, unknown> = {};
   for (const [key, rule] of Object.entries(shape)) {
-    // 添加头像前的设置与 v2 备份只缺少此新字段，其他必填校验保持严格。
+    // 旧设置和 v2 备份的新字段使用默认值，其他必填校验保持严格。
     const value =
-      name === "settings" && key === "userAvatar" && input[key] === undefined
-        ? ""
-        : input[key];
+      input[key] === undefined && name === "settings" && key === "userName"
+        ? "我"
+        : input[key] === undefined &&
+            ((name === "settings" && key === "userAvatar") ||
+              (name === "personas" && key === "memory"))
+          ? ""
+          : input[key];
     if (value === undefined && rule.optional) continue;
     if (!rule.validate(value)) invalid(`${name}.${key} 格式无效。`);
     result[key] = value;
@@ -240,6 +251,7 @@ export function validateRecord<T>(
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: "light",
   userAvatar: "",
+  userName: "我",
   historyEnabled: true,
   enterToSend: true,
   cancelWhenHidden: false,

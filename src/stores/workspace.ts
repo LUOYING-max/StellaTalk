@@ -30,6 +30,7 @@ export const useWorkspaceStore = defineStore("workspace", () => {
   const settings = ref<AppSettings>({
     theme: "light",
     userAvatar: "",
+    userName: "我",
     historyEnabled: true,
     enterToSend: true,
     cancelWhenHidden: false,

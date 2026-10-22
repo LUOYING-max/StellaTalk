@@ -27,6 +27,8 @@ export interface Persona {
   avatar: string;
   description: string;
   systemPrompt: string;
+  // 独立于会话历史的长期记忆，兼容尚未包含此字段的本地角色。
+  memory?: string;
   connectionId: string;
   model: string;
   temperature: number;
@@ -136,6 +138,7 @@ export function isAppTheme(value: unknown): value is AppTheme {
 export interface AppSettings {
   theme: AppTheme;
   userAvatar: string;
+  userName: string;
   historyEnabled: boolean;
   enterToSend: boolean;
   cancelWhenHidden: boolean;
