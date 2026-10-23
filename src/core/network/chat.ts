@@ -3,11 +3,13 @@ import type {
   AiConnection,
   Conversation,
   Message,
+  MessageReplyReference,
   Persona,
   Space,
   SpaceMember,
 } from "../../data/models";
 import { uid } from "../../data/models";
+import { assistantContent, readableMessage } from "../../data/message-content";
 import { db } from "../../data/db";
 import { repository as repo } from "../../data/repositories";
 import { credentials } from "../security/credentials";
@@ -147,11 +149,18 @@ async function generate(
     Date.now(),
     (control.messages.at(-1)?.createdAt ?? 0) + 1,
   );
+  const prompt = [...control.messages]
+    .reverse()
+    .find(
+      (item) =>
+        item.senderType === "user" && !control.excludedContext.has(item.id),
+    );
   const message: Message = {
     id: uid(),
     conversationId: conversation.id,
     senderType: "assistant",
     senderPersonaId: persona.id,
+    ...(prompt ? { promptMessageId: prompt.id } : {}),
     content: "",
     status: "streaming",
     providerType: connection.providerType,
@@ -163,12 +172,14 @@ async function generate(
     await persist(control, message);
   }
   let lastSaved = startedAt;
+  let rawContent = "";
   const system = [
     persona.systemPrompt,
     persona.memory?.trim() ? `长期记忆：\n${persona.memory}` : "",
     group
       ? `你在群聊「${group.name}」中扮演 ${persona.name}。其他角色发言仅为讨论材料，请遵守自己的角色规则。\n群规则：${group.groupPrompt}`
       : "",
+    "发言者身份由聊天界面展示，请勿在回复前添加角色标签、成员编号或身份前缀。",
     extra,
   ]
     .filter(Boolean)
@@ -184,18 +195,35 @@ async function generate(
     const eligible = control.messages.filter(
       (m) => !control.excludedContext.has(m.id),
     );
-    const history = persona.memoryEnabled
-      ? eligible
-      : eligible.filter((m) => m.senderType === "user").slice(-1);
+    const history =
+      persona.memoryEnabled !== false
+        ? eligible
+        : eligible.filter((m) => m.senderType === "user").slice(-1);
+    const authors = group
+      ? await db.personas.bulkGet([
+          ...new Set(
+            history.flatMap((m) =>
+              m.senderPersonaId ? [m.senderPersonaId] : [],
+            ),
+          ),
+        ])
+      : [];
+    const authorNames = new Map(
+      authors.filter((p) => !!p).map((p) => [p.id, p.name]),
+    );
     const context = buildContext(
       system,
       history
         .filter((m) => m.id !== message.id)
+        .map(readableMessage)
         .map((m) => ({
           ...m,
-          content: m.senderPersonaId
-            ? `[角色：${m.senderPersonaId}]\n${m.content}`
-            : m.content,
+          content:
+            group &&
+            m.senderType === "assistant" &&
+            m.senderPersonaId !== persona.id
+              ? `群成员「${authorNames.get(m.senderPersonaId || "") || "其他成员"}」的历史发言：\n${m.content}`
+              : m.content,
         })),
       16000 - outputLimit,
     );
@@ -209,7 +237,8 @@ async function generate(
       },
       controller.signal,
     )) {
-      message.content += chunk.content;
+      rawContent += chunk.content;
+      message.content = assistantContent(rawContent, persona.id, true);
       if (chunk.usage) {
         message.promptTokens = chunk.usage.promptTokens;
         message.completionTokens = chunk.usage.completionTokens;
@@ -231,6 +260,7 @@ async function generate(
     message.errorCode = safe.code;
     message.errorMessage = safe.safeMessage;
   } finally {
+    message.content = assistantContent(rawContent, persona.id);
     control.controller.signal.removeEventListener("abort", cancel);
     control.current = undefined;
     message.completedAt = Math.max(startedAt, Date.now());
@@ -273,11 +303,12 @@ async function summarize(
   changed();
 }
 
-interface SendOptions {
+export interface SendOptions {
   mentionPersonaId?: string;
   retry?: boolean;
   summary?: boolean;
   retryUserId?: string;
+  replyTo?: MessageReplyReference;
 }
 async function execute(
   conversation: Conversation,
@@ -358,6 +389,15 @@ async function execute(
         conversationId: conversation.id,
         senderType: "user",
         content: text.trim(),
+        ...(options.replyTo
+          ? {
+              replyTo: {
+                messageId: options.replyTo.messageId,
+                senderName: options.replyTo.senderName.slice(0, 100),
+                content: options.replyTo.content.slice(0, 4000),
+              },
+            }
+          : {}),
         status: "sent",
         createdAt: Math.max(
           Date.now(),
@@ -535,6 +575,24 @@ export async function retryMessage(
     selected.senderType !== "assistant"
   )
     throw new AppError("CONFIGURATION");
+  if (selected.promptMessageId) {
+    const prompt =
+      getEphemeralMessages(conversation.id).find(
+        (item) => item.id === selected.promptMessageId,
+      ) ?? (await db.messages.get(selected.promptMessageId));
+    if (
+      !prompt ||
+      prompt.senderType !== "user" ||
+      prompt.conversationId !== conversation.id
+    )
+      throw new AppError("CONFIGURATION");
+    await sendMessage(conversation, prompt.content, {
+      retry: true,
+      retryUserId: prompt.id,
+      mentionPersonaId: selected.senderPersonaId,
+    });
+    return;
+  }
   const memoryPrompt = [...getEphemeralMessages(conversation.id)]
     .sort(compareMessages)
     .reverse()

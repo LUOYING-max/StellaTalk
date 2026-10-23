@@ -37,7 +37,7 @@ export interface Persona {
   createdAt: number;
   updatedAt: number;
 }
-export type ConversationKind = "private" | "group" | "task_run";
+export type ConversationKind = "private" | "group";
 export interface Conversation {
   id: string;
   kind: ConversationKind;
@@ -45,6 +45,7 @@ export interface Conversation {
   personaId?: string;
   spaceId?: string;
   summary?: string;
+  chatBackground?: string;
   lastMessageAt: number;
   createdAt: number;
 }
@@ -70,12 +71,20 @@ export interface SpaceMember {
 }
 export type MessageStatus =
   "sending" | "streaming" | "sent" | "failed" | "cancelled";
+export interface MessageReplyReference {
+  messageId: string;
+  senderName: string;
+  content: string;
+}
 export interface Message {
   id: string;
   conversationId: string;
   senderType: "user" | "assistant" | "system";
   senderPersonaId?: string;
+  // 助理回复对应的原始用户消息，独立于展示用的引用快照。
+  promptMessageId?: string;
   content: string;
+  replyTo?: MessageReplyReference;
   status: MessageStatus;
   providerType?: string;
   model?: string;
@@ -145,6 +154,7 @@ export interface AppSettings {
   enterToSend: boolean;
   cancelWhenHidden: boolean;
 }
+export const DEFAULT_USER_SIGNATURE = "云间灵玉宇，千念筑一城";
 export interface TokenUsage {
   promptTokens: number;
   completionTokens: number;

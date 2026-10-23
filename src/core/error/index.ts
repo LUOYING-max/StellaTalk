@@ -2,7 +2,7 @@ import type { SafeError } from "../../data/models";
 
 const messages: Record<string, string> = {
   CONFIGURATION: "请检查角色、模型与 AI 连接配置。",
-  CREDENTIAL_LOCKED: "此连接的凭据未输入或已锁定，请先输入或解锁。",
+  CREDENTIAL_LOCKED: "此连接尚未保存可用的 API Key，请到连接设置中输入。",
   INVALID_URL: "服务地址须使用 HTTPS；开发时可显式允许本机 HTTP。",
   AUTHENTICATION: "服务拒绝了凭据，请检查 Key 与模型访问权限。",
   RATE_LIMIT: "服务请求过于频繁，请稍后手动重试。",

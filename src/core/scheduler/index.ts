@@ -10,6 +10,7 @@ import { db } from "../../data/db";
 import { AppError, safeError } from "../error";
 import { getEphemeralMessages, sendMessage } from "../network/chat";
 import { withRuntimeJob } from "../security/runtime";
+import { showTaskCompletionNotification } from "../platform/notifications";
 
 export const schedulerRuntime = reactive({
   running: false,
@@ -177,44 +178,55 @@ async function performRun(schedule: Schedule, run: ScheduleRun): Promise<void> {
   }, 30000);
   try {
     if (navigator.onLine === false) throw new AppError("OFFLINE");
-    const conversation: Conversation = {
+    const target =
+      schedule.targetType === "persona"
+        ? await db.personas.get(schedule.targetId)
+        : await db.spaces.get(schedule.targetId);
+    if (!target) throw new AppError("CONFIGURATION");
+    const requested: Conversation = {
       id: uid(),
-      kind: "task_run",
-      title: schedule.name,
+      kind: schedule.targetType === "persona" ? "private" : "group",
+      title:
+        schedule.targetType === "persona"
+          ? `与${target.name}的对话`
+          : target.name,
       createdAt: Date.now(),
       lastMessageAt: Date.now(),
       ...(schedule.targetType === "persona"
         ? { personaId: schedule.targetId }
         : { spaceId: schedule.targetId }),
     };
-    await repo.createConversation(conversation);
+    const conversation = await repo.createConversation(requested);
     run.conversationId = conversation.id;
     await repo.saveRun({ ...run });
+    const previousIds = new Set([
+      ...(await db.messages
+        .where("conversationId")
+        .equals(conversation.id)
+        .primaryKeys()),
+      ...getEphemeralMessages(conversation.id).map((message) => message.id),
+    ]);
     await sendMessage(conversation, schedule.prompt);
-    const messages = (await repo.getSettings()).historyEnabled
-      ? await repo.messages(conversation.id, undefined, 200)
-      : getEphemeralMessages(conversation.id);
-    const replies = messages.filter((m) => m.senderType === "assistant");
+    const messages = [
+      ...(await repo.messages(conversation.id, undefined, 200)),
+      ...getEphemeralMessages(conversation.id),
+    ];
+    const replies = messages.filter(
+      (message) =>
+        message.senderType === "assistant" && !previousIds.has(message.id),
+    );
     const failure = replies.find(
       (m) => m.status === "failed" || m.status === "cancelled",
     );
     if (failure || !replies.length)
       throw new AppError(failure?.errorCode ?? "PROVIDER");
     run.status = "success";
-    if (
-      schedule.notificationEnabled &&
-      typeof Notification !== "undefined" &&
-      Notification.permission === "granted"
-    ) {
-      try {
-        new Notification("星语庭 · 任务完成", {
-          body: `「${schedule.name}」已完成，请回到页面查看。`,
-          tag: run.id,
-        });
-      } catch {
-        /* 通知失败不影响任务结果。 */
-      }
-    }
+    if (schedule.notificationEnabled)
+      await showTaskCompletionNotification(
+        schedule.name,
+        run.id,
+        conversation.id,
+      );
   } catch (error) {
     const safe = safeError(error);
     run.status = "failed";

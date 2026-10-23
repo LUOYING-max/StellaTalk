@@ -9,13 +9,32 @@ export const estimateTokens = (text: string): number =>
     ),
   );
 
+function referencedContent(message: Message, referenceBudget: number): string {
+  if (!message.replyTo || referenceBudget <= 0) return message.content;
+  const header = `引用消息（${message.replyTo.senderName}）：\n`;
+  const suffix = "\n\n我的回复：\n";
+  const limit =
+    Math.min(1024, referenceBudget) - estimateTokens(header + suffix) - 1;
+  if (limit < 1) return message.content;
+  let quote = "";
+  let used = 0;
+  for (const char of message.replyTo.content) {
+    const cost = char.codePointAt(0)! > 127 ? 1 : 0.28;
+    if (used + cost > limit) break;
+    quote += char;
+    used += cost;
+  }
+  if (quote.length < message.replyTo.content.length) quote += "…";
+  return `${header}${quote}${suffix}${message.content}`;
+}
+
 /** 按完整消息裁剪旧上下文，保留系统提示与最近的用户消息。 */
 export function buildContext(
   system: string,
   messages: Message[],
   budget = 12000,
 ): ChatRequest["messages"] {
-  const history = messages.filter(
+  const source = messages.filter(
     (m) =>
       m.content &&
       m.senderType !== "system" &&
@@ -24,11 +43,20 @@ export function buildContext(
   const result: ChatRequest["messages"] = [];
   let available = Math.max(0, budget - estimateTokens(system) - 12);
   let lastUser = -1;
-  for (let i = history.length - 1; i >= 0; i--)
-    if (history[i]!.senderType === "user") {
+  for (let i = source.length - 1; i >= 0; i--)
+    if (source[i]!.senderType === "user") {
       lastUser = i;
       break;
     }
+  const history = source.map((message, index) => ({
+    ...message,
+    content: referencedContent(
+      message,
+      index === lastUser
+        ? available - estimateTokens(message.content) - 6
+        : 1024,
+    ),
+  }));
   if (
     estimateTokens(system) + 12 > budget ||
     (lastUser !== -1 &&

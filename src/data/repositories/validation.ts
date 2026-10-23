@@ -1,4 +1,4 @@
-import { APP_THEMES } from "../models";
+import { APP_THEMES, DEFAULT_USER_SIGNATURE } from "../models";
 import { validateAvatar } from "../../core/media/avatar";
 import { validateCover } from "../../core/media/cover";
 import type {
@@ -75,11 +75,12 @@ export const shapes = {
   },
   conversations: {
     id,
-    kind: one("private", "group", "task_run"),
+    kind: one("private", "group"),
     title: str(500, 1),
     personaId: optional(id),
     spaceId: optional(id),
     summary: optional(str(100_000)),
+    chatBackground: optional({ validate: validateCover }),
     lastMessageAt: number(),
     createdAt: number(),
   },
@@ -107,7 +108,19 @@ export const shapes = {
     conversationId: id,
     senderType: one("user", "assistant", "system"),
     senderPersonaId: optional(id),
+    promptMessageId: optional(id),
     content: str(2_000_000),
+    replyTo: optional({
+      validate: (value) =>
+        plain(value) &&
+        Object.keys(value).length === 3 &&
+        Object.keys(value).every((key) =>
+          ["messageId", "senderName", "content"].includes(key),
+        ) &&
+        id.validate(value.messageId) &&
+        str(100, 1).validate(value.senderName) &&
+        str(4000).validate(value.content),
+    }),
     status: one("sending", "streaming", "sent", "failed", "cancelled"),
     providerType: optional(str(100)),
     model: optional(str(200)),
@@ -205,16 +218,30 @@ export function validateRecord<T>(
   for (const [key, rule] of Object.entries(shape)) {
     // 旧设置和 v2 备份的新字段使用默认值，其他必填校验保持严格。
     const value =
-      input[key] === undefined && name === "settings" && key === "userName"
-        ? "我"
+      name === "conversations" && key === "kind" && input.kind === "task_run"
+        ? input.personaId && !input.spaceId
+          ? "private"
+          : input.spaceId && !input.personaId
+            ? "group"
+            : input[key]
         : input[key] === undefined &&
-            ((name === "settings" &&
-              (key === "userAvatar" ||
-                key === "userCover" ||
-                key === "userSignature")) ||
-              (name === "personas" && key === "memory"))
-          ? ""
-          : input[key];
+            name === "settings" &&
+            key === "userSignature"
+          ? DEFAULT_USER_SIGNATURE
+          : input[key] === undefined &&
+              name === "personas" &&
+              key === "memoryEnabled"
+            ? true
+            : input[key] === undefined &&
+                name === "settings" &&
+                key === "userName"
+              ? "我"
+              : input[key] === undefined &&
+                  ((name === "settings" &&
+                    (key === "userAvatar" || key === "userCover")) ||
+                    (name === "personas" && key === "memory"))
+                ? ""
+                : input[key];
     if (value === undefined && rule.optional) continue;
     if (!rule.validate(value)) invalid(`${name}.${key} 格式无效。`);
     result[key] = value;
@@ -251,6 +278,12 @@ export function validateRecord<T>(
     )
       invalid("每周任务至少选择一天。");
   }
+  if (
+    name === "messages" &&
+    result.promptMessageId &&
+    result.senderType !== "assistant"
+  )
+    invalid("仅助理回复可关联原始用户消息。");
   return result as T;
 }
 
@@ -259,7 +292,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   userAvatar: "",
   userCover: "",
   userName: "我",
-  userSignature: "",
+  userSignature: DEFAULT_USER_SIGNATURE,
   historyEnabled: true,
   enterToSend: true,
   cancelWhenHidden: false,
@@ -280,6 +313,9 @@ export function validateReferences(data: BackupData) {
   const schedules = ids(data.schedules, "任务");
   const runs = ids(data.runs, "运行记录");
   ids(data.messages, "消息");
+  const messageById = new Map(
+    data.messages.map((message) => [message.id, message]),
+  );
   if (
     new Set(data.connections.map((item) => item.apiKeyRef)).size !==
     data.connections.length
@@ -303,11 +339,6 @@ export function validateReferences(data: BackupData) {
       (!conversation.spaceId || conversation.personaId)
     )
       invalid("群聊必须且仅引用一个空间。");
-    if (
-      conversation.kind === "task_run" &&
-      Boolean(conversation.personaId) === Boolean(conversation.spaceId)
-    )
-      invalid("任务会话必须引用一个执行目标。");
   }
   const memberKeys = new Set<string>();
   for (const member of data.members) {
@@ -324,12 +355,23 @@ export function validateReferences(data: BackupData) {
       ).length > 1
     )
       invalid("一个空间只能设置一位主持人。");
-  for (const message of data.messages)
+  for (const message of data.messages) {
     if (
       !conversations.has(message.conversationId) ||
       (message.senderPersonaId && !personas.has(message.senderPersonaId))
     )
       invalid("消息引用不存在。");
+    const prompt = message.promptMessageId
+      ? messageById.get(message.promptMessageId)
+      : undefined;
+    // 原问题可被删除，快照中保留的可选关联不阻止备份恢复。
+    if (
+      prompt &&
+      (prompt.senderType !== "user" ||
+        prompt.conversationId !== message.conversationId)
+    )
+      invalid("回复关联的原问题无效。");
+  }
   for (const schedule of data.schedules)
     if (
       !(schedule.targetType === "persona" ? personas : spaces).has(
@@ -351,7 +393,10 @@ export function validateReferences(data: BackupData) {
   }
 }
 
-export function parseBackup(text: string): BackupData {
+export function parseBackup(
+  text: string,
+  legacyConversationIds?: Set<string>,
+): BackupData {
   if (
     typeof text !== "string" ||
     text.length > MAX_BACKUP_BYTES ||
@@ -403,6 +448,14 @@ export function parseBackup(text: string): BackupData {
     (result[key] as unknown[]) = values.map((value) =>
       validateRecord(key, value),
     );
+    if (key === "conversations" && legacyConversationIds)
+      for (const value of values)
+        if (
+          plain(value) &&
+          value.kind === "task_run" &&
+          typeof value.id === "string"
+        )
+          legacyConversationIds.add(value.id);
   }
   result.settings = validateRecord("settings", raw.settings);
   validateReferences(result);

@@ -3,6 +3,7 @@ import { ref, reactive } from "vue";
 import { repository } from "../data/repositories";
 import {
   uid,
+  DEFAULT_USER_SIGNATURE,
   type AiConnection,
   type Persona,
   type Conversation,
@@ -33,7 +34,7 @@ export const useWorkspaceStore = defineStore("workspace", () => {
     userAvatar: "",
     userCover: "",
     userName: "我",
-    userSignature: "",
+    userSignature: DEFAULT_USER_SIGNATURE,
     historyEnabled: true,
     enterToSend: true,
     cancelWhenHidden: false,
@@ -92,7 +93,7 @@ export const useWorkspaceStore = defineStore("workspace", () => {
     await repository.setSettings(value);
     settings.value = { ...settings.value, ...value };
   }
-  async function createChat(personaId: string) {
+  async function createChat(personaId: string, chatBackground?: string) {
     const persona = personas.value.find((p) => p.id === personaId);
     if (!persona) throw new Error("请先创建一位 AI 伙伴。");
     const conversation: Conversation = {
@@ -102,12 +103,13 @@ export const useWorkspaceStore = defineStore("workspace", () => {
       personaId,
       createdAt: Date.now(),
       lastMessageAt: Date.now(),
+      ...(chatBackground !== undefined ? { chatBackground } : {}),
     };
-    await repository.createConversation(conversation);
+    const canonical = await repository.createConversation(conversation);
     await refresh();
-    return conversation;
+    return canonical;
   }
-  async function createGroupChat(spaceId: string) {
+  async function createGroupChat(spaceId: string, chatBackground?: string) {
     const space = spaces.value.find((s) => s.id === spaceId);
     if (!space) throw new Error("这个空间已不存在。");
     const conversation: Conversation = {
@@ -117,10 +119,11 @@ export const useWorkspaceStore = defineStore("workspace", () => {
       spaceId,
       createdAt: Date.now(),
       lastMessageAt: Date.now(),
+      ...(chatBackground !== undefined ? { chatBackground } : {}),
     };
-    await repository.createConversation(conversation);
+    const canonical = await repository.createConversation(conversation);
     await refresh();
-    return conversation;
+    return canonical;
   }
   return {
     connections,
