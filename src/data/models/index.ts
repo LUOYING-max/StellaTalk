@@ -46,6 +46,8 @@ export interface Conversation {
   spaceId?: string;
   summary?: string;
   chatBackground?: string;
+  pinnedAt?: number;
+  unread?: boolean;
   lastMessageAt: number;
   createdAt: number;
 }
@@ -85,6 +87,8 @@ export interface Message {
   promptMessageId?: string;
   content: string;
   replyTo?: MessageReplyReference;
+  // 提及用稳定角色 ID 保存，展示仍使用消息中的 @姓名。
+  mentionPersonaIds?: string[];
   status: MessageStatus;
   providerType?: string;
   model?: string;
@@ -180,6 +184,7 @@ export interface SafeError {
   code: string;
   safeMessage: string;
   retryable: boolean;
+  httpStatus?: number;
   diagnosticId?: string;
   providerRequestId?: string;
 }

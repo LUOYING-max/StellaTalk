@@ -1,0 +1,273 @@
+package com.stellatalk.app;
+
+import android.Manifest;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
+import android.graphics.Rect;
+import android.media.AudioAttributes;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
+import android.util.Base64;
+import androidx.core.app.NotificationCompat;
+import androidx.core.app.NotificationManagerCompat;
+import androidx.core.app.Person;
+import androidx.core.content.ContextCompat;
+import androidx.core.graphics.drawable.IconCompat;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+
+@CapacitorPlugin(name = "TaskNotifications")
+public class TaskNotificationsPlugin extends Plugin {
+    private static final String CHANNEL_ID = "stellatalk-task-results-v2";
+    private static final String OPEN_ACTION = "com.stellatalk.app.TASK_MESSAGE_OPEN";
+    private static final String CONVERSATION_EXTRA = "stellatalk.task.conversation";
+    private String launchConversation;
+
+    @Override
+    public void load() {
+        launchConversation = consumeConversation(getActivity().getIntent());
+    }
+
+    @Override
+    protected void handleOnNewIntent(Intent intent) {
+        String conversation = consumeConversation(intent);
+        if (conversation != null) {
+            JSObject event = new JSObject();
+            event.put("conversationId", conversation);
+            notifyListeners("messageActionPerformed", event, true);
+        }
+    }
+
+    private String consumeConversation(Intent intent) {
+        if (intent == null || !OPEN_ACTION.equals(intent.getAction())) return null;
+        String conversation = intent.getStringExtra(CONVERSATION_EXTRA);
+        intent.removeExtra(CONVERSATION_EXTRA);
+        return conversation != null && !conversation.isEmpty() && conversation.length() <= 300
+            ? conversation : null;
+    }
+
+    @PluginMethod
+    public synchronized void getLaunchConversation(PluginCall call) {
+        JSObject result = new JSObject();
+        if (launchConversation != null) result.put("conversationId", launchConversation);
+        launchConversation = null;
+        call.resolve(result);
+    }
+
+    private NotificationManager manager() {
+        return (NotificationManager) getContext().getSystemService(Context.NOTIFICATION_SERVICE);
+    }
+
+    private void ensureChannel() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+        NotificationManager manager = manager();
+        // Preserve user choices: never retune an existing notification channel.
+        if (manager.getNotificationChannel(CHANNEL_ID) != null) return;
+        NotificationChannel channel = new NotificationChannel(
+            CHANNEL_ID, "聊天消息提醒", NotificationManager.IMPORTANCE_HIGH);
+        channel.setDescription("定时任务产生的聊天消息");
+        channel.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
+        channel.enableVibration(true);
+        channel.setSound(Settings.System.DEFAULT_NOTIFICATION_URI, new AudioAttributes.Builder()
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .setUsage(AudioAttributes.USAGE_NOTIFICATION).build());
+        manager.createNotificationChannel(channel);
+    }
+
+    private boolean appNotificationsEnabled() {
+        if (!NotificationManagerCompat.from(getContext()).areNotificationsEnabled()) return false;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+            && ContextCompat.checkSelfPermission(getContext(), Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) return false;
+        return true;
+    }
+
+    private boolean enabled() {
+        if (!appNotificationsEnabled()) return false;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel channel = manager().getNotificationChannel(CHANNEL_ID);
+            return channel != null && channel.getImportance() != NotificationManager.IMPORTANCE_NONE;
+        }
+        return true;
+    }
+
+    @PluginMethod
+    public void getStatus(PluginCall call) {
+        try {
+            ensureChannel();
+            JSObject result = new JSObject();
+            result.put("enabled", enabled());
+            call.resolve(result);
+        } catch (Exception ignored) {
+            call.reject("无法读取系统消息提醒设置");
+        }
+    }
+
+    private String text(String value, String fallback, int limit) {
+        if (value == null) return fallback;
+        String clean = value.replaceAll("[\\p{Cntrl}\\u202a-\\u202e\\u2066-\\u2069]", " ")
+            .replaceAll("\\s+", " ").trim();
+        if (clean.isEmpty()) return fallback;
+        int count = clean.codePointCount(0, clean.length());
+        return count > limit ? clean.substring(0, clean.offsetByCodePoints(0, limit - 1)) + "…" : clean;
+    }
+
+    private Bitmap avatar(String data, String name) {
+        Bitmap decoded = null;
+        try {
+            if (data != null && data.length() <= 2800000
+                && data.matches("^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=\\r\\n]+$")) {
+                byte[] bytes = Base64.decode(data.substring(data.indexOf(',') + 1), Base64.DEFAULT);
+                if (bytes.length <= 2097152) {
+                    BitmapFactory.Options bounds = new BitmapFactory.Options();
+                    bounds.inJustDecodeBounds = true;
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.length, bounds);
+                    if (bounds.outWidth > 0 && bounds.outHeight > 0
+                        && bounds.outWidth <= 8192 && bounds.outHeight <= 8192
+                        && (long) bounds.outWidth * bounds.outHeight <= 16777216) {
+                        BitmapFactory.Options options = new BitmapFactory.Options();
+                        options.inSampleSize = 1;
+                        while (Math.max(bounds.outWidth, bounds.outHeight) / options.inSampleSize > 256)
+                            options.inSampleSize *= 2;
+                        decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.length, options);
+                    }
+                }
+            }
+            Bitmap result = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(result);
+            Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            paint.setColor(Color.rgb(125, 105, 160));
+            canvas.drawCircle(64, 64, 64, paint);
+            if (decoded != null) {
+                paint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC_IN));
+                int edge = Math.min(decoded.getWidth(), decoded.getHeight());
+                int left = (decoded.getWidth() - edge) / 2;
+                int top = (decoded.getHeight() - edge) / 2;
+                canvas.drawBitmap(decoded, new Rect(left, top, left + edge, top + edge),
+                    new Rect(0, 0, 128, 128), paint);
+            } else {
+                paint.setColor(Color.WHITE);
+                paint.setTextSize(48);
+                paint.setTextAlign(Paint.Align.CENTER);
+                String initials = "";
+                if (data != null && data.length() <= 1000) {
+                    String value = data.trim();
+                    if (!value.matches("(?i)^[a-z][a-z0-9+.-]*:.*")
+                        && value.indexOf('/') < 0 && value.indexOf('\\') < 0)
+                        initials = text(value, "", 16);
+                }
+                if (initials.isEmpty()) {
+                    int count = Math.min(2, name.codePointCount(0, name.length()));
+                    initials = name.substring(0, name.offsetByCodePoints(0, count));
+                }
+                float width = paint.measureText(initials);
+                if (width > 112) paint.setTextSize(48 * 112 / width);
+                Paint.FontMetrics metrics = paint.getFontMetrics();
+                canvas.drawText(initials, 64, 64 - (metrics.ascent + metrics.descent) / 2, paint);
+            }
+            return result;
+        } catch (Exception ignored) {
+            return null;
+        } finally {
+            if (decoded != null) decoded.recycle();
+        }
+    }
+
+    @PluginMethod
+    public void sendMessage(PluginCall call) {
+        JSObject result = new JSObject();
+        result.put("shown", false);
+        try {
+            ensureChannel();
+            if (!enabled()) { call.resolve(result); return; }
+            int id = call.getInt("id", 1);
+            if (id <= 0) { call.resolve(result); return; }
+            String title = text(call.getString("title"), "星语庭", 80);
+            String senderName = text(call.getString("senderName"), title, 80);
+            String body = text(call.getString("body"), "收到一条新消息", 1500);
+            String conversationTitle = text(call.getString("conversationTitle"), "", 80);
+            String conversationId = call.getString("conversationId");
+            Bitmap avatar = avatar(call.getString("avatar"), senderName);
+            Person.Builder sender = new Person.Builder().setName(senderName);
+            if (avatar != null) sender.setIcon(IconCompat.createWithBitmap(avatar));
+            NotificationCompat.MessagingStyle style = new NotificationCompat.MessagingStyle(
+                new Person.Builder().setName("我").build())
+                .setGroupConversation(!conversationTitle.isEmpty())
+                .addMessage(body, System.currentTimeMillis(), sender.build());
+            if (!conversationTitle.isEmpty()) style.setConversationTitle(conversationTitle);
+            Intent intent = new Intent(getContext(), MainActivity.class)
+                .setAction(OPEN_ACTION)
+                .setData(Uri.parse("stellatalk://notification/" + id))
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            if (conversationId != null && conversationId.length() <= 300)
+                intent.putExtra(CONVERSATION_EXTRA, conversationId);
+            PendingIntent tap = PendingIntent.getActivity(getContext(), id, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            Notification publicVersion = new NotificationCompat.Builder(getContext(), CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_stat_stellatalk)
+                .setContentTitle("星语庭").setContentText("收到一条新消息")
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC).build();
+            NotificationCompat.Builder notification = new NotificationCompat.Builder(getContext(), CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_stat_stellatalk)
+                .setContentTitle(title).setContentText(body).setStyle(style)
+                .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                .setPublicVersion(publicVersion).setAutoCancel(true)
+                .setContentIntent(tap);
+            if (avatar != null) notification.setLargeIcon(avatar);
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O)
+                notification.setDefaults(Notification.DEFAULT_ALL);
+            NotificationManagerCompat.from(getContext()).notify(id, notification.build());
+            result.put("shown", true);
+        } catch (Exception ignored) {
+            // A delivery failure must not fail an otherwise successful chat task.
+        }
+        call.resolve(result);
+    }
+
+    @PluginMethod
+    public void openSettings(PluginCall call) {
+        JSObject result = new JSObject();
+        result.put("opened", false);
+        try {
+            ensureChannel();
+            Intent intent;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                intent = new Intent(appNotificationsEnabled()
+                    ? Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS
+                    : Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, getContext().getPackageName());
+                if (appNotificationsEnabled()) intent.putExtra(Settings.EXTRA_CHANNEL_ID, CHANNEL_ID);
+            } else {
+                intent = new Intent("android.settings.APP_NOTIFICATION_SETTINGS")
+                    .putExtra("app_package", getContext().getPackageName())
+                    .putExtra("app_uid", getContext().getApplicationInfo().uid);
+            }
+            try {
+                getActivity().startActivity(intent);
+            } catch (Exception ignored) {
+                getActivity().startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + getContext().getPackageName())));
+            }
+            result.put("opened", true);
+        } catch (Exception ignored) {}
+        call.resolve(result);
+    }
+}

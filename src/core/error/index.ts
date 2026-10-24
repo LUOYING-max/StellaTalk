@@ -8,6 +8,13 @@ const messages: Record<string, string> = {
   RATE_LIMIT: "服务请求过于频繁，请稍后手动重试。",
   QUOTA_EXCEEDED: "服务余额、用量或支出额度已用尽，请检查账户计费与额度设置。",
   CONTEXT_LENGTH: "服务无法处理当前上下文，请缩短消息或降低输出上限。",
+  MODEL_UNAVAILABLE:
+    "模型或推理接入点不存在、尚未开通或未启用，请检查完整模型 ID、接入点状态和模型开通情况。",
+  PERMISSION_DENIED:
+    "当前账号或 API Key 没有使用此服务或模型的权限，请检查服务开通情况和授权范围。",
+  INVALID_PARAMETER: "服务不支持当前请求参数，请检查模型、服务协议和参数设置。",
+  EMPTY_RESPONSE:
+    "模型已结束响应，但没有返回正文。推理模型可能已用完输出预算，请提高输出上限或检查模型设置后重试。",
   PROVIDER: "AI 服务返回了错误，请检查连接配置后手动重试。",
   NETWORK: "无法连接 AI 服务，请检查网络、服务地址和浏览器直连支持。",
   FIRST_BYTE_TIMEOUT: "等待 AI 服务首个响应超时，请检查连接后重试。",
@@ -27,18 +34,28 @@ const messages: Record<string, string> = {
 export class AppError extends Error implements SafeError {
   readonly safeMessage: string;
   readonly diagnosticId: string;
+  readonly httpStatus?: number;
   constructor(
     public readonly code: string,
     public readonly retryable = false,
     public readonly retryAfterSeconds?: number,
+    httpStatus?: number,
   ) {
     const base = messages[code] ?? messages.PROVIDER;
-    super(
+    const message =
       code === "RATE_LIMIT" && retryAfterSeconds !== undefined
         ? base + " 服务建议至少等待 " + retryAfterSeconds + " 秒。"
-        : base,
-    );
+        : base;
+    const status =
+      typeof httpStatus === "number" &&
+      Number.isInteger(httpStatus) &&
+      httpStatus >= 400 &&
+      httpStatus <= 599
+        ? httpStatus
+        : undefined;
+    super(message + (status ? `（HTTP ${status}）` : ""));
     this.name = "AppError";
+    this.httpStatus = status;
     this.safeMessage = this.message;
     this.diagnosticId = crypto.randomUUID();
   }
@@ -55,6 +72,31 @@ const quotaCodes = new Set([
   "billing_hard_limit_reached",
   "arrearage",
   "accessdenied.unpayed",
+  "quotaexceeded",
+  "operationdenied.overduesuspended",
+  "operationdenied.unpaidsuspended",
+  "operationdenied.arrearage",
+]);
+// 只将已确认的机器错误码映射为本地安全文案，不保留远端错误正文。
+const modelCodes = new Set([
+  "model_not_found",
+  "invalidendpointormodel.notfound",
+  "invalidendpointormodel.modelidaccessdisabled",
+  "invalidendpoint.closedendpoint",
+  "modelnotopen",
+]);
+const permissionCodes = new Set([
+  "permission_denied",
+  "permission_error",
+  "operationdenied.servicenotopen",
+  "operationdenied.permissiondenied",
+]);
+const parameterCodes = new Set([
+  "invalid_argument",
+  "invalid_request_error",
+  "invalidparameter",
+  "invalidparameter.unsupportedparameter",
+  "missingparameter",
 ]);
 export function httpError(
   status: number,
@@ -62,15 +104,33 @@ export function httpError(
   retryAfter?: string | null,
   now = Date.now(),
 ): AppError {
-  if (status === 401 || status === 403) return new AppError("AUTHENTICATION");
+  const normalizedCodes = codes
+    .filter((code): code is string => typeof code === "string")
+    .map((code) => code.toLowerCase());
+  const result = (code: string, retryable = false, seconds?: number) =>
+    new AppError(code, retryable, seconds, status);
   if (
-    status === 402 ||
-    codes.some(
-      (code) => typeof code === "string" && quotaCodes.has(code.toLowerCase()),
+    status === 401 ||
+    normalizedCodes.some((code) =>
+      ["invalid_api_key", "authentication_error", "unauthenticated"].includes(
+        code,
+      ),
     )
   )
-    return new AppError("QUOTA_EXCEEDED");
-  if (status === 429) {
+    return result("AUTHENTICATION");
+  if (status === 402 || normalizedCodes.some((code) => quotaCodes.has(code)))
+    return result("QUOTA_EXCEEDED");
+  if (normalizedCodes.some((code) => modelCodes.has(code)))
+    return result("MODEL_UNAVAILABLE");
+  if (normalizedCodes.some((code) => permissionCodes.has(code)))
+    return result("PERMISSION_DENIED");
+  if (status === 403) return result("AUTHENTICATION");
+  if (
+    status === 429 ||
+    normalizedCodes.some((code) =>
+      ["rate_limit_exceeded", "rate_limit_error"].includes(code),
+    )
+  ) {
     let seconds: number | undefined;
     if (retryAfter && retryAfter.length < 100) {
       const numeric = /^\d+(?:\.\d+)?$/.test(retryAfter.trim())
@@ -79,12 +139,14 @@ export function httpError(
       if (Number.isFinite(numeric) && numeric >= 0)
         seconds = Math.min(604800, Math.ceil(numeric));
     }
-    return new AppError("RATE_LIMIT", true, seconds);
+    return result("RATE_LIMIT", true, seconds);
   }
-  if (status === 408 || status === 504) return new AppError("TIMEOUT", true);
-  if (status === 413 || codes.includes("context_length_exceeded"))
-    return new AppError("CONTEXT_LENGTH");
-  return new AppError("PROVIDER", status >= 500);
+  if (status === 408 || status === 504) return result("TIMEOUT", true);
+  if (status === 413 || normalizedCodes.includes("context_length_exceeded"))
+    return result("CONTEXT_LENGTH");
+  if (normalizedCodes.some((code) => parameterCodes.has(code)))
+    return result("INVALID_PARAMETER");
+  return result("PROVIDER", status >= 500);
 }
 
 // 不把远端响应体、异常文案、地址或请求头复制到诊断中。

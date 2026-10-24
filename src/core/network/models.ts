@@ -1,6 +1,6 @@
 import type { AiConnection } from "../../data/models";
 import { credentials } from "../security/credentials";
-import { AppError } from "../error";
+import { AppError, httpError } from "../error";
 import { readJson, requestStream, validateBaseUrl } from "./transport";
 
 function object(value: unknown): Record<string, unknown> {
@@ -50,8 +50,17 @@ export async function listConnectionModels(
     }
     const entries =
       connection.providerType === "gemini" ? response.models : response.data;
-    if (response.error || !Array.isArray(entries))
-      throw new AppError("INVALID_RESPONSE");
+    if (response.error) {
+      const error = object(response.error);
+      throw httpError(0, [
+        response.code,
+        response.type,
+        error.code,
+        error.type,
+        error.status,
+      ]);
+    }
+    if (!Array.isArray(entries)) throw new AppError("INVALID_RESPONSE");
     for (const entry of entries) {
       const item = object(entry);
       if (

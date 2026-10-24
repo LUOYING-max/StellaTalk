@@ -211,7 +211,9 @@ async function performRun(schedule: Schedule, run: ScheduleRun): Promise<void> {
       ...(await repo.messages(conversation.id, undefined, 200)),
       ...getEphemeralMessages(conversation.id),
     ];
-    const replies = messages.filter(
+    const replies = [
+      ...new Map(messages.map((message) => [message.id, message])).values(),
+    ].filter(
       (message) =>
         message.senderType === "assistant" && !previousIds.has(message.id),
     );
@@ -221,12 +223,34 @@ async function performRun(schedule: Schedule, run: ScheduleRun): Promise<void> {
     if (failure || !replies.length)
       throw new AppError(failure?.errorCode ?? "PROVIDER");
     run.status = "success";
-    if (schedule.notificationEnabled)
-      await showTaskCompletionNotification(
-        schedule.name,
-        run.id,
-        conversation.id,
-      );
+    if (schedule.notificationEnabled) {
+      // 系统横幅展示真正的来信，不能把任务提示词当作回复通知。
+      for (const reply of replies) {
+        if (reply.status !== "sent" || !reply.content.trim()) continue;
+        try {
+          const sender = reply.senderPersonaId
+            ? await db.personas.get(reply.senderPersonaId)
+            : undefined;
+          await showTaskCompletionNotification(
+            schedule.name,
+            `${run.id}:${reply.id}`,
+            conversation.id,
+            {
+              senderName: sender?.name || target.name,
+              content: reply.content,
+              avatar:
+                sender?.avatar ||
+                (schedule.targetType === "persona" ? "✦" : "群"),
+              ...(schedule.targetType === "space"
+                ? { conversationTitle: target.name }
+                : {}),
+            },
+          );
+        } catch {
+          // 通知被系统拦截或插件故障不改变已经生成并保存的聊天结果。
+        }
+      }
+    }
   } catch (error) {
     const safe = safeError(error);
     run.status = "failed";

@@ -1,17 +1,61 @@
-import { Capacitor, type PermissionState } from "@capacitor/core";
+import {
+  Capacitor,
+  registerPlugin,
+  type PermissionState,
+  type PluginListenerHandle,
+} from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import type { Router } from "vue-router";
+import { validateAvatar } from "../media/avatar";
 
 export type SystemNotificationPermission =
   NotificationPermission | "unsupported";
 
-const taskChannelId = "stellatalk-task-results";
+export interface TaskNotificationPreview {
+  senderName?: string;
+  content?: string;
+  avatar?: string;
+  conversationTitle?: string;
+}
+
+interface TaskNotificationsPlugin {
+  getStatus(): Promise<{ enabled: boolean }>;
+  sendMessage(options: {
+    id: number;
+    title: string;
+    body: string;
+    conversationId?: string;
+    senderName?: string;
+    avatar?: string;
+    conversationTitle?: string;
+  }): Promise<{ shown: boolean }>;
+  openSettings(): Promise<{ opened: boolean }>;
+  getLaunchConversation(): Promise<{ conversationId?: string }>;
+  addListener(
+    event: "messageActionPerformed",
+    listener: (event: { conversationId?: string }) => void,
+  ): Promise<PluginListenerHandle>;
+}
+
+const TaskNotifications =
+  registerPlugin<TaskNotificationsPlugin>("TaskNotifications");
 let openConversation: ((id: string) => void) | undefined;
+
+function isAndroid(): boolean {
+  return Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";
+}
 
 export function installTaskNotificationNavigation(router: Router): () => void {
   let disposed = false;
   const navigate = (id: string) => {
-    if (!disposed && id) void router.push(`/chats/${encodeURIComponent(id)}`);
+    if (disposed || !id) return;
+    // A cold-start tap can arrive before the router finishes its initial route.
+    void router
+      .isReady()
+      .then(() => {
+        if (!disposed) return router.push(`/chats/${encodeURIComponent(id)}`);
+      })
+      .catch(() => {});
   };
   openConversation = navigate;
   const listener = Capacitor.isNativePlatform()
@@ -23,10 +67,25 @@ export function installTaskNotificationNavigation(router: Router): () => void {
         },
       ).catch(() => undefined)
     : undefined;
+  const androidListener = isAndroid()
+    ? TaskNotifications.addListener("messageActionPerformed", (event) => {
+        if (typeof event.conversationId === "string")
+          navigate(event.conversationId);
+      }).catch(() => undefined)
+    : undefined;
+  if (androidListener)
+    void androidListener
+      .then(() => TaskNotifications.getLaunchConversation())
+      .then((event) => {
+        if (typeof event.conversationId === "string")
+          navigate(event.conversationId);
+      })
+      .catch(() => {});
   return () => {
     disposed = true;
     if (openConversation === navigate) openConversation = undefined;
     void listener?.then((handle) => handle?.remove()).catch(() => {});
+    void androidListener?.then((handle) => handle?.remove()).catch(() => {});
   };
 }
 
@@ -34,10 +93,18 @@ function normalizePermission(state: PermissionState): NotificationPermission {
   return state === "granted" || state === "denied" ? state : "default";
 }
 
+async function nativePermission(
+  state: PermissionState,
+): Promise<NotificationPermission> {
+  const permission = normalizePermission(state);
+  if (permission !== "granted" || !isAndroid()) return permission;
+  return (await TaskNotifications.getStatus()).enabled ? "granted" : "denied";
+}
+
 export async function getSystemNotificationPermission(): Promise<SystemNotificationPermission> {
   try {
     if (Capacitor.isNativePlatform())
-      return normalizePermission(
+      return await nativePermission(
         (await LocalNotifications.checkPermissions()).display,
       );
     return typeof Notification === "undefined"
@@ -51,9 +118,9 @@ export async function getSystemNotificationPermission(): Promise<SystemNotificat
 export async function requestSystemNotificationPermission(): Promise<SystemNotificationPermission> {
   try {
     if (Capacitor.isNativePlatform()) {
-      const current = await LocalNotifications.checkPermissions();
-      if (current.display === "granted") return "granted";
-      return normalizePermission(
+      if ((await getSystemNotificationPermission()) === "granted")
+        return "granted";
+      return await nativePermission(
         (await LocalNotifications.requestPermissions()).display,
       );
     }
@@ -72,25 +139,61 @@ function notificationId(runId: string): number {
   return hash & 0x7fffffff || 1;
 }
 
-/** 完成后即时提醒；不预排系统闹钟，也不申请后台执行权限。 */
+function previewText(value: string | undefined, limit: number): string {
+  const normalized = (value ?? "")
+    .replace(/[\p{Cc}\u202a-\u202e\u2066-\u2069]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const characters = Array.from(normalized);
+  return characters.length > limit
+    ? `${characters.slice(0, limit - 1).join("")}…`
+    : normalized;
+}
+
+function inlineAvatar(avatar: string | undefined): string | undefined {
+  return avatar &&
+    avatar.length <= 2_800_000 &&
+    /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=\r\n]+$/.test(avatar)
+    ? avatar
+    : undefined;
+}
+
+function notificationAvatar(avatar: string | undefined): string | undefined {
+  const image = inlineAvatar(avatar);
+  if (image) return image;
+  if (!avatar || !validateAvatar(avatar)) return undefined;
+  return previewText(avatar, 16) || undefined;
+}
+
+/** 即时聊天提醒；不预排系统闹钟，也不申请后台执行权限。 */
 export async function showTaskCompletionNotification(
   taskName: string,
   runId: string,
   conversationId?: string,
+  preview?: TaskNotificationPreview,
 ): Promise<boolean> {
   try {
     if ((await getSystemNotificationPermission()) !== "granted") return false;
-    const title = "星语庭 · 任务完成";
-    const body = `「${taskName}」已完成，点击查看对话。`;
+    const senderName = previewText(preview?.senderName, 80);
+    const content = previewText(preview?.content, 1500);
+    const conversationTitle = previewText(preview?.conversationTitle, 80);
+    const title = senderName || "星语庭 · 任务完成";
+    const body =
+      content || `「${previewText(taskName, 100)}」已完成，点击查看对话。`;
+    const avatar = notificationAvatar(preview?.avatar);
+    if (isAndroid())
+      return (
+        await TaskNotifications.sendMessage({
+          id: notificationId(runId),
+          title,
+          body,
+          ...(conversationId ? { conversationId } : {}),
+          ...(senderName ? { senderName } : {}),
+          ...(avatar ? { avatar } : {}),
+          ...(conversationTitle ? { conversationTitle } : {}),
+        })
+      ).shown;
     if (Capacitor.isNativePlatform()) {
-      const android = Capacitor.getPlatform() === "android";
-      if (android)
-        await LocalNotifications.createChannel({
-          id: taskChannelId,
-          name: "任务完成提醒",
-          importance: 3,
-          visibility: 0,
-        });
       await LocalNotifications.schedule({
         notifications: [
           {
@@ -98,12 +201,16 @@ export async function showTaskCompletionNotification(
             title,
             body,
             ...(conversationId ? { extra: { conversationId } } : {}),
-            ...(android ? { channelId: taskChannelId } : {}),
           },
         ],
       });
     } else {
-      const notification = new Notification(title, { body, tag: runId });
+      const imageAvatar = inlineAvatar(avatar);
+      const notification = new Notification(title, {
+        body,
+        tag: runId,
+        ...(imageAvatar ? { icon: imageAvatar } : {}),
+      });
       notification.onclick = () => {
         window.focus();
         if (conversationId) openConversation?.(conversationId);
@@ -113,6 +220,30 @@ export async function showTaskCompletionNotification(
     return true;
   } catch {
     // 提醒失败不会把已成功的任务标记为失败。
+    return false;
+  }
+}
+
+export async function showTaskTestNotification(
+  preview?: TaskNotificationPreview,
+): Promise<boolean> {
+  return showTaskCompletionNotification(
+    "通知测试",
+    `notification-test-${Date.now()}-${Math.random()}`,
+    undefined,
+    {
+      ...preview,
+      senderName: previewText(preview?.senderName, 80) || "星语庭",
+      content:
+        previewText(preview?.content, 1500) || "这是一条聊天横幅测试消息。",
+    },
+  );
+}
+
+export async function openTaskNotificationSettings(): Promise<boolean> {
+  try {
+    return isAndroid() && (await TaskNotifications.openSettings()).opened;
+  } catch {
     return false;
   }
 }

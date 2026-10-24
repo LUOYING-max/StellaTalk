@@ -7,7 +7,7 @@ import type {
   TokenUsage,
 } from "../models";
 import { credentials } from "../../core/security/credentials";
-import { AppError } from "../../core/error";
+import { AppError, httpError } from "../../core/error";
 import {
   readJson,
   requestStream,
@@ -30,10 +30,9 @@ export interface AiProvider {
 }
 
 type Json = Record<string, unknown>;
-const object = (value: unknown): Json =>
-  value !== null && typeof value === "object" && !Array.isArray(value)
-    ? (value as Json)
-    : {};
+const isObject = (value: unknown): value is Json =>
+  value !== null && typeof value === "object" && !Array.isArray(value);
+const object = (value: unknown): Json => (isObject(value) ? value : {});
 const array = (value: unknown): unknown[] =>
   Array.isArray(value) ? value : [];
 const str = (value: unknown): string =>
@@ -49,6 +48,16 @@ const parse = (value: string): Json => {
 };
 const domainIs = (hostname: string, domain: string) =>
   hostname === domain || hostname.endsWith(`.${domain}`);
+const providerError = (value: Json): AppError => {
+  const error = object(value.error);
+  return httpError(0, [
+    value.code,
+    value.type,
+    error.code,
+    error.type,
+    error.status,
+  ]);
+};
 
 /** 兼容协议的参数能力并不相同；只向已确认支持的服务发送扩展参数。 */
 export function openAiPayload(
@@ -104,15 +113,16 @@ class Provider implements AiProvider {
     signal = new AbortController().signal,
   ): Promise<ProviderHealth> {
     const start = performance.now();
-    for await (const chunk of this.streamChat(
+    for await (const chunk of this.generate(
       connection,
       {
         model: connection.defaultModel,
         messages: [{ role: "user", content: "Reply with OK." }],
         temperature: 0,
-        maxOutputTokens: 16,
+        maxOutputTokens: 128,
       },
       signal,
+      true,
     )) {
       void chunk;
     }
@@ -135,6 +145,15 @@ class Provider implements AiProvider {
     request: ChatRequest,
     signal: AbortSignal,
   ): AsyncGenerator<CompletionChunk> {
+    yield* this.generate(connection, request, signal);
+  }
+
+  private async *generate(
+    connection: AiConnection,
+    request: ChatRequest,
+    signal: AbortSignal,
+    probe = false,
+  ): AsyncGenerator<CompletionChunk> {
     const base = validateBaseUrl(connection.baseUrl, connection.allowLocalHttp);
     if (!credentials.has(connection.apiKeyRef))
       throw new AppError("CREDENTIAL_LOCKED");
@@ -150,6 +169,76 @@ class Provider implements AiProvider {
       url = `${base}/chat/completions`;
       headers.Authorization = `Bearer ${key}`;
       body = openAiPayload(base, request);
+      if (
+        probe &&
+        domainIs(new URL(base).hostname, "volces.com") &&
+        /^doubao-seed-(?:2|1-6)(?:-|$)/i.test(request.model)
+      )
+        // 仅已知支持开关的方舟模型在连接探测时跳过思考，不改变正常聊天。
+        body.thinking = { type: "disabled" };
+      if (
+        probe &&
+        ["moonshot.cn", "moonshot.ai"].some((domain) =>
+          domainIs(new URL(base).hostname, domain),
+        ) &&
+        /^kimi-k2\.(?:5|6)$/i.test(request.model)
+      ) {
+        // K2.5/K2.6 默认思考可能耗尽探测的 128 token；仅探测使用官方 instant 参数。
+        body.thinking = { type: "disabled" };
+      }
+      if (probe) {
+        const hostname = new URL(base).hostname;
+        const model = request.model.toLowerCase();
+        const kimi = ["moonshot.cn", "moonshot.ai"].some((domain) =>
+          domainIs(hostname, domain),
+        );
+        const glm = ["bigmodel.cn", "z.ai"].some((domain) =>
+          domainIs(hostname, domain),
+        );
+        const minimax = [
+          "minimax.cn",
+          "minimax.io",
+          "minimaxi.com",
+          "minimax.chat",
+        ].some((domain) => domainIs(hostname, domain));
+        if (
+          (glm &&
+            [
+              "glm-4.5",
+              "glm-4.6",
+              "glm-4.7",
+              "glm-4.7-flash",
+              "glm-5",
+              "glm-5.1",
+              "glm-5-turbo",
+            ].includes(model)) ||
+          (domainIs(hostname, "deepseek.com") &&
+            [
+              "deepseek-flash",
+              "deepseek-v4-pro",
+              "deepseek-v4-flash",
+              "deepseek-v4-flash-vision-exp",
+            ].includes(model)) ||
+          (minimax && model === "minimax-m3")
+        )
+          body.thinking = { type: "disabled" };
+        if (
+          (kimi &&
+            ["kimi-k3", "kimi-k2.7-code", "kimi-k2.7-code-highspeed"].includes(
+              model,
+            )) ||
+          (glm && model === "glm-5.3")
+        )
+          body.max_tokens = 4096;
+        if (
+          minimax &&
+          ["minimax-m2.5", "minimax-m3", "minimax-m3.1-flash"].includes(model)
+        ) {
+          // 强制思考模型需留出正文预算；分离推理，不能把思考文本当探测成功。
+          body.reasoning_split = true;
+          if (model !== "minimax-m3") body.max_completion_tokens = 4096;
+        }
+      }
     } else if (this.type === "anthropic") {
       url = `${base}/messages`;
       headers["x-api-key"] = key;
@@ -188,6 +277,13 @@ class Provider implements AiProvider {
           maxOutputTokens: request.maxOutputTokens,
         },
       };
+      if (
+        probe &&
+        new URL(base).hostname === "generativelanguage.googleapis.com" &&
+        request.model.replace(/^models\//, "").toLowerCase() ===
+          "gemini-2.5-flash"
+      )
+        object(body.generationConfig).thinkingConfig = { thinkingBudget: 0 };
     }
     const session = await requestStream(
       url,
@@ -206,10 +302,9 @@ class Provider implements AiProvider {
         .toLowerCase();
       if (responseType !== "text/event-stream") {
         const result = object(await readJson(session));
-        if (result.error) throw new AppError("PROVIDER");
+        if (result.error) throw providerError(result);
         const chunk = this.convert(result, true);
-        if (!chunk.content && !chunk.usage)
-          throw new AppError("INVALID_RESPONSE");
+        if (!chunk.content.trim()) throw new AppError("EMPTY_RESPONSE");
         yield { ...chunk, done: true };
         return;
       }
@@ -219,8 +314,7 @@ class Provider implements AiProvider {
           break;
         }
         const value = parse(event);
-        if (value.error || value.type === "error")
-          throw new AppError("PROVIDER");
+        if (value.error || value.type === "error") throw providerError(value);
         if (value.type === "ping") continue;
         const chunk = this.convert(value);
         if (chunk.usage)
@@ -230,12 +324,13 @@ class Provider implements AiProvider {
               chunk.usage.completionTokens || usage?.completionTokens || 0,
           };
         if (chunk.content) {
-          received = true;
+          received ||= Boolean(chunk.content.trim());
           yield { content: chunk.content, usage };
         } else if (chunk.usage) yield { content: "", usage };
         if (chunk.done) ended = true;
       }
-      if (!received && !ended) throw new AppError("INVALID_RESPONSE");
+      if (!received)
+        throw new AppError(ended ? "EMPTY_RESPONSE" : "INVALID_RESPONSE");
       // 流被截断时保留已有内容，但不能标记为成功。
       if (!ended) throw new AppError("NETWORK", true);
       yield { content: "", usage, done: true };
@@ -247,6 +342,8 @@ class Provider implements AiProvider {
   private convert(value: Json, ordinary = false): CompletionChunk {
     if (this.type === "openai") {
       const choice = object(array(value.choices)[0]);
+      if (ordinary && !isObject(choice.message))
+        throw new AppError("INVALID_RESPONSE");
       const delta = object(ordinary ? choice.message : choice.delta);
       const usage = object(value.usage);
       const content = str(delta.content);
@@ -264,6 +361,8 @@ class Provider implements AiProvider {
       };
     }
     if (this.type === "anthropic") {
+      if (ordinary && !Array.isArray(value.content))
+        throw new AppError("INVALID_RESPONSE");
       const message = object(value.message);
       const usage = object(value.usage ?? message.usage);
       const content = ordinary
@@ -292,6 +391,8 @@ class Provider implements AiProvider {
       )
     )
       throw new AppError("PROVIDER");
+    if (ordinary && !Array.isArray(object(candidate.content).parts))
+      throw new AppError("INVALID_RESPONSE");
     const content = array(object(candidate.content).parts)
       .map((v) => str(object(v).text))
       .join("");

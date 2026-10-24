@@ -305,6 +305,7 @@ async function summarize(
 
 export interface SendOptions {
   mentionPersonaId?: string;
+  mentionPersonaIds?: string[];
   retry?: boolean;
   summary?: boolean;
   retryUserId?: string;
@@ -364,15 +365,44 @@ async function execute(
   const privatePersona = conversation.personaId
     ? await db.personas.get(conversation.personaId)
     : undefined;
+  if (
+    (options.mentionPersonaIds !== undefined &&
+      (!Array.isArray(options.mentionPersonaIds) ||
+        options.mentionPersonaIds.length > 100 ||
+        options.mentionPersonaIds.some(
+          (value) =>
+            typeof value !== "string" || !value.trim() || value.length > 200,
+        ))) ||
+    (options.mentionPersonaId !== undefined &&
+      (typeof options.mentionPersonaId !== "string" ||
+        !options.mentionPersonaId.trim() ||
+        options.mentionPersonaId.length > 200))
+  )
+    throw new AppError("CONFIGURATION");
+  const mentionedIds = [
+    ...new Set([
+      ...(options.mentionPersonaIds ?? []),
+      ...(options.mentionPersonaId ? [options.mentionPersonaId] : []),
+    ]),
+  ];
   if (space) {
     if (!personas.length) throw new AppError("CONFIGURATION");
     if (
-      options.mentionPersonaId &&
-      !personas.some((p) => p.id === options.mentionPersonaId)
+      mentionedIds.some((target) => !personas.some((p) => p.id === target)) ||
+      (!options.summary &&
+        space.turnPolicy === "mention" &&
+        !mentionedIds.length)
     )
       throw new AppError("CONFIGURATION");
-    for (const persona of personas) await configuration(persona);
-  } else await configuration(privatePersona);
+    for (const persona of mentionedIds.length
+      ? mentionedIds.map((target) => personas.find((p) => p.id === target)!)
+      : personas)
+      await configuration(persona);
+  } else {
+    if (mentionedIds.some((target) => target !== privatePersona?.id))
+      throw new AppError("CONFIGURATION");
+    await configuration(privatePersona);
+  }
   controls.set(conversation.id, control);
   chatRuntime.active[conversation.id] = {
     personaId: "",
@@ -389,6 +419,7 @@ async function execute(
         conversationId: conversation.id,
         senderType: "user",
         content: text.trim(),
+        ...(mentionedIds.length ? { mentionPersonaIds: mentionedIds } : {}),
         ...(options.replyTo
           ? {
               replyTo: {
@@ -450,11 +481,16 @@ async function execute(
         );
       return;
     }
-    if (options.mentionPersonaId || space.turnPolicy === "mention") {
-      const selected =
-        personas.find((p) => p.id === options.mentionPersonaId) ?? personas[0]!;
-      if (withinBudget())
-        await generate(conversation, selected, control, space);
+    if (mentionedIds.length) {
+      for (const target of mentionedIds) {
+        if (!withinBudget()) break;
+        await generate(
+          conversation,
+          personas.find((p) => p.id === target)!,
+          control,
+          space,
+        );
+      }
       return;
     }
     for (

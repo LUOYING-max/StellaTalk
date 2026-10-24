@@ -53,7 +53,6 @@ export function createSwipeNavigation(options: Options) {
         y: number;
         route: string;
         width: number;
-        row: boolean;
         locked: boolean;
         offset: number;
         destination?: SwipeDestination;
@@ -122,7 +121,6 @@ export function createSwipeNavigation(options: Options) {
       y: event.clientY,
       route: route.fullPath,
       width: options.width?.() || window.innerWidth || 390,
-      row: !!event.target.closest(".recent-row"),
       locked: false,
       offset: 0,
       samples: [{ x: event.clientX, at: sampleTime(event) }],
@@ -146,10 +144,6 @@ export function createSwipeNavigation(options: Options) {
         return;
       }
       if (Math.abs(dx) < 7 || Math.abs(dx) < dy * 1.2) return;
-      if (start.row && dx > 0) {
-        cancel();
-        return;
-      }
       start.locked = true;
       suppressClickUntil = Date.now() + 450;
       try {
@@ -163,7 +157,7 @@ export function createSwipeNavigation(options: Options) {
     start.samples.push({ x: event.clientX, at });
     while (start.samples.length > 2 && start.samples[1]!.at < at - 100)
       start.samples.shift();
-    start.destination = start.row && dx > 0 ? undefined : destination(dx);
+    start.destination = destination(dx);
     start.offset = start.destination
       ? Math.max(-start.width, Math.min(start.width, dx))
       : (dx * 0.2) / (1 + Math.abs(dx) / start.width);

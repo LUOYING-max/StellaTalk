@@ -61,7 +61,10 @@ export const useWorkspaceStore = defineStore("workspace", () => {
       connections.value = data.connections;
       personas.value = data.personas;
       conversations.value = data.conversations.sort(
-        (a, b) => b.lastMessageAt - a.lastMessageAt,
+        (a, b) =>
+          Number(Boolean(b.pinnedAt)) - Number(Boolean(a.pinnedAt)) ||
+          b.lastMessageAt - a.lastMessageAt ||
+          a.id.localeCompare(b.id),
       );
       conversationPreviews.value = previews;
       spaces.value = data.spaces;

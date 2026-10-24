@@ -42,6 +42,7 @@ export async function requestStream(
   let timedOut: AppError | undefined;
   let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
   let idleTimer: ReturnType<typeof setTimeout> | undefined;
+  let knownHttpError: AppError | undefined;
   const fail = (code: string) => {
     timedOut = new AppError(code, true);
     controller.abort();
@@ -65,6 +66,25 @@ export async function requestStream(
     controller.abort();
     void reader?.cancel().catch(() => undefined);
   };
+  const readPart = async (): Promise<ReadableStreamReadResult<Uint8Array>> => {
+    if (controller.signal.aborted) throw timedOut ?? new AppError("CANCELLED");
+    let onReadAbort: (() => void) | undefined;
+    try {
+      return await Promise.race([
+        reader!.read(),
+        new Promise<never>((_, reject) => {
+          onReadAbort = () => reject(timedOut ?? new AppError("CANCELLED"));
+          controller.signal.addEventListener("abort", onReadAbort, {
+            once: true,
+          });
+          if (controller.signal.aborted) onReadAbort();
+        }),
+      ]);
+    } finally {
+      if (onReadAbort)
+        controller.signal.removeEventListener("abort", onReadAbort);
+    }
+  };
   try {
     const response = await fetch(url, {
       ...init,
@@ -76,22 +96,32 @@ export async function requestStream(
     });
     if (!response.ok) {
       const codes: unknown[] = [];
+      knownHttpError = httpError(
+        response.status,
+        codes,
+        response.headers.get("Retry-After"),
+      );
       // 只解析受限错误体中的分类字段，不保留服务返回的文案或敏感正文。
-      if ([400, 429].includes(response.status) && response.body) {
+      if ([400, 403, 404, 429].includes(response.status) && response.body) {
         reader = response.body.getReader();
+        clearTimeout(firstTimer);
+        const errorBodyTimer = setTimeout(
+          () => controller.abort(),
+          Math.min(5000, timeoutMs),
+        );
         let text = "";
         const decoder = new TextDecoder();
-        while (text.length <= 32768) {
-          const part = await reader.read();
-          text += decoder.decode(part.value, { stream: !part.done });
-          if (part.done) break;
-        }
-        if (text.length <= 32768) {
-          try {
+        try {
+          while (text.length <= 32768) {
+            const part = await readPart();
+            text += decoder.decode(part.value, { stream: !part.done });
+            if (part.done) break;
+          }
+          if (text.length <= 32768) {
             const value = JSON.parse(text) as {
               code?: unknown;
               type?: unknown;
-              error?: { code?: unknown; type?: unknown };
+              error?: { code?: unknown; type?: unknown; status?: unknown };
             };
             if (value && typeof value === "object")
               codes.push(
@@ -99,17 +129,21 @@ export async function requestStream(
                 value.type,
                 value.error?.code,
                 value.error?.type,
+                value.error?.status,
               );
-          } catch {
-            /* 非 JSON 错误体使用 HTTP 状态分类。 */
           }
+        } catch {
+          // 错误体损坏、断流或超时时，保留已经收到的 HTTP 状态。
+        } finally {
+          clearTimeout(errorBodyTimer);
         }
       }
-      throw httpError(
+      knownHttpError = httpError(
         response.status,
         codes,
         response.headers.get("Retry-After"),
       );
+      throw knownHttpError;
     }
     if (!response.body) throw new AppError("INVALID_RESPONSE");
     reader = response.body.getReader();
@@ -120,7 +154,7 @@ export async function requestStream(
         try {
           if (controller.signal.aborted)
             throw timedOut ?? new AppError("CANCELLED");
-          const value = await reader!.read();
+          const value = await readPart();
           if (controller.signal.aborted)
             throw timedOut ?? new AppError("CANCELLED");
           if (first && value.value?.length) {
@@ -142,7 +176,8 @@ export async function requestStream(
     };
   } catch (error) {
     close();
-    throw timedOut ?? error;
+    if (signal.aborted) throw new AppError("CANCELLED");
+    throw knownHttpError ?? timedOut ?? error;
   }
 }
 

@@ -81,6 +81,8 @@ export const shapes = {
     spaceId: optional(id),
     summary: optional(str(100_000)),
     chatBackground: optional({ validate: validateCover }),
+    pinnedAt: optional(number()),
+    unread: optional(bool),
     lastMessageAt: number(),
     createdAt: number(),
   },
@@ -88,7 +90,7 @@ export const shapes = {
     id,
     name: str(100, 1),
     description: str(2000),
-    icon: str(1000),
+    icon: { validate: validateAvatar },
     color: str(100),
     groupPrompt: str(100_000),
     turnPolicy: one("round_robin", "moderator", "mention"),
@@ -110,6 +112,13 @@ export const shapes = {
     senderPersonaId: optional(id),
     promptMessageId: optional(id),
     content: str(2_000_000),
+    mentionPersonaIds: optional({
+      validate: (value) =>
+        Array.isArray(value) &&
+        value.length <= 100 &&
+        new Set(value).size === value.length &&
+        value.every((entry) => id.validate(entry)),
+    }),
     replyTo: optional({
       validate: (value) =>
         plain(value) &&
