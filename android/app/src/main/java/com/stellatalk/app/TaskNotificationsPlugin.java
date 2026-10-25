@@ -70,13 +70,13 @@ public class TaskNotificationsPlugin extends Plugin {
         call.resolve(result);
     }
 
-    private NotificationManager manager() {
-        return (NotificationManager) getContext().getSystemService(Context.NOTIFICATION_SERVICE);
+    private static NotificationManager manager(Context context) {
+        return (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
     }
 
-    private void ensureChannel() {
+    private static void ensureChannel(Context context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
-        NotificationManager manager = manager();
+        NotificationManager manager = manager(context);
         // Preserve user choices: never retune an existing notification channel.
         if (manager.getNotificationChannel(CHANNEL_ID) != null) return;
         NotificationChannel channel = new NotificationChannel(
@@ -90,36 +90,53 @@ public class TaskNotificationsPlugin extends Plugin {
         manager.createNotificationChannel(channel);
     }
 
-    private boolean appNotificationsEnabled() {
-        if (!NotificationManagerCompat.from(getContext()).areNotificationsEnabled()) return false;
+    private static boolean appNotificationsEnabled(Context context) {
+        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return false;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-            && ContextCompat.checkSelfPermission(getContext(), Manifest.permission.POST_NOTIFICATIONS)
+            && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED) return false;
         return true;
     }
 
-    private boolean enabled() {
-        if (!appNotificationsEnabled()) return false;
+    private static boolean enabled(Context context) {
+        if (!appNotificationsEnabled(context)) return false;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationChannel channel = manager().getNotificationChannel(CHANNEL_ID);
+            NotificationChannel channel = manager(context).getNotificationChannel(CHANNEL_ID);
             return channel != null && channel.getImportance() != NotificationManager.IMPORTANCE_NONE;
         }
         return true;
     }
 
+    static boolean canPostMessages(Context context) {
+        try { ensureChannel(context); return enabled(context); }
+        catch (Exception ignored) { return false; }
+    }
+
+    static boolean canShowHeadsUp(Context context) {
+        try {
+            ensureChannel(context);
+            if (!enabled(context)) return false;
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return true;
+            NotificationChannel channel = manager(context).getNotificationChannel(CHANNEL_ID);
+            return channel != null && channel.getImportance() >= NotificationManager.IMPORTANCE_HIGH;
+        } catch (Exception ignored) { return false; }
+    }
+
     @PluginMethod
     public void getStatus(PluginCall call) {
         try {
-            ensureChannel();
+            ensureChannel(getContext());
             JSObject result = new JSObject();
-            result.put("enabled", enabled());
+            result.put("enabled", enabled(getContext()));
+            // Delivery permission alone does not mean Android will show a heads-up banner.
+            result.put("headsUpEnabled", canShowHeadsUp(getContext()));
             call.resolve(result);
         } catch (Exception ignored) {
             call.reject("无法读取系统消息提醒设置");
         }
     }
 
-    private String text(String value, String fallback, int limit) {
+    private static String text(String value, String fallback, int limit) {
         if (value == null) return fallback;
         String clean = value.replaceAll("[\\p{Cntrl}\\u202a-\\u202e\\u2066-\\u2069]", " ")
             .replaceAll("\\s+", " ").trim();
@@ -128,7 +145,7 @@ public class TaskNotificationsPlugin extends Plugin {
         return count > limit ? clean.substring(0, clean.offsetByCodePoints(0, limit - 1)) + "…" : clean;
     }
 
-    private Bitmap avatar(String data, String name) {
+    private static Bitmap avatar(String data, String name) {
         Bitmap decoded = null;
         try {
             if (data != null && data.length() <= 2800000
@@ -192,18 +209,24 @@ public class TaskNotificationsPlugin extends Plugin {
     @PluginMethod
     public void sendMessage(PluginCall call) {
         JSObject result = new JSObject();
-        result.put("shown", false);
+        result.put("shown", postMessage(getContext(), call.getInt("id", 1),
+            call.getString("senderName", call.getString("title", "星语庭")),
+            call.getString("body"), call.getString("avatar"),
+            call.getString("conversationTitle"), call.getString("conversationId")));
+        call.resolve(result);
+    }
+
+    /** Native scheduled jobs deliver the same person/avatar notification without opening an Activity. */
+    static boolean postMessage(Context context, int id, String name, String content,
+        String avatarData, String groupTitle, String conversationId) {
         try {
-            ensureChannel();
-            if (!enabled()) { call.resolve(result); return; }
-            int id = call.getInt("id", 1);
-            if (id <= 0) { call.resolve(result); return; }
-            String title = text(call.getString("title"), "星语庭", 80);
-            String senderName = text(call.getString("senderName"), title, 80);
-            String body = text(call.getString("body"), "收到一条新消息", 1500);
-            String conversationTitle = text(call.getString("conversationTitle"), "", 80);
-            String conversationId = call.getString("conversationId");
-            Bitmap avatar = avatar(call.getString("avatar"), senderName);
+            ensureChannel(context);
+            if (!enabled(context) || id <= 0) return false;
+            String senderName = text(name, "星语庭", 80);
+            String title = senderName;
+            String body = text(content, "收到一条新消息", 1500);
+            String conversationTitle = text(groupTitle, "", 80);
+            Bitmap avatar = avatar(avatarData, senderName);
             Person.Builder sender = new Person.Builder().setName(senderName);
             if (avatar != null) sender.setIcon(IconCompat.createWithBitmap(avatar));
             NotificationCompat.MessagingStyle style = new NotificationCompat.MessagingStyle(
@@ -211,19 +234,19 @@ public class TaskNotificationsPlugin extends Plugin {
                 .setGroupConversation(!conversationTitle.isEmpty())
                 .addMessage(body, System.currentTimeMillis(), sender.build());
             if (!conversationTitle.isEmpty()) style.setConversationTitle(conversationTitle);
-            Intent intent = new Intent(getContext(), MainActivity.class)
+            Intent intent = new Intent(context, MainActivity.class)
                 .setAction(OPEN_ACTION)
                 .setData(Uri.parse("stellatalk://notification/" + id))
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
             if (conversationId != null && conversationId.length() <= 300)
                 intent.putExtra(CONVERSATION_EXTRA, conversationId);
-            PendingIntent tap = PendingIntent.getActivity(getContext(), id, intent,
+            PendingIntent tap = PendingIntent.getActivity(context, id, intent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-            Notification publicVersion = new NotificationCompat.Builder(getContext(), CHANNEL_ID)
+            Notification publicVersion = new NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_stellatalk)
                 .setContentTitle("星语庭").setContentText("收到一条新消息")
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC).build();
-            NotificationCompat.Builder notification = new NotificationCompat.Builder(getContext(), CHANNEL_ID)
+            NotificationCompat.Builder notification = new NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_stellatalk)
                 .setContentTitle(title).setContentText(body).setStyle(style)
                 .setCategory(NotificationCompat.CATEGORY_MESSAGE)
@@ -234,12 +257,47 @@ public class TaskNotificationsPlugin extends Plugin {
             if (avatar != null) notification.setLargeIcon(avatar);
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O)
                 notification.setDefaults(Notification.DEFAULT_ALL);
-            NotificationManagerCompat.from(getContext()).notify(id, notification.build());
-            result.put("shown", true);
+            NotificationManagerCompat.from(context).notify(id, notification.build());
+            return true;
         } catch (Exception ignored) {
             // A delivery failure must not fail an otherwise successful chat task.
         }
-        call.resolve(result);
+        return false;
+    }
+
+    /** A failed/skipped task is a system status, never a fabricated AI reply. */
+    static boolean postTaskStatus(Context context, int id, String title, String body, String conversationId) {
+        try {
+            ensureChannel(context);
+            if (!enabled(context) || id <= 0) return false;
+            Intent intent = new Intent(context, MainActivity.class)
+                .setAction(OPEN_ACTION)
+                .setData(Uri.parse("stellatalk://notification/" + id))
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            if (conversationId != null && !conversationId.isEmpty() && conversationId.length() <= 300)
+                intent.putExtra(CONVERSATION_EXTRA, conversationId);
+            PendingIntent tap = PendingIntent.getActivity(context, id, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            String detail = text(body, "请打开定时任务查看运行记录。", 1500);
+            Notification publicVersion = new NotificationCompat.Builder(context, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_stat_stellatalk)
+                .setContentTitle("定时任务运行提醒").setContentText("打开星语庭查看详情")
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC).build();
+            NotificationCompat.Builder notification = new NotificationCompat.Builder(context, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_stat_stellatalk)
+                .setContentTitle(text(title, "定时任务运行提醒", 80)).setContentText(detail)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(detail))
+                .setCategory(NotificationCompat.CATEGORY_STATUS)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                .setPublicVersion(publicVersion).setAutoCancel(true).setContentIntent(tap);
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O)
+                notification.setDefaults(Notification.DEFAULT_ALL);
+            NotificationManagerCompat.from(context).notify(id, notification.build());
+            return true;
+        } catch (Exception ignored) {
+            return false;
+        }
     }
 
     @PluginMethod
@@ -247,14 +305,14 @@ public class TaskNotificationsPlugin extends Plugin {
         JSObject result = new JSObject();
         result.put("opened", false);
         try {
-            ensureChannel();
+            ensureChannel(getContext());
             Intent intent;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                intent = new Intent(appNotificationsEnabled()
+                intent = new Intent(appNotificationsEnabled(getContext())
                     ? Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS
                     : Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                     .putExtra(Settings.EXTRA_APP_PACKAGE, getContext().getPackageName());
-                if (appNotificationsEnabled()) intent.putExtra(Settings.EXTRA_CHANNEL_ID, CHANNEL_ID);
+                if (appNotificationsEnabled(getContext())) intent.putExtra(Settings.EXTRA_CHANNEL_ID, CHANNEL_ID);
             } else {
                 intent = new Intent("android.settings.APP_NOTIFICATION_SETTINGS")
                     .putExtra("app_package", getContext().getPackageName())

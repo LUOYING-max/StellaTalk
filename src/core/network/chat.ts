@@ -5,6 +5,7 @@ import type {
   Message,
   MessageReplyReference,
   Persona,
+  SafeError,
   Space,
   SpaceMember,
 } from "../../data/models";
@@ -14,6 +15,7 @@ import { db } from "../../data/db";
 import { repository as repo } from "../../data/repositories";
 import { credentials } from "../security/credentials";
 import { withRuntimeJob } from "../security/runtime";
+import { prepareChatBackground } from "../platform/background";
 import { getProvider } from "../../data/providers";
 import { AppError, safeError } from "../error";
 import { buildContext, estimateTokens } from "./context";
@@ -58,6 +60,11 @@ interface Control {
   persist: boolean;
   messages: Message[];
   excludedContext: Set<string>;
+}
+interface GenerationAttempt {
+  number: number;
+  message?: Message;
+  error?: SafeError & { retryAfterSeconds?: number };
 }
 const controls = new Map<string, Control>();
 const changed = () => {
@@ -121,6 +128,28 @@ async function configuration(
   return { persona, connection };
 }
 
+/** Stop remains effective while an authorized background service is recovering. */
+async function prepareBackgroundForChat(signal: AbortSignal): Promise<void> {
+  if (signal.aborted) return;
+  let stopWaiting!: () => void;
+  const stopped = new Promise<void>((resolve) => {
+    stopWaiting = resolve;
+    signal.addEventListener("abort", stopWaiting, { once: true });
+  });
+  try {
+    await Promise.race([
+      Promise.resolve()
+        .then(() => {
+          if (!signal.aborted) return prepareChatBackground();
+        })
+        .catch(() => undefined),
+      stopped,
+    ]);
+  } finally {
+    signal.removeEventListener("abort", stopWaiting);
+  }
+}
+
 async function generate(
   conversation: Conversation,
   persona: Persona,
@@ -129,33 +158,36 @@ async function generate(
   extra = "",
   internal = false,
   outputCeiling = Number.MAX_SAFE_INTEGER,
+  attempt?: GenerationAttempt,
 ): Promise<Message> {
   const runtime = chatRuntime.active[conversation.id]!;
   const { connection } = await configuration(persona);
   if (control.controller.signal.aborted) throw new AppError("CANCELLED");
+  if (attempt?.number && control.skip && attempt.message) return attempt.message;
   runtime.personaId = persona.id;
   runtime.calls++;
-  runtime.phase = internal
-    ? "主持人正在安排发言"
-    : extra
-      ? "正在生成总结"
-      : "正在回复";
+  runtime.phase = attempt?.number
+    ? `回复失败，正在第 ${attempt.number} 次重试`
+    : internal
+      ? "主持人正在安排发言"
+      : extra
+        ? "正在生成总结"
+        : "正在回复";
   control.skip = false;
   const controller = new AbortController();
   control.current = controller;
   const cancel = () => controller.abort();
   control.controller.signal.addEventListener("abort", cancel, { once: true });
-  const startedAt = Math.max(
-    Date.now(),
-    (control.messages.at(-1)?.createdAt ?? 0) + 1,
-  );
+  const startedAt =
+    attempt?.message?.createdAt ??
+    Math.max(Date.now(), (control.messages.at(-1)?.createdAt ?? 0) + 1);
   const prompt = [...control.messages]
     .reverse()
     .find(
       (item) =>
         item.senderType === "user" && !control.excludedContext.has(item.id),
     );
-  const message: Message = {
+  const message: Message = attempt?.message ?? {
     id: uid(),
     conversationId: conversation.id,
     senderType: "assistant",
@@ -167,8 +199,23 @@ async function generate(
     model: persona.model || connection.defaultModel,
     createdAt: startedAt,
   };
+  if (attempt?.message) {
+    message.content = "";
+    message.status = "streaming";
+    delete message.errorCode;
+    delete message.errorMessage;
+    delete message.promptTokens;
+    delete message.completionTokens;
+    delete message.completedAt;
+    delete message.durationMs;
+  }
+  if (attempt) {
+    attempt.message = message;
+    attempt.error = undefined;
+  }
   if (!internal) {
-    control.messages.push(message);
+    if (!control.messages.some((item) => item.id === message.id))
+      control.messages.push(message);
     await persist(control, message);
   }
   let lastSaved = startedAt;
@@ -259,6 +306,7 @@ async function generate(
     message.status = safe.code === "CANCELLED" ? "cancelled" : "failed";
     message.errorCode = safe.code;
     message.errorMessage = safe.safeMessage;
+    if (attempt) attempt.error = safe;
   } finally {
     message.content = assistantContent(rawContent, persona.id);
     control.controller.signal.removeEventListener("abort", cancel);
@@ -274,6 +322,78 @@ async function generate(
     }
   }
   return message;
+}
+
+/** 重试仍属于当前成员的发言，等待期间也可停止或跳过。 */
+async function waitForTurnRetry(
+  control: Control,
+  delayMs: number,
+): Promise<boolean> {
+  if (control.controller.signal.aborted || control.skip) return false;
+  const controller = new AbortController();
+  control.current = controller;
+  const cancel = () => controller.abort();
+  control.controller.signal.addEventListener("abort", cancel, { once: true });
+  try {
+    await new Promise<void>((resolve) => {
+      const finish = () => {
+        clearTimeout(timer);
+        controller.signal.removeEventListener("abort", finish);
+        resolve();
+      };
+      const timer = setTimeout(finish, delayMs);
+      controller.signal.addEventListener("abort", finish, { once: true });
+      if (control.controller.signal.aborted || control.skip) controller.abort();
+    });
+    return !controller.signal.aborted;
+  } finally {
+    control.controller.signal.removeEventListener("abort", cancel);
+    if (control.current === controller) control.current = undefined;
+  }
+}
+
+async function generateRoundRobinTurn(
+  conversation: Conversation,
+  persona: Persona,
+  control: Control,
+  group: Space,
+  withinBudget: () => boolean,
+): Promise<void> {
+  const attempt: GenerationAttempt = { number: 0 };
+  while (withinBudget()) {
+    const message = await generate(
+      conversation,
+      persona,
+      control,
+      group,
+      "",
+      false,
+      Number.MAX_SAFE_INTEGER,
+      attempt,
+    );
+    const error = attempt.error;
+    if (
+      message.status !== "failed" ||
+      !error ||
+      (!error.retryable &&
+        !["EMPTY_RESPONSE", "INVALID_RESPONSE"].includes(error.code)) ||
+      attempt.number >= 2 ||
+      !withinBudget() ||
+      control.skip
+    )
+      return;
+    const delayMs = Math.max(
+      500 * 2 ** attempt.number,
+      (error.retryAfterSeconds ?? 0) * 1000,
+    );
+    // 服务要求长时间退避时保留失败供手动重试，避免阻塞整场讨论。
+    if (delayMs > 30000) return;
+    attempt.number++;
+    chatRuntime.active[conversation.id]!.phase =
+      `回复失败，等待第 ${attempt.number} 次重试`;
+    changed();
+    if (!(await waitForTurnRetry(control, delayMs))) return;
+  }
 }
 
 async function summarize(
@@ -439,6 +559,9 @@ async function execute(
       control.messages.push(user);
       await persist(control, user);
     }
+    // The control is already registered, so stop can cancel this wait before any AI request.
+    await prepareBackgroundForChat(control.controller.signal);
+    if (control.controller.signal.aborted) return;
     if (!space) {
       if (options.summary)
         await summarize(
@@ -502,7 +625,13 @@ async function execute(
       if (space.turnPolicy === "round_robin") {
         for (const persona of personas) {
           if (!withinBudget()) break;
-          await generate(conversation, persona, control, space);
+          await generateRoundRobinTurn(
+            conversation,
+            persona,
+            control,
+            space,
+            withinBudget,
+          );
         }
       } else {
         for (

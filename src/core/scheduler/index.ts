@@ -1,4 +1,5 @@
 import { reactive } from "vue";
+import { liveQuery } from "dexie";
 import {
   uid,
   type Conversation,
@@ -7,10 +8,19 @@ import {
 } from "../../data/models";
 import { repository as repo } from "../../data/repositories";
 import { db } from "../../data/db";
+import { isScheduleSlotClaimed } from "../../data/repositories/schedule-run-history";
 import { AppError, safeError } from "../error";
 import { getEphemeralMessages, sendMessage } from "../network/chat";
-import { withRuntimeJob } from "../security/runtime";
+import {
+  assertRuntimeCurrent,
+  DATA_REPLACEMENT_KEY,
+  withRuntimeJob,
+} from "../security/runtime";
 import { showTaskCompletionNotification } from "../platform/notifications";
+import {
+  isNativeTaskPlatform,
+  syncNativeTasks,
+} from "../platform/native-tasks";
 
 export const schedulerRuntime = reactive({
   running: false,
@@ -25,6 +35,63 @@ const changed = () => {
 const formatters = new Map<string, Intl.DateTimeFormat>();
 const MINUTE = 60000;
 const DAY = 86400000;
+interface ActiveRun {
+  run: ScheduleRun;
+  renewable: boolean;
+}
+const activeRuns = new Map<string, ActiveRun>();
+
+async function renewScheduleRun(id: string, active: ActiveRun): Promise<void> {
+  try {
+    await db.transaction("rw", db.schedule_runs, db.settings, async () => {
+      const run = active.run;
+      if (
+        activeRuns.get(id) !== active ||
+        !active.renewable ||
+        run.status !== "running"
+      )
+        return;
+      const replacement = (await db.settings.get(DATA_REPLACEMENT_KEY))?.value;
+      const stored = await db.schedule_runs.get(id);
+      const now = Date.now();
+      if (
+        (typeof replacement === "number" && replacement > now) ||
+        !stored ||
+        stored.status !== "running" ||
+        stored.leaseExpiresAt <= now ||
+        stored.scheduleId !== run.scheduleId ||
+        stored.scheduledFor !== run.scheduledFor ||
+        stored.startedAt !== run.startedAt
+      ) {
+        active.renewable = false;
+        return;
+      }
+      await assertRuntimeCurrent("schedule", run.scheduleId);
+      if (
+        activeRuns.get(id) !== active ||
+        !active.renewable ||
+        run.status !== "running"
+      )
+        return;
+      const leaseExpiresAt = now + 120000;
+      // 只更新仍有效的租约，不用旧 run 快照覆盖状态或重建已删除记录。
+      await db.schedule_runs.update(id, { leaseExpiresAt });
+      run.leaseExpiresAt = leaseExpiresAt;
+    });
+  } catch (error) {
+    if (error instanceof AppError && error.code === "DATA_REPLACING")
+      active.renewable = false;
+    // 与原 JS 心跳相同：续租失败显示存储错误，不改变当前生成 Promise。
+    schedulerRuntime.error = new AppError("STORAGE").safeMessage;
+  }
+}
+
+/** 仅续本页正在执行的 run；不扫描其他页面的运行，也不延长网络超时。 */
+export async function renewScheduleRuns(): Promise<void> {
+  await Promise.all(
+    [...activeRuns].map(([id, active]) => renewScheduleRun(id, active)),
+  );
+}
 
 function formatter(timezone: string): Intl.DateTimeFormat {
   let result = formatters.get(timezone);
@@ -168,13 +235,10 @@ async function advance(schedule: Schedule, now: number): Promise<void> {
 }
 
 async function performRun(schedule: Schedule, run: ScheduleRun): Promise<void> {
+  const active: ActiveRun = { run, renewable: true };
+  activeRuns.set(run.id, active);
   const heartbeat = setInterval(() => {
-    if (run.status === "running") {
-      run.leaseExpiresAt = Date.now() + 120000;
-      void repo.saveRun({ ...run }).catch(() => {
-        schedulerRuntime.error = new AppError("STORAGE").safeMessage;
-      });
-    }
+    void renewScheduleRun(run.id, active);
   }, 30000);
   try {
     if (navigator.onLine === false) throw new AppError("OFFLINE");
@@ -258,6 +322,8 @@ async function performRun(schedule: Schedule, run: ScheduleRun): Promise<void> {
     run.errorMessage = safe.safeMessage;
   } finally {
     clearInterval(heartbeat);
+    active.renewable = false;
+    if (activeRuns.get(run.id) === active) activeRuns.delete(run.id);
     run.finishedAt = Date.now();
     run.leaseExpiresAt = 0;
     await repo.saveRun({ ...run });
@@ -296,10 +362,11 @@ export async function runScheduleNow(
     // 手动执行使用新的计划时点，原运行关联保留于 retryOf。
     let stamp = now;
     while (
-      await db.schedule_runs
+      (await isScheduleSlotClaimed(schedule.id, stamp)) ||
+      (await db.schedule_runs
         .where("[scheduleId+scheduledFor]")
         .equals([schedule.id, stamp])
-        .count()
+        .count())
     )
       stamp++;
     const run = await repo.claimRun(schedule.id, stamp, retryOf);
@@ -318,6 +385,12 @@ export async function scanDueTasks(): Promise<void> {
     schedulerRuntime.error = "";
     schedulerRuntime.lastScan = Date.now();
     try {
+      // Android owns automatic runs in AlarmManager + the native worker.
+      // Never fall back to a second WebView request when the bridge fails.
+      if (isNativeTaskPlatform()) {
+        await syncNativeTasks();
+        return;
+      }
       await repo.expireRunningRuns();
       const now = Date.now();
       const tasks = (
@@ -353,7 +426,8 @@ export async function scanDueTasks(): Promise<void> {
       schedulerRuntime.error = safeError(error).safeMessage;
     } finally {
       schedulerRuntime.running = false;
-      changed();
+      if (isNativeTaskPlatform()) schedulerRuntime.revision++;
+      else changed();
     }
   };
   scanning = (
@@ -382,6 +456,33 @@ export function startScheduler(): () => void {
     if (document.visibilityState === "visible") scan();
   };
   const timer = setInterval(scan, 15000);
+  let mirrorTimer: ReturnType<typeof setTimeout> | undefined;
+  const mirrorChanged = () => {
+    if (!isNativeTaskPlatform() || mirrorTimer) return;
+    mirrorTimer = setTimeout(() => {
+      mirrorTimer = undefined;
+      scan();
+    }, 750);
+  };
+  // Configuration changes need to reach Android even when no task page is open.
+  // Streaming messages are captured on the periodic scan, avoiding token-by-token writes.
+  const configuration = isNativeTaskPlatform()
+    ? liveQuery(async () =>
+        Promise.all([
+          db.schedules.toArray(),
+          db.personas.toArray(),
+          db.ai_connections.toArray(),
+          db.spaces.toArray(),
+          db.space_members.toArray(),
+          db.settings.get("preferences"),
+        ]),
+      ).subscribe({
+        next: mirrorChanged,
+        error: () => {
+          schedulerRuntime.error = new AppError("STORAGE").safeMessage;
+        },
+      })
+    : undefined;
   document.addEventListener("visibilitychange", visible);
   window.addEventListener("online", scan);
   const channel =
@@ -394,11 +495,14 @@ export function startScheduler(): () => void {
     };
   const refresh = () => {
     channel?.postMessage("changed");
+    mirrorChanged();
   };
   window.addEventListener("stellatalk:changed", refresh);
   scan();
   return () => {
     clearInterval(timer);
+    clearTimeout(mirrorTimer);
+    configuration?.unsubscribe();
     document.removeEventListener("visibilitychange", visible);
     window.removeEventListener("online", scan);
     window.removeEventListener("stellatalk:changed", refresh);

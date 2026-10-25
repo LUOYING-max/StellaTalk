@@ -33,7 +33,7 @@ public class SecureCredentialsPlugin extends Plugin {
         return ref;
     }
 
-    private SecretKey encryptionKey(boolean create) throws Exception {
+    private static SecretKey encryptionKey(boolean create) throws Exception {
         KeyStore store = KeyStore.getInstance("AndroidKeyStore");
         store.load(null);
         if (store.containsAlias(KEY_ALIAS)) return (SecretKey) store.getKey(KEY_ALIAS, null);
@@ -46,6 +46,25 @@ public class SecureCredentialsPlugin extends Plugin {
             .setUserAuthenticationRequired(false)
             .build());
         return generator.generateKey();
+    }
+
+    /** Read on-device credentials without an Activity or a JavaScript bridge. */
+    static String readValue(Context context, String ref) throws Exception {
+        if (ref == null || ref.isEmpty() || ref.length() > 200) throw new Exception("invalid reference");
+        String serialized = context.getApplicationContext()
+            .getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getString(ref, null);
+        if (serialized == null) return null;
+        if (serialized.length() > 100000) throw new Exception("invalid record");
+        JSONObject record = new JSONObject(serialized);
+        if (record.getInt("version") != 1) throw new Exception("invalid record");
+        byte[] iv = Base64.decode(record.getString("iv"), Base64.NO_WRAP);
+        if (iv.length != 12) throw new Exception("invalid iv");
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(Cipher.DECRYPT_MODE, encryptionKey(false), new GCMParameterSpec(128, iv));
+        cipher.updateAAD(ref.getBytes(StandardCharsets.UTF_8));
+        String value = new String(cipher.doFinal(Base64.decode(record.getString("ciphertext"), Base64.NO_WRAP)), StandardCharsets.UTF_8);
+        if (value.isEmpty() || value.length() > 16384) throw new Exception("invalid credential");
+        return value;
     }
 
     @PluginMethod
@@ -73,21 +92,9 @@ public class SecureCredentialsPlugin extends Plugin {
     public synchronized void get(PluginCall call) {
         try {
             String ref = reference(call);
-            String serialized = preferences().getString(ref, null);
+            String value = readValue(getContext(), ref);
             JSObject result = new JSObject();
-            if (serialized != null) {
-                if (serialized.length() > 100000) throw new Exception("invalid record");
-                JSONObject record = new JSONObject(serialized);
-                if (record.getInt("version") != 1) throw new Exception("invalid record");
-                byte[] iv = Base64.decode(record.getString("iv"), Base64.NO_WRAP);
-                if (iv.length != 12) throw new Exception("invalid iv");
-                Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-                cipher.init(Cipher.DECRYPT_MODE, encryptionKey(false), new GCMParameterSpec(128, iv));
-                cipher.updateAAD(ref.getBytes(StandardCharsets.UTF_8));
-                String value = new String(cipher.doFinal(Base64.decode(record.getString("ciphertext"), Base64.NO_WRAP)), StandardCharsets.UTF_8);
-                if (value.isEmpty() || value.length() > 16384) throw new Exception("invalid credential");
-                result.put("value", value);
-            }
+            if (value != null) result.put("value", value);
             call.resolve(result);
         } catch (Exception ignored) {
             call.reject("本机凭据无法恢复，请重新输入一次 API Key。");

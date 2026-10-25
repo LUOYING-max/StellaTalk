@@ -230,6 +230,11 @@ class Provider implements AiProvider {
           (glm && model === "glm-5.3")
         )
           body.max_tokens = 4096;
+        if (glm && model === "glm-5.3") {
+          // GLM-5.3 强制思考；探测仅降低推理强度，不发送不支持的 disabled。
+          body.thinking = { type: "enabled" };
+          body.reasoning_effort = "low";
+        }
         if (
           minimax &&
           ["minimax-m2.5", "minimax-m3", "minimax-m3.1-flash"].includes(model)

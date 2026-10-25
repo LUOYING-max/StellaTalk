@@ -1,4 +1,5 @@
 import { AppError, httpError } from "../error";
+import { fetchProviderResponse } from "./native-glm";
 
 export function validateBaseUrl(raw: string, allowLocalHttp = false): string {
   let url: URL;
@@ -86,7 +87,7 @@ export async function requestStream(
     }
   };
   try {
-    const response = await fetch(url, {
+    const response = await fetchProviderResponse(url, {
       ...init,
       signal: controller.signal,
       redirect: "error",

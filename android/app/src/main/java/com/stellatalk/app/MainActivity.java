@@ -8,9 +8,24 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(SecureCredentialsPlugin.class);
         registerPlugin(TaskNotificationsPlugin.class);
+        registerPlugin(NativeTaskSchedulerPlugin.class);
+        registerPlugin(BackgroundExecutionPlugin.class);
+        registerPlugin(GlmHttpPlugin.class);
         super.onCreate(savedInstanceState);
         if (getBridge() != null && getBridge().getWebView() != null) {
             getBridge().getWebView().setOverScrollMode(android.view.View.OVER_SCROLL_NEVER);
         }
+    }
+
+    @Override
+    public void onDestroy() {
+        BackgroundExecutionService.stopForLifecycle(getApplicationContext(), "activity_destroyed");
+        super.onDestroy();
+    }
+
+    @Override
+    public void onDetachedFromWindow() {
+        BackgroundExecutionService.stopForLifecycle(getApplicationContext(), "bridge_detached");
+        super.onDetachedFromWindow();
     }
 }

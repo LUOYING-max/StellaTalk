@@ -11,6 +11,11 @@ import { validateAvatar } from "../media/avatar";
 export type SystemNotificationPermission =
   NotificationPermission | "unsupported";
 
+export interface TaskNotificationStatus {
+  permission: SystemNotificationPermission;
+  headsUpEnabled?: boolean;
+}
+
 export interface TaskNotificationPreview {
   senderName?: string;
   content?: string;
@@ -19,7 +24,7 @@ export interface TaskNotificationPreview {
 }
 
 interface TaskNotificationsPlugin {
-  getStatus(): Promise<{ enabled: boolean }>;
+  getStatus(): Promise<{ enabled: boolean; headsUpEnabled?: boolean }>;
   sendMessage(options: {
     id: number;
     title: string;
@@ -112,6 +117,23 @@ export async function getSystemNotificationPermission(): Promise<SystemNotificat
       : Notification.permission;
   } catch {
     return "unsupported";
+  }
+}
+
+/** Notification permission alone does not mean the Android channel can show a banner. */
+export async function getTaskNotificationStatus(): Promise<TaskNotificationStatus> {
+  const permission = await getSystemNotificationPermission();
+  if (!isAndroid() || permission !== "granted") return { permission };
+  try {
+    const status = await TaskNotifications.getStatus();
+    return {
+      permission: status.enabled ? permission : "denied",
+      ...(typeof status.headsUpEnabled === "boolean"
+        ? { headsUpEnabled: status.enabled && status.headsUpEnabled }
+        : {}),
+    };
+  } catch {
+    return { permission };
   }
 }
 
