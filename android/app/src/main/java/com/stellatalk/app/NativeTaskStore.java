@@ -179,6 +179,26 @@ public final class NativeTaskStore {
         synchronized (LOCK) { return read(context).optLong("revision"); }
     }
 
+    /** Only the current configuration's in-flight tasks may suppress a due alarm. */
+    public static Set<String> runningTaskIds(Context context) throws Exception {
+        synchronized (LOCK) {
+            JSONObject state = read(context);
+            JSONObject claims = state.getJSONObject("claims");
+            JSONArray names = claims.names();
+            Set<String> running = new HashSet<>();
+            if (names != null) for (int i = 0; i < names.length(); i++) {
+                JSONObject claim = claims.getJSONObject(names.getString(i));
+                if (!"running".equals(claim.optString("status"))) continue;
+                JSONObject task = find(state.getJSONArray("tasks"), claim.optString("taskId"));
+                JSONObject schedule = task == null ? null : task.optJSONObject("schedule");
+                if (schedule != null && schedule.optBoolean("enabled")
+                    && schedule.optLong("updatedAt") == claim.optLong("scheduleUpdatedAt"))
+                    running.add(schedule.getString("id"));
+            }
+            return running;
+        }
+    }
+
     /** A consumed alarm must not strand later occurrences if Android kills the worker process. */
     public static long recoveryAt(Context context, long executionLimitMs) throws Exception {
         synchronized (LOCK) {

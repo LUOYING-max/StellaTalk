@@ -6,6 +6,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
+import android.os.PowerManager;
 import android.provider.Settings;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -14,6 +15,7 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -23,6 +25,7 @@ public class NativeTaskSchedulerPlugin extends Plugin {
     static final Object LOCK = new Object();
     static final String ACTION_DUE = "com.stellatalk.app.NATIVE_TASK_DUE";
     static final String ACTION_RECOVER = "com.stellatalk.app.NATIVE_TASK_RECOVER";
+    static final String ACTION_SHOW_TASKS = "com.stellatalk.app.SHOW_SCHEDULED_TASKS";
     static final String EXTRA_TASK_ID = "taskId";
     static final String EXTRA_OCCURRENCE = "occurrence";
     static final String EXTRA_DELIVERED_AT = "deliveredAt";
@@ -67,6 +70,15 @@ public class NativeTaskSchedulerPlugin extends Plugin {
                 .appendPath(id).appendPath(Long.toString(occurrence)).build())
             .putExtra(EXTRA_TASK_ID, id).putExtra(EXTRA_OCCURRENCE, occurrence);
         return PendingIntent.getBroadcast(context, 0, intent, flags | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    /** Android's next-alarm UI opens the task list only when the user taps it. */
+    private static PendingIntent showTasksIntent(Context context) {
+        Intent intent = new Intent(context, MainActivity.class).setAction(ACTION_SHOW_TASKS)
+            .setData(Uri.parse("stellatalk://native-tasks"))
+            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        return PendingIntent.getActivity(context, 0, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
     static void cancelAlarms(Context context, JSONArray tasks) {
@@ -121,9 +133,16 @@ public class NativeTaskSchedulerPlugin extends Plugin {
 
     /** Caller holds LOCK so configuration, claims and alarm cursors are never interleaved. */
     static void reschedule(Context context) throws Exception {
-        if (!exactAlarmAllowed(context) || !notificationAllowed(context)) return;
         AlarmManager manager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         if (manager == null) throw new IllegalStateException("alarm manager unavailable");
+        Set<String> runningTasks = NativeTaskStore.runningTaskIds(context);
+        if (!exactAlarmAllowed(context) || !notificationAllowed(context)) {
+            cancelAlarms(context, NativeTaskStore.getTasks(context));
+            // Cancellation does not need exact-alarm permission. A cleared/paused configuration
+            // must not leave a recovery alarm behind after permission revocation.
+            if (runningTasks.isEmpty()) armRecovery(context, 0);
+            return;
+        }
         JSONArray tasks = NativeTaskStore.getTasks(context);
         for (int index = 0; index < tasks.length(); index++) {
             JSONObject snapshot = tasks.optJSONObject(index);
@@ -132,9 +151,21 @@ public class NativeTaskSchedulerPlugin extends Plugin {
             String id = schedule.optString("id");
             long occurrence = schedule.optLong("nextRunAt", -1);
             if (id.isEmpty() || occurrence < 0) continue;
+            if (runningTasks.contains(id)) {
+                // A claimed occurrence is covered by the recovery watchdog. Do not publish
+                // another "next alarm" for work that is already generating a reply.
+                PendingIntent duplicate = alarmIntent(context, id, occurrence, PendingIntent.FLAG_NO_CREATE);
+                if (duplicate != null) { manager.cancel(duplicate); duplicate.cancel(); }
+                continue;
+            }
             PendingIntent pending = alarmIntent(context, id, occurrence, PendingIntent.FLAG_UPDATE_CURRENT);
             long when = Math.max(System.currentTimeMillis() + 1000, occurrence);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
+            if (schedule.optBoolean("notificationEnabled"))
+                // User-requested reminders must remain punctual while the device is locked.
+                // Unlike an idle background alarm, Android exposes this in its next-alarm UI.
+                manager.setAlarmClock(new AlarmManager.AlarmClockInfo(when, showTasksIntent(context)), pending);
+            else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
+                // Preserve legacy tasks explicitly configured without a visible reminder.
                 manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, pending);
             else manager.setExact(AlarmManager.RTC_WAKEUP, when, pending);
         }
@@ -147,6 +178,10 @@ public class NativeTaskSchedulerPlugin extends Plugin {
         result.put("exactAlarmAllowed", exactAlarmAllowed(context));
         result.put("notificationAllowed", notificationAllowed(context));
         result.put("headsUpEnabled", TaskNotificationsPlugin.canShowHeadsUp(context));
+        result.put("scheduleMode", "alarmClock");
+        PowerManager power = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
+        if (power != null) result.put("batteryOptimizationExempt",
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.M || power.isIgnoringBatteryOptimizations(context.getPackageName()));
         result.put("running", NativeTaskService.isRunning());
         int enabled = 0;
         JSONArray tasks = NativeTaskStore.getTasks(context);

@@ -23,6 +23,11 @@ export interface TaskNotificationPreview {
   conversationTitle?: string;
 }
 
+interface TaskNotificationAction {
+  conversationId?: string;
+  showTasks?: boolean;
+}
+
 interface TaskNotificationsPlugin {
   getStatus(): Promise<{ enabled: boolean; headsUpEnabled?: boolean }>;
   sendMessage(options: {
@@ -35,10 +40,10 @@ interface TaskNotificationsPlugin {
     conversationTitle?: string;
   }): Promise<{ shown: boolean }>;
   openSettings(): Promise<{ opened: boolean }>;
-  getLaunchConversation(): Promise<{ conversationId?: string }>;
+  getLaunchConversation(): Promise<TaskNotificationAction>;
   addListener(
     event: "messageActionPerformed",
-    listener: (event: { conversationId?: string }) => void,
+    listener: (event: TaskNotificationAction) => void,
   ): Promise<PluginListenerHandle>;
 }
 
@@ -52,15 +57,23 @@ function isAndroid(): boolean {
 
 export function installTaskNotificationNavigation(router: Router): () => void {
   let disposed = false;
-  const navigate = (id: string) => {
-    if (disposed || !id) return;
+  const navigateTo = (path: string) => {
+    if (disposed) return;
     // A cold-start tap can arrive before the router finishes its initial route.
     void router
       .isReady()
       .then(() => {
-        if (!disposed) return router.push(`/chats/${encodeURIComponent(id)}`);
+        if (!disposed) return router.push(path);
       })
       .catch(() => {});
+  };
+  const navigate = (id: string) => {
+    if (id) navigateTo(`/chats/${encodeURIComponent(id)}`);
+  };
+  const navigateAction = (event: TaskNotificationAction) => {
+    if (event.showTasks === true) navigateTo("/tasks");
+    else if (typeof event.conversationId === "string")
+      navigate(event.conversationId);
   };
   openConversation = navigate;
   const listener = Capacitor.isNativePlatform()
@@ -73,17 +86,19 @@ export function installTaskNotificationNavigation(router: Router): () => void {
       ).catch(() => undefined)
     : undefined;
   const androidListener = isAndroid()
-    ? TaskNotifications.addListener("messageActionPerformed", (event) => {
-        if (typeof event.conversationId === "string")
-          navigate(event.conversationId);
-      }).catch(() => undefined)
+    ? TaskNotifications.addListener(
+        "messageActionPerformed",
+        navigateAction,
+      ).catch(() => undefined)
     : undefined;
   if (androidListener)
     void androidListener
-      .then(() => TaskNotifications.getLaunchConversation())
+      .then((handle) => {
+        if (!disposed && handle)
+          return TaskNotifications.getLaunchConversation();
+      })
       .then((event) => {
-        if (typeof event.conversationId === "string")
-          navigate(event.conversationId);
+        if (event) navigateAction(event);
       })
       .catch(() => {});
   return () => {

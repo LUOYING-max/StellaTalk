@@ -30,6 +30,9 @@ export interface NativeTaskStatus {
   exactAlarmAllowed: boolean;
   notificationAllowed: boolean;
   headsUpEnabled?: boolean;
+  /** Default for tasks with reminders; existing silent tasks keep their strategy. */
+  scheduleMode?: "alarmClock" | "exactAllowWhileIdle";
+  batteryOptimizationExempt?: boolean;
   running?: boolean;
   pendingTasks?: number;
   lastError?: string;
@@ -104,7 +107,12 @@ export async function getNativeTaskStatus(): Promise<NativeTaskStatus> {
     typeof status.exactAlarmAllowed !== "boolean" ||
     typeof status.notificationAllowed !== "boolean" ||
     (status.headsUpEnabled !== undefined &&
-      typeof status.headsUpEnabled !== "boolean")
+      typeof status.headsUpEnabled !== "boolean") ||
+    (status.scheduleMode !== undefined &&
+      status.scheduleMode !== "alarmClock" &&
+      status.scheduleMode !== "exactAllowWhileIdle") ||
+    (status.batteryOptimizationExempt !== undefined &&
+      typeof status.batteryOptimizationExempt !== "boolean")
   )
     throw new Error("无法确认系统定时任务权限，请更新安装包后重试。");
   return status;

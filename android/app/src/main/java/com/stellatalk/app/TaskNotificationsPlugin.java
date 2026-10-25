@@ -21,11 +21,11 @@ import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
 import android.util.Base64;
+import android.view.View;
+import android.widget.RemoteViews;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
-import androidx.core.app.Person;
 import androidx.core.content.ContextCompat;
-import androidx.core.graphics.drawable.IconCompat;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -37,36 +37,45 @@ public class TaskNotificationsPlugin extends Plugin {
     private static final String CHANNEL_ID = "stellatalk-task-results-v2";
     private static final String OPEN_ACTION = "com.stellatalk.app.TASK_MESSAGE_OPEN";
     private static final String CONVERSATION_EXTRA = "stellatalk.task.conversation";
-    private String launchConversation;
+    private JSObject launchAction;
 
     @Override
     public void load() {
-        launchConversation = consumeConversation(getActivity().getIntent());
+        launchAction = consumeAction(getActivity() == null ? null : getActivity().getIntent());
     }
 
     @Override
-    protected void handleOnNewIntent(Intent intent) {
-        String conversation = consumeConversation(intent);
-        if (conversation != null) {
-            JSObject event = new JSObject();
-            event.put("conversationId", conversation);
+    protected synchronized void handleOnNewIntent(Intent intent) {
+        JSObject event = consumeAction(intent);
+        if (event != null) {
+            // A newer tap supersedes an unconsumed cold-start action.
+            launchAction = null;
             notifyListeners("messageActionPerformed", event, true);
         }
     }
 
-    private String consumeConversation(Intent intent) {
-        if (intent == null || !OPEN_ACTION.equals(intent.getAction())) return null;
+    private JSObject consumeAction(Intent intent) {
+        if (intent == null) return null;
+        if (NativeTaskSchedulerPlugin.ACTION_SHOW_TASKS.equals(intent.getAction())) {
+            // Consume the delivered Intent, not its reusable system PendingIntent.
+            intent.setAction(null);
+            JSObject event = new JSObject();
+            event.put("showTasks", true);
+            return event;
+        }
+        if (!OPEN_ACTION.equals(intent.getAction())) return null;
         String conversation = intent.getStringExtra(CONVERSATION_EXTRA);
         intent.removeExtra(CONVERSATION_EXTRA);
-        return conversation != null && !conversation.isEmpty() && conversation.length() <= 300
-            ? conversation : null;
+        if (conversation == null || conversation.isEmpty() || conversation.length() > 300) return null;
+        JSObject event = new JSObject();
+        event.put("conversationId", conversation);
+        return event;
     }
 
     @PluginMethod
     public synchronized void getLaunchConversation(PluginCall call) {
-        JSObject result = new JSObject();
-        if (launchConversation != null) result.put("conversationId", launchConversation);
-        launchConversation = null;
+        JSObject result = launchAction == null ? new JSObject() : launchAction;
+        launchAction = null;
         call.resolve(result);
     }
 
@@ -216,24 +225,32 @@ public class TaskNotificationsPlugin extends Plugin {
         call.resolve(result);
     }
 
-    /** Native scheduled jobs deliver the same person/avatar notification without opening an Activity. */
+    private static RemoteViews messageView(Context context, int layout, String title,
+        String body, Bitmap avatar) {
+        RemoteViews view = new RemoteViews(context.getPackageName(), layout);
+        view.setTextViewText(R.id.task_notification_sender, title);
+        view.setTextViewText(R.id.task_notification_body, body);
+        if (avatar != null) view.setImageViewBitmap(R.id.task_notification_avatar, avatar);
+        else view.setViewVisibility(R.id.task_notification_avatar, View.GONE);
+        return view;
+    }
+
+    /** Show the actual AI avatar in compact, expanded and heads-up message content. */
     static boolean postMessage(Context context, int id, String name, String content,
         String avatarData, String groupTitle, String conversationId) {
         try {
             ensureChannel(context);
             if (!enabled(context) || id <= 0) return false;
             String senderName = text(name, "星语庭", 80);
-            String title = senderName;
             String body = text(content, "收到一条新消息", 1500);
             String conversationTitle = text(groupTitle, "", 80);
+            String title = conversationTitle.isEmpty() ? senderName
+                : senderName + " · " + conversationTitle;
             Bitmap avatar = avatar(avatarData, senderName);
-            Person.Builder sender = new Person.Builder().setName(senderName);
-            if (avatar != null) sender.setIcon(IconCompat.createWithBitmap(avatar));
-            NotificationCompat.MessagingStyle style = new NotificationCompat.MessagingStyle(
-                new Person.Builder().setName("我").build())
-                .setGroupConversation(!conversationTitle.isEmpty())
-                .addMessage(body, System.currentTimeMillis(), sender.build());
-            if (!conversationTitle.isEmpty()) style.setConversationTitle(conversationTitle);
+            RemoteViews compact = messageView(context, R.layout.notification_ai_message,
+                title, body, avatar);
+            RemoteViews expanded = messageView(context, R.layout.notification_ai_message_expanded,
+                title, body, avatar);
             Intent intent = new Intent(context, MainActivity.class)
                 .setAction(OPEN_ACTION)
                 .setData(Uri.parse("stellatalk://notification/" + id))
@@ -248,13 +265,18 @@ public class TaskNotificationsPlugin extends Plugin {
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC).build();
             NotificationCompat.Builder notification = new NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_stellatalk)
-                .setContentTitle(title).setContentText(body).setStyle(style)
+                .setContentTitle(title).setContentText(body)
+                // MessagingStyle on some OEMs hides the sender icon until expansion.
+                // Keep the avatar in the actual content for every presentation size.
+                .setStyle(new NotificationCompat.DecoratedCustomViewStyle())
+                .setCustomContentView(compact)
+                .setCustomBigContentView(expanded)
+                .setCustomHeadsUpContentView(compact)
                 .setCategory(NotificationCompat.CATEGORY_MESSAGE)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                 .setPublicVersion(publicVersion).setAutoCancel(true)
                 .setContentIntent(tap);
-            if (avatar != null) notification.setLargeIcon(avatar);
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O)
                 notification.setDefaults(Notification.DEFAULT_ALL);
             NotificationManagerCompat.from(context).notify(id, notification.build());
