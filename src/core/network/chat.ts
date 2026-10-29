@@ -3,6 +3,7 @@ import type {
   AiConnection,
   Conversation,
   Message,
+  MessageAttachment,
   MessageReplyReference,
   Persona,
   SafeError,
@@ -13,12 +14,55 @@ import { uid } from "../../data/models";
 import { assistantContent, readableMessage } from "../../data/message-content";
 import { db } from "../../data/db";
 import { repository as repo } from "../../data/repositories";
+import { isMessageAttachment } from "../../data/repositories/validation";
 import { credentials } from "../security/credentials";
 import { withRuntimeJob } from "../security/runtime";
 import { prepareChatBackground } from "../platform/background";
 import { getProvider } from "../../data/providers";
 import { AppError, safeError } from "../error";
-import { buildContext, estimateTokens } from "./context";
+import {
+  buildContext,
+  estimateTokens,
+  MEDIA_REFERENCE_PREFIX,
+} from "./context";
+import { buildTimeContext } from "./time-context";
+import {
+  mediaVisionDataUrl,
+  retainAttachmentMedia,
+  releaseAttachmentMedia,
+} from "../media/attachments";
+
+async function resolveContextImages(
+  context: ReturnType<typeof buildContext>,
+  signal: AbortSignal,
+): Promise<ReturnType<typeof buildContext>> {
+  const resolved = new Map<string, Promise<string>>();
+  return Promise.all(
+    context.map(async (message) => {
+      if (typeof message.content === "string") return message;
+      const content = await Promise.all(
+        message.content.map(async (part) => {
+          if (part.type === "text") return part;
+          if (signal.aborted) throw new AppError("CANCELLED");
+          if (!part.image_url.url.startsWith(MEDIA_REFERENCE_PREFIX))
+            throw new AppError("MEDIA_FORMAT");
+          const id = part.image_url.url.slice(MEDIA_REFERENCE_PREFIX.length);
+          let source = resolved.get(id);
+          if (!source) {
+            source = mediaVisionDataUrl(id).catch(() => {
+              throw new AppError("MEDIA_UNAVAILABLE");
+            });
+            resolved.set(id, source);
+          }
+          const url = await source;
+          if (signal.aborted) throw new AppError("CANCELLED");
+          return { type: "image_url" as const, image_url: { url } };
+        }),
+      );
+      return { ...message, content };
+    }),
+  );
+}
 
 export const chatRuntime = reactive({
   active: {} as Record<
@@ -58,6 +102,7 @@ interface Control {
   current?: AbortController;
   skip: boolean;
   persist: boolean;
+  discardEphemeral: boolean;
   messages: Message[];
   excludedContext: Set<string>;
 }
@@ -67,6 +112,7 @@ interface GenerationAttempt {
   error?: SafeError & { retryAfterSeconds?: number };
 }
 const controls = new Map<string, Control>();
+const deleting = new Set<string>();
 const changed = () => {
   chatRuntime.revision++;
   window.dispatchEvent(new Event("stellatalk:changed"));
@@ -89,9 +135,56 @@ export function skipCurrent(conversationId: string): void {
   }
 }
 export function cancelAll(): void {
-  for (const id of controls.keys()) stopGeneration(id);
+  for (const [id, control] of controls) {
+    control.discardEphemeral = true;
+    stopGeneration(id);
+  }
+  const attachmentIds: string[] = [];
+  for (const messages of ephemeral.values())
+    for (const message of messages) {
+      releaseAttachmentMedia(`message:${message.id}`);
+      attachmentIds.push(...(message.attachments ?? []).map((item) => item.id));
+    }
   ephemeral.clear();
+  if (attachmentIds.length)
+    void repo.cleanupMedia(attachmentIds).catch(() => undefined);
   changed();
+}
+
+/** Delete only the selected bubble after active writers have finished. */
+export async function deleteMessage(
+  conversationId: string,
+  messageId: string,
+): Promise<boolean> {
+  if (controls.has(conversationId) || deleting.has(conversationId))
+    throw new AppError("BUSY");
+  deleting.add(conversationId);
+  try {
+    let saved: boolean;
+    try {
+      saved = await repo.deleteMessage(conversationId, messageId);
+    } catch (error) {
+      if (error instanceof AppError) throw error;
+      throw new AppError("STORAGE");
+    }
+    const memory = ephemeral.get(conversationId);
+    const index =
+      memory?.findIndex((message) => message.id === messageId) ?? -1;
+    if (memory && index !== -1) {
+      const removedMessage = memory.splice(index, 1)[0]!;
+      releaseAttachmentMedia(`message:${removedMessage.id}`);
+      if (removedMessage.attachments?.length)
+        await repo
+          .cleanupMedia(removedMessage.attachments.map((item) => item.id))
+          .catch(() => undefined);
+      if (!memory.length) ephemeral.delete(conversationId);
+    }
+    const removed = saved || index !== -1;
+    if (removed) changed();
+    return removed;
+  } finally {
+    deleting.delete(conversationId);
+  }
 }
 
 async function persist(control: Control, message: Message): Promise<void> {
@@ -102,6 +195,9 @@ async function persist(control: Control, message: Message): Promise<void> {
       throw new AppError("STORAGE");
     }
   } else {
+    // A cancelled writer can finish after cancelAll has cleared memory.
+    if (control.discardEphemeral) return;
+    retainAttachmentMedia(`message:${message.id}`, message.attachments ?? []);
     const index = control.messages.findIndex((m) => m.id === message.id);
     if (index !== -1) Object.assign(control.messages[index]!, message);
     const memory = ephemeral.get(message.conversationId) ?? [];
@@ -163,7 +259,8 @@ async function generate(
   const runtime = chatRuntime.active[conversation.id]!;
   const { connection } = await configuration(persona);
   if (control.controller.signal.aborted) throw new AppError("CANCELLED");
-  if (attempt?.number && control.skip && attempt.message) return attempt.message;
+  if (attempt?.number && control.skip && attempt.message)
+    return attempt.message;
   runtime.personaId = persona.id;
   runtime.calls++;
   runtime.phase = attempt?.number
@@ -228,6 +325,7 @@ async function generate(
       : "",
     "发言者身份由聊天界面展示，请勿在回复前添加角色标签、成员编号或身份前缀。",
     extra,
+    buildTimeContext(),
   ]
     .filter(Boolean)
     .join("\n\n");
@@ -258,21 +356,28 @@ async function generate(
     const authorNames = new Map(
       authors.filter((p) => !!p).map((p) => [p.id, p.name]),
     );
-    const context = buildContext(
-      system,
-      history
-        .filter((m) => m.id !== message.id)
-        .map(readableMessage)
-        .map((m) => ({
-          ...m,
-          content:
-            group &&
-            m.senderType === "assistant" &&
-            m.senderPersonaId !== persona.id
-              ? `群成员「${authorNames.get(m.senderPersonaId || "") || "其他成员"}」的历史发言：\n${m.content}`
-              : m.content,
-        })),
-      16000 - outputLimit,
+    const context = await resolveContextImages(
+      buildContext(
+        system,
+        history
+          .filter((m) => m.id !== message.id)
+          .map(readableMessage)
+          .map((m) => ({
+            ...m,
+            content:
+              group &&
+              m.senderType === "assistant" &&
+              m.senderPersonaId !== persona.id
+                ? `群成员「${authorNames.get(m.senderPersonaId || "") || "其他成员"}」的历史发言：\n${m.content}`
+                : m.content,
+          })),
+        16000 - outputLimit,
+        {
+          supportsImages: connection.supportsImages !== false,
+          includeMessageTimes: true,
+        },
+      ),
+      controller.signal,
     );
     for await (const chunk of getProvider(connection.providerType).streamChat(
       connection,
@@ -424,6 +529,7 @@ async function summarize(
 }
 
 export interface SendOptions {
+  attachments?: MessageAttachment[];
   mentionPersonaId?: string;
   mentionPersonaIds?: string[];
   retry?: boolean;
@@ -436,7 +542,22 @@ async function execute(
   text: string,
   options: SendOptions,
 ): Promise<void> {
-  if (controls.has(conversation.id)) throw new AppError("BUSY");
+  if (options.attachments !== undefined && !Array.isArray(options.attachments))
+    throw new AppError("MEDIA_FORMAT");
+  const attachments =
+    options.attachments?.map((attachment) => ({ ...attachment })) ?? [];
+  if (
+    attachments.length > 4 ||
+    new Set(attachments.map((attachment) => attachment.id)).size !==
+      attachments.length ||
+    attachments.some((attachment) => !isMessageAttachment(attachment))
+  )
+    throw new AppError("MEDIA_FORMAT");
+  const hasVisualAttachments = attachments.some(
+    (item) => item.kind === "image" || item.kind === "sticker",
+  );
+  if (controls.has(conversation.id) || deleting.has(conversation.id))
+    throw new AppError("BUSY");
   if (typeof navigator !== "undefined" && navigator.onLine === false)
     throw new AppError("OFFLINE");
   const settings = await repo.getSettings();
@@ -462,6 +583,7 @@ async function execute(
     controller: new AbortController(),
     skip: false,
     persist: settings.historyEnabled,
+    discardEphemeral: false,
     messages,
     excludedContext: new Set(
       retryContext
@@ -516,12 +638,27 @@ async function execute(
       throw new AppError("CONFIGURATION");
     for (const persona of mentionedIds.length
       ? mentionedIds.map((target) => personas.find((p) => p.id === target)!)
-      : personas)
-      await configuration(persona);
+      : personas) {
+      const { connection } = await configuration(persona);
+      if (hasVisualAttachments && connection.supportsImages === false)
+        throw new AppError("IMAGE_UNSUPPORTED");
+    }
   } else {
     if (mentionedIds.some((target) => target !== privatePersona?.id))
       throw new AppError("CONFIGURATION");
-    await configuration(privatePersona);
+    const { connection } = await configuration(privatePersona);
+    if (hasVisualAttachments && connection.supportsImages === false)
+      throw new AppError("IMAGE_UNSUPPORTED");
+  }
+  // Check locally before saving the user's bubble or starting any provider call.
+  for (const attachment of attachments) {
+    const media = await repo.getMedia(attachment.id);
+    if (
+      !media ||
+      media.mimeType !== attachment.mimeType ||
+      media.size !== attachment.size
+    )
+      throw new AppError("MEDIA_UNAVAILABLE");
   }
   controls.set(conversation.id, control);
   chatRuntime.active[conversation.id] = {
@@ -539,6 +676,7 @@ async function execute(
         conversationId: conversation.id,
         senderType: "user",
         content: text.trim(),
+        ...(attachments.length ? { attachments } : {}),
         ...(mentionedIds.length ? { mentionPersonaIds: mentionedIds } : {}),
         ...(options.replyTo
           ? {
@@ -555,7 +693,7 @@ async function execute(
           (control.messages.at(-1)?.createdAt ?? 0) + 1,
         ),
       };
-      if (!user.content) return;
+      if (!user.content && !user.attachments?.length) return;
       control.messages.push(user);
       await persist(control, user);
     }
@@ -712,18 +850,41 @@ export async function sendMessage(
   text: string,
   options: SendOptions = {},
 ): Promise<void> {
-  await withRuntimeJob("chat", conversation.id, async () => {
-    if (typeof navigator !== "undefined" && navigator.locks) {
-      await navigator.locks.request(
-        `stellatalk:chat:${conversation.id}`,
-        { ifAvailable: true },
-        async (lock) => {
-          if (!lock) throw new AppError("BUSY");
-          await execute(conversation, text, options);
-        },
-      );
-    } else await execute(conversation, text, options);
-  });
+  if (options.attachments !== undefined && !Array.isArray(options.attachments))
+    throw new AppError("MEDIA_FORMAT");
+  const attachments = options.attachments?.map((item) => ({ ...item })) ?? [];
+  if (
+    attachments.length > 4 ||
+    new Set(attachments.map((attachment) => attachment.id)).size !==
+      attachments.length ||
+    attachments.some((item) => !isMessageAttachment(item))
+  )
+    throw new AppError("MEDIA_FORMAT");
+  // The view may unmount while settings/configuration are still being read.
+  // Own the media before the first await, independently of its draft owner.
+  const owner = `send:${uid()}`;
+  if (attachments.length) retainAttachmentMedia(owner, attachments);
+  const snapshot = { ...options, attachments };
+  try {
+    await withRuntimeJob("chat", conversation.id, async () => {
+      if (typeof navigator !== "undefined" && navigator.locks) {
+        await navigator.locks.request(
+          `stellatalk:chat:${conversation.id}`,
+          { ifAvailable: true },
+          async (lock) => {
+            if (!lock) throw new AppError("BUSY");
+            await execute(conversation, text, snapshot);
+          },
+        );
+      } else await execute(conversation, text, snapshot);
+    });
+  } finally {
+    releaseAttachmentMedia(owner);
+    if (attachments.length)
+      await repo
+        .cleanupMedia(attachments.map((item) => item.id))
+        .catch(() => undefined);
+  }
 }
 
 export async function retryMessage(
@@ -754,6 +915,7 @@ export async function retryMessage(
     await sendMessage(conversation, prompt.content, {
       retry: true,
       retryUserId: prompt.id,
+      attachments: prompt.attachments,
       mentionPersonaId: selected.senderPersonaId,
     });
     return;
@@ -788,6 +950,7 @@ export async function retryMessage(
   await sendMessage(conversation, prompt.content, {
     retry: true,
     retryUserId: prompt.id,
+    attachments: prompt.attachments,
     mentionPersonaId: selected.senderPersonaId,
   });
 }

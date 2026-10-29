@@ -59,6 +59,53 @@ const providerError = (value: Json): AppError => {
   ]);
 };
 
+type RequestContent = ChatRequest["messages"][number]["content"];
+function textContent(content: RequestContent): string {
+  if (typeof content === "string") return content;
+  if (content.some((part) => part.type !== "text"))
+    throw new AppError("MEDIA_FORMAT");
+  return content
+    .map((part) => (part.type === "text" ? part.text : ""))
+    .join("\n");
+}
+function inlineImage(url: string): { mediaType: string; data: string } {
+  const image =
+    /^data:(image\/(?:png|jpeg|webp));base64,([a-z0-9+/]+={0,2})$/i.exec(url);
+  if (!image) throw new AppError("MEDIA_FORMAT");
+  return { mediaType: image[1]!.toLowerCase(), data: image[2]! };
+}
+function validateImages(connection: AiConnection, request: ChatRequest) {
+  for (const message of request.messages) {
+    if (typeof message.content === "string") continue;
+    for (const part of message.content) {
+      if (part.type !== "image_url") continue;
+      if (connection.supportsImages === false)
+        throw new AppError("IMAGE_UNSUPPORTED");
+      if (message.role === "system") throw new AppError("MEDIA_FORMAT");
+      inlineImage(part.image_url.url);
+    }
+  }
+}
+function anthropicContent(content: RequestContent) {
+  if (typeof content === "string") return content;
+  return content.map((part) => {
+    if (part.type === "text") return part;
+    const image = inlineImage(part.image_url.url);
+    return {
+      type: "image",
+      source: { type: "base64", media_type: image.mediaType, data: image.data },
+    };
+  });
+}
+function geminiParts(content: RequestContent) {
+  if (typeof content === "string") return [{ text: content }];
+  return content.map((part) => {
+    if (part.type === "text") return { text: part.text };
+    const image = inlineImage(part.image_url.url);
+    return { inlineData: { mimeType: image.mediaType, data: image.data } };
+  });
+}
+
 /** 兼容协议的参数能力并不相同；只向已确认支持的服务发送扩展参数。 */
 export function openAiPayload(
   base: string,
@@ -154,6 +201,7 @@ class Provider implements AiProvider {
     signal: AbortSignal,
     probe = false,
   ): AsyncGenerator<CompletionChunk> {
+    validateImages(connection, request);
     const base = validateBaseUrl(connection.baseUrl, connection.allowLocalHttp);
     if (!credentials.has(connection.apiKeyRef))
       throw new AppError("CREDENTIAL_LOCKED");
@@ -253,11 +301,11 @@ class Provider implements AiProvider {
         model: request.model,
         system: request.messages
           .filter((m) => m.role === "system")
-          .map((m) => m.content)
+          .map((m) => textContent(m.content))
           .join("\n\n"),
         messages: request.messages
           .filter((m) => m.role !== "system")
-          .map((m) => ({ role: m.role, content: m.content })),
+          .map((m) => ({ role: m.role, content: anthropicContent(m.content) })),
         temperature: request.temperature,
         max_tokens: request.maxOutputTokens,
         stream: true,
@@ -269,13 +317,13 @@ class Provider implements AiProvider {
         systemInstruction: {
           parts: request.messages
             .filter((m) => m.role === "system")
-            .map((m) => ({ text: m.content })),
+            .map((m) => ({ text: textContent(m.content) })),
         },
         contents: request.messages
           .filter((m) => m.role !== "system")
           .map((m) => ({
             role: m.role === "assistant" ? "model" : "user",
-            parts: [{ text: m.content }],
+            parts: geminiParts(m.content),
           })),
         generationConfig: {
           temperature: request.temperature,

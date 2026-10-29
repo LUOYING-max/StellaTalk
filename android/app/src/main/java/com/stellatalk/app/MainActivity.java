@@ -11,6 +11,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(NativeTaskSchedulerPlugin.class);
         registerPlugin(BackgroundExecutionPlugin.class);
         registerPlugin(GlmHttpPlugin.class);
+        registerPlugin(SharedImagesPlugin.class);
+        registerPlugin(ComputerBridgePlugin.class);
         super.onCreate(savedInstanceState);
         if (getBridge() != null && getBridge().getWebView() != null) {
             getBridge().getWebView().setOverScrollMode(android.view.View.OVER_SCROLL_NEVER);

@@ -3,6 +3,7 @@ import { ref, reactive } from "vue";
 import { repository } from "../data/repositories";
 import {
   uid,
+  DEFAULT_LAYOUT_SIZE,
   DEFAULT_USER_SIGNATURE,
   type AiConnection,
   type Persona,
@@ -31,6 +32,7 @@ export const useWorkspaceStore = defineStore("workspace", () => {
   });
   const settings = ref<AppSettings>({
     theme: "light",
+    layoutSize: DEFAULT_LAYOUT_SIZE,
     userAvatar: "",
     userCover: "",
     userName: "我",

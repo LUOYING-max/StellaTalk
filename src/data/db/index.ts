@@ -10,6 +10,8 @@ import type {
   Schedule,
   ScheduleRun,
   Setting,
+  MediaRecord,
+  Sticker,
 } from "../models";
 
 export class StellaDatabase extends Dexie {
@@ -23,6 +25,8 @@ export class StellaDatabase extends Dexie {
   schedules!: Table<Schedule, string>;
   schedule_runs!: Table<ScheduleRun, string>;
   settings!: Table<Setting, string>;
+  media!: Table<MediaRecord, string>;
+  stickers!: Table<Sticker, string>;
 
   constructor(name = "stellatalk") {
     super(name);
@@ -61,6 +65,10 @@ export class StellaDatabase extends Dexie {
     this.version(3).stores({
       messages:
         "id, [conversationId+createdAt], [conversationId+createdAt+id], conversationId, senderPersonaId, status",
+    });
+    this.version(4).stores({
+      media: "id, sha256, createdAt, mimeType",
+      stickers: "id, mediaId, createdAt, lastUsedAt",
     });
   }
 }

@@ -13,6 +13,11 @@ const messages: Record<string, string> = {
   PERMISSION_DENIED:
     "当前账号或 API Key 没有使用此服务或模型的权限，请检查服务开通情况和授权范围。",
   INVALID_PARAMETER: "服务不支持当前请求参数，请检查模型、服务协议和参数设置。",
+  IMAGE_UNSUPPORTED:
+    "发送图片或表情需要图片理解，请在连接设置中选择支持识图的模型并启用图片理解。",
+  MEDIA_UNAVAILABLE: "图片附件不可用，请重新添加后发送。",
+  MEDIA_FORMAT: "图片格式暂不支持，请使用 JPEG、PNG 或 WebP。",
+  MEDIA_TOO_LARGE: "图片请求过大，请减少附件数量或新建对话后重试。",
   EMPTY_RESPONSE:
     "模型已结束响应，但没有返回正文。推理模型可能已用完输出预算，请提高输出上限或检查模型设置后重试。",
   PROVIDER: "AI 服务返回了错误，请检查连接配置后手动重试。",

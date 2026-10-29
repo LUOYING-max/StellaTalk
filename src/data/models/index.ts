@@ -10,6 +10,8 @@ export interface AiConnection {
   requestTimeoutMs: number;
   maxRetries: number;
   allowLocalHttp?: boolean;
+  // 图片发送开关默认开启；旧配置缺字段等同开启，显式 false 保留用户选择。
+  supportsImages?: boolean;
   createdAt: number;
   updatedAt: number;
 }
@@ -34,6 +36,13 @@ export interface Persona {
   temperature: number;
   maxOutputTokens: number;
   memoryEnabled: boolean;
+  voice?: {
+    enabled: boolean;
+    connectionId: string;
+    model: string;
+    voice: string;
+    speed: number;
+  };
   createdAt: number;
   updatedAt: number;
 }
@@ -78,6 +87,35 @@ export interface MessageReplyReference {
   senderName: string;
   content: string;
 }
+export interface MessageAttachment {
+  id: string;
+  kind: "image" | "sticker" | "audio";
+  name: string;
+  mimeType: string;
+  size: number;
+  width?: number;
+  height?: number;
+  durationMs?: number;
+}
+export interface MediaRecord {
+  id: string;
+  blob: Blob;
+  mimeType: string;
+  size: number;
+  name: string;
+  width?: number;
+  height?: number;
+  durationMs?: number;
+  sha256?: string;
+  createdAt: number;
+}
+export interface Sticker {
+  id: string;
+  mediaId: string;
+  name: string;
+  createdAt: number;
+  lastUsedAt?: number;
+}
 export interface Message {
   id: string;
   conversationId: string;
@@ -86,6 +124,7 @@ export interface Message {
   // 助理回复对应的原始用户消息，独立于展示用的引用快照。
   promptMessageId?: string;
   content: string;
+  attachments?: MessageAttachment[];
   replyTo?: MessageReplyReference;
   // 提及用稳定角色 ID 保存，展示仍使用消息中的 @姓名。
   mentionPersonaIds?: string[];
@@ -148,8 +187,17 @@ export function isAppTheme(value: unknown): value is AppTheme {
     typeof value === "string" && APP_THEMES.some((theme) => theme === value)
   );
 }
+export const APP_LAYOUT_SIZES = ["compact", "standard", "comfortable"] as const;
+export type AppLayoutSize = (typeof APP_LAYOUT_SIZES)[number];
+export const DEFAULT_LAYOUT_SIZE: AppLayoutSize = "compact";
+export function isAppLayoutSize(value: unknown): value is AppLayoutSize {
+  return (
+    typeof value === "string" && APP_LAYOUT_SIZES.some((size) => size === value)
+  );
+}
 export interface AppSettings {
   theme: AppTheme;
+  layoutSize: AppLayoutSize;
   userAvatar: string;
   userCover: string;
   userName: string;
@@ -170,7 +218,15 @@ export interface CompletionChunk {
 }
 export interface ChatRequest {
   model: string;
-  messages: { role: "system" | "user" | "assistant"; content: string }[];
+  messages: {
+    role: "system" | "user" | "assistant";
+    content:
+      | string
+      | (
+          | { type: "text"; text: string }
+          | { type: "image_url"; image_url: { url: string } }
+        )[];
+  }[];
   temperature: number;
   maxOutputTokens: number;
 }

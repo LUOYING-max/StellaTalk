@@ -12,6 +12,21 @@ export const router = createRouter({
       path: "/chats/:id",
       component: () => import("../views/chat/ConversationView.vue"),
       meta: { title: "对话" },
+      children: [
+        {
+          path: "stickers/system",
+          name: "chat-stickers-system",
+          component: () =>
+            import("../views/chat/stickers/SystemStickersView.vue"),
+          meta: { title: "系统表情", stickerPanel: "system" },
+        },
+        {
+          path: "stickers/mine",
+          name: "chat-stickers-mine",
+          component: () => import("../views/chat/stickers/MyStickersView.vue"),
+          meta: { title: "我的表情", stickerPanel: "mine" },
+        },
+      ],
     },
     {
       path: "/spaces",
@@ -34,6 +49,11 @@ export const router = createRouter({
       meta: { title: "编辑任务" },
     },
     { path: "/settings", redirect: "/settings/connections" },
+    {
+      path: "/settings/computer",
+      component: () => import("../views/bridge/ComputerBridgeView.vue"),
+      meta: { title: "电脑桥接" },
+    },
     {
       path: "/settings/connections",
       component: () => import("../views/connections/ConnectionsView.vue"),

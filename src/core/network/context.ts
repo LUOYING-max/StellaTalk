@@ -1,5 +1,70 @@
 import type { ChatRequest, Message } from "../../data/models";
 import { AppError } from "../error";
+import {
+  buildMessageTimeContext,
+  buildMessageTimeIndex,
+  MESSAGE_TIME_GUIDANCE,
+} from "./time-context";
+
+// Internal references are resolved from local media only after context trimming.
+// They must never reach a provider request (providers validate inline images).
+export const MEDIA_REFERENCE_PREFIX = "stellatalk-media:";
+export const IMAGE_TOKEN_ALLOWANCE = 3072;
+export interface ContextOptions {
+  supportsImages?: boolean;
+  includeMessageTimes?: boolean;
+}
+
+function attachmentContent(
+  message: Message,
+  text: string,
+  options: ContextOptions,
+): ChatRequest["messages"][number]["content"] {
+  const notes: string[] = [];
+  const images: { type: "image_url"; image_url: { url: string } }[] = [];
+  for (const attachment of message.attachments ?? []) {
+    if (attachment.kind === "audio") {
+      if (!text.trim())
+        notes.push(`[语音：${attachment.name}；未提供语音转写]`);
+    } else if (options.supportsImages && message.senderType === "user") {
+      images.push({
+        type: "image_url",
+        image_url: { url: MEDIA_REFERENCE_PREFIX + attachment.id },
+      });
+      notes.push(`[${attachment.kind === "sticker" ? "表情" : "图片"}]`);
+    } else {
+      const label = attachment.kind === "sticker" ? "表情" : "图片";
+      // Filenames (often just numbers) are identifiers, never image descriptions.
+      notes.push(
+        options.supportsImages
+          ? `[${label}；未提供可供模型查看的${label}内容]`
+          : `[${label}；当前连接未启用图片理解，无法查看${label}内容]`,
+      );
+    }
+  }
+  const content = [text, ...notes].filter(Boolean).join("\n");
+  return images.length
+    ? [
+        ...(content ? [{ type: "text" as const, text: content }] : []),
+        ...images,
+      ]
+    : content;
+}
+
+export function estimateContentTokens(
+  content: ChatRequest["messages"][number]["content"],
+): number {
+  return typeof content === "string"
+    ? estimateTokens(content)
+    : content.reduce(
+        (total, part) =>
+          total +
+          (part.type === "text"
+            ? estimateTokens(part.text)
+            : IMAGE_TOKEN_ALLOWANCE),
+        0,
+      );
+}
 
 export const estimateTokens = (text: string): number =>
   Math.ceil(
@@ -33,51 +98,79 @@ export function buildContext(
   system: string,
   messages: Message[],
   budget = 12000,
+  options: ContextOptions = {},
 ): ChatRequest["messages"] {
   const source = messages.filter(
     (m) =>
-      m.content &&
+      (m.content || m.attachments?.length) &&
       m.senderType !== "system" &&
       (m.status === "sent" || m.senderType === "user"),
   );
-  const result: ChatRequest["messages"] = [];
-  let available = Math.max(0, budget - estimateTokens(system) - 12);
   let lastUser = -1;
   for (let i = source.length - 1; i >= 0; i--)
     if (source[i]!.senderType === "user") {
       lastUser = i;
       break;
     }
-  const history = source.map((message, index) => ({
-    ...message,
-    content: referencedContent(
-      message,
-      index === lastUser
-        ? available - estimateTokens(message.content) - 6
-        : 1024,
-    ),
+  const metadata = source.map((message) => ({
+    role:
+      message.senderType === "user"
+        ? ("user" as const)
+        : ("assistant" as const),
+    sentAt: options.includeMessageTimes
+      ? buildMessageTimeContext(message.createdAt)
+      : "",
   }));
-  if (
-    estimateTokens(system) + 12 > budget ||
-    (lastUser !== -1 &&
-      estimateTokens(history[lastUser]!.content) + 6 > available)
-  )
-    throw new AppError("CONTEXT_LENGTH");
-  if (lastUser !== -1)
-    available -= estimateTokens(history[lastUser]!.content) + 6;
-  for (let i = history.length - 1; i >= 0; i--) {
-    const message = history[i]!;
-    const cost = estimateTokens(message.content) + 6;
-    if (i !== lastUser && cost > available) {
-      if (i < lastUser) break;
+  const systemFor = (indices: number[]) =>
+    [
+      system,
+      options.includeMessageTimes ? MESSAGE_TIME_GUIDANCE : "",
+      options.includeMessageTimes
+        ? buildMessageTimeIndex(indices.map((index) => metadata[index]!))
+        : "",
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+  const mandatory = lastUser >= 0 ? [lastUser] : [];
+  // Reserve the mandatory message's time entry before allocating its quote.
+  const available = budget - estimateTokens(systemFor(mandatory)) - 12;
+  const history = source.map((message, index) =>
+    attachmentContent(
+      message,
+      referencedContent(
+        message,
+        index === lastUser
+          ? available -
+              estimateContentTokens(
+                attachmentContent(message, message.content, options),
+              ) -
+              6
+          : 1024,
+      ),
+      options,
+    ),
+  );
+  const costs = history.map((content) => estimateContentTokens(content) + 6);
+  const totalCost = (indices: number[]) =>
+    estimateTokens(systemFor(indices)) +
+    12 +
+    indices.reduce((sum, index) => sum + costs[index]!, 0);
+  let chosen = mandatory;
+  if (totalCost(chosen) > budget) throw new AppError("CONTEXT_LENGTH");
+  for (let index = history.length - 1; index >= 0; index--) {
+    if (index === lastUser) continue;
+    const candidate = [...chosen, index].sort((a, b) => a - b);
+    if (totalCost(candidate) > budget) {
+      if (index < lastUser) break;
       continue;
     }
-    result.unshift({
-      role: message.senderType === "user" ? "user" : "assistant",
-      content: message.content,
-    });
-    if (i !== lastUser) available -= cost;
+    chosen = candidate;
   }
-  if (system) result.unshift({ role: "system", content: system });
+  const result: ChatRequest["messages"] = chosen.map((index) => ({
+    role: metadata[index]!.role,
+    content: history[index]!,
+  }));
+  const finalSystem = systemFor(chosen);
+  if (finalSystem) result.unshift({ role: "system", content: finalSystem });
   return result;
 }

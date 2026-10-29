@@ -121,19 +121,15 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="card form-section background-execution">
-    <div class="section-heading">
-      <div>
-        <h2><Activity :size="17" /> 聊天后台保活（可选）</h2>
-        <p>维持已打开的聊天页面；开启后会显示常驻通知。</p>
-      </div>
+  <section class="background-execution" aria-label="聊天后台保活">
+    <div class="background-heading">
+      <h3><Activity :size="16" />聊天后台保活</h3>
+      <span class="background-status" role="status">{{ statusText }}</span>
     </div>
     <div class="toggle-row">
       <label for="background-execution-enabled">
-        <strong>允许聊天后台保活</strong>
-        <p>
-          切换应用或锁屏后尽量继续当前聊天，会增加耗电。定时任务独立运行，无需开启此项。
-        </p>
+        <strong>保持聊天运行</strong>
+        <p>切换应用或锁屏后尽量继续聊天，会增加耗电。定时任务无需开启此项。</p>
       </label>
       <input
         id="background-execution-enabled"
@@ -143,7 +139,6 @@ onBeforeUnmount(() => {
         @change="toggle"
       />
     </div>
-    <p class="background-status" role="status">{{ statusText }}</p>
     <template v-if="backgroundRuntime.supported">
       <p
         v-if="!backgroundRuntime.running && stopReason"
@@ -152,21 +147,14 @@ onBeforeUnmount(() => {
         {{ stopReason }}
       </p>
       <p v-if="!backgroundRuntime.notificationAllowed" class="background-help">
-        开启前需要允许系统通知；权限被拒绝时不会启动后台运行。
+        需允许系统通知后才能开启。
       </p>
       <p class="background-help">
-        电池设置：{{
+        电池：{{
           backgroundRuntime.batteryOptimizationsIgnored
             ? "已允许不受限运行"
-            : "请在系统电池设置中允许不受限运行"
-        }}。系统强行停止应用、关机或结束进程后不保证继续执行，需重新打开应用。
-      </p>
-      <p class="background-help">
-        Android 安装版切到后台不会主动取消 AI
-        回复；已有的“切到后台时停止生成”偏好仅在网页版生效。
-      </p>
-      <p class="background-help">
-        停止聊天保活不会删除或暂停系统定时任务，也不会取消当前正常聊天。
+            : "尚未允许不受限运行"
+        }}
       </p>
       <div class="background-actions">
         <button
@@ -199,10 +187,22 @@ onBeforeUnmount(() => {
           <RefreshCw :size="15" />刷新状态
         </button>
       </div>
+      <details class="background-details">
+        <summary>运行限制</summary>
+        <p class="background-help">
+          开启后显示常驻通知。系统强行停止应用、关机或结束进程后，需重新打开应用。
+        </p>
+        <p class="background-help">
+          Android 安装版切到后台不会主动取消 AI
+          回复；“切到后台时停止生成”仅在网页版生效。
+        </p>
+        <p class="background-help">
+          停止聊天保活不会删除或暂停系统定时任务，也不会取消当前正常聊天。
+        </p>
+      </details>
     </template>
     <p v-else class="background-help">
-      仅 Android
-      安装版支持此功能。网页版仍需保持页面运行，无法开启原生后台服务。
+      仅 Android 安装版支持。网页版需保持页面运行。
     </p>
     <p v-if="backgroundRuntime.error" class="background-warning" role="alert">
       {{ backgroundRuntime.error }}
@@ -212,26 +212,89 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .background-execution {
-  margin-top: 20px;
+  min-width: 0;
+}
+.background-heading,
+.background-heading h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.background-heading {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.background-heading h3 {
+  margin: 0;
+  font-size: calc(14px * var(--ui-font-scale, 1));
+  font-weight: 600;
 }
 .background-status {
-  margin: 12px 0 8px;
-  font-weight: 600;
+  color: var(--muted);
+  font-size: calc(12px * var(--ui-font-scale, 1));
+}
+.background-execution .toggle-row {
+  margin-top: 0;
+  padding: calc(14px * var(--ui-space-scale, 1)) 0;
+  border-top: 0;
+}
+.background-execution .toggle-row p {
+  max-width: 42em;
+  font-size: calc(12px * var(--ui-font-scale, 1));
+  line-height: 1.6;
 }
 .background-help,
 .background-warning {
   margin: 8px 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: calc(12px * var(--ui-font-scale, 1));
   line-height: 1.65;
 }
 .background-warning {
   color: var(--danger);
 }
 .background-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(8px * var(--ui-space-scale, 1));
+  margin-top: calc(12px * var(--ui-space-scale, 1));
+}
+.background-actions .btn {
+  min-width: 0;
+  min-height: 40px;
+  justify-content: center;
+  font-size: calc(12px * var(--ui-font-scale, 1));
+}
+.background-actions .btn:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.background-details {
+  margin-top: calc(14px * var(--ui-space-scale, 1));
+  border-top: 1px solid var(--line);
+}
+.background-details summary {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 14px;
+  align-items: center;
+  min-height: 40px;
+  color: var(--muted);
+  font-size: calc(12px * var(--ui-font-scale, 1));
+  cursor: pointer;
+  list-style: none;
+}
+.background-details summary::after {
+  content: "+";
+  margin-left: auto;
+}
+.background-details[open] summary::after {
+  content: "−";
+}
+.background-details summary::-webkit-details-marker {
+  display: none;
+}
+@media (max-width: 760px) {
+  .background-actions .btn,
+  .background-details summary {
+    min-height: 44px;
+  }
 }
 </style>

@@ -7,6 +7,7 @@ import { router } from "./app/router";
 import { installAndroidBackNavigation } from "./core/platform/navigation";
 import { installKeyboardViewport } from "./core/platform/viewport";
 import { installTaskNotificationNavigation } from "./core/platform/notifications";
+import { installComputerBridgeNavigation } from "./core/bridge/navigation";
 import App from "./App.vue";
 
 const app = createApp(App).use(createPinia()).use(router);
@@ -15,6 +16,9 @@ app.onUnmount(stopAndroidNavigation);
 import.meta.hot?.dispose(stopAndroidNavigation);
 const stopKeyboardViewport = installKeyboardViewport();
 const stopTaskNotifications = installTaskNotificationNavigation(router);
+const stopComputerBridgeNavigation = installComputerBridgeNavigation(router);
+app.onUnmount(stopComputerBridgeNavigation);
+import.meta.hot?.dispose(stopComputerBridgeNavigation);
 app.onUnmount(stopKeyboardViewport);
 app.onUnmount(stopTaskNotifications);
 import.meta.hot?.dispose(stopKeyboardViewport);

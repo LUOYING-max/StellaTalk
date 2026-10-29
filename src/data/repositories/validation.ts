@@ -1,6 +1,16 @@
-import { APP_THEMES, DEFAULT_USER_SIGNATURE } from "../models";
+import {
+  APP_THEMES,
+  APP_LAYOUT_SIZES,
+  DEFAULT_LAYOUT_SIZE,
+  DEFAULT_USER_SIGNATURE,
+} from "../models";
 import { validateAvatar } from "../../core/media/avatar";
 import { validateCover } from "../../core/media/cover";
+import {
+  mediaHeaderMatches,
+  mediaSizeLimit,
+  IMAGE_MIME_TYPES,
+} from "../../core/media/attachments";
 import type {
   AiConnection,
   Persona,
@@ -11,6 +21,9 @@ import type {
   Schedule,
   ScheduleRun,
   AppSettings,
+  MediaRecord,
+  Sticker,
+  MessageAttachment,
 } from "../models";
 
 export interface BackupData {
@@ -23,6 +36,8 @@ export interface BackupData {
   schedules: Schedule[];
   runs: ScheduleRun[];
   settings: AppSettings;
+  media: MediaRecord[];
+  stickers: Sticker[];
 }
 type Rule = { validate: (value: unknown) => boolean; optional?: boolean };
 type Shape = Record<string, Rule>;
@@ -45,6 +60,47 @@ const one = (...values: string[]): Rule => ({
 const optional = (rule: Rule): Rule => ({ ...rule, optional: true });
 const id = str(200, 1);
 const stamp = { createdAt: number(), updatedAt: number() };
+const attachmentShape: Shape = {
+  id,
+  kind: one("image", "sticker", "audio"),
+  name: str(255, 1),
+  mimeType: {
+    validate: (value) => typeof value === "string" && mediaSizeLimit(value) > 0,
+  },
+  size: number(1, 10 * 1024 * 1024),
+  width: optional(number(1, 16384)),
+  height: optional(number(1, 16384)),
+  durationMs: optional(number(0, 24 * 3600 * 1000)),
+};
+function matchesShape(
+  value: unknown,
+  shape: Shape,
+): value is Record<string, unknown> {
+  return (
+    plain(value) &&
+    Object.keys(value).every((key) => Object.hasOwn(shape, key)) &&
+    Object.entries(shape).every(
+      ([key, rule]) =>
+        (value[key] === undefined && rule.optional) ||
+        rule.validate(value[key]),
+    )
+  );
+}
+export function isMessageAttachment(
+  value: unknown,
+): value is MessageAttachment {
+  if (!matchesShape(value, attachmentShape)) return false;
+  const image = IMAGE_MIME_TYPES.includes(
+    value.mimeType as (typeof IMAGE_MIME_TYPES)[number],
+  );
+  return (
+    (value.size as number) <= mediaSizeLimit(value.mimeType as string) &&
+    (value.kind === "audio" ? !image : image) &&
+    (value.width === undefined ||
+      value.height === undefined ||
+      (value.width as number) * (value.height as number) <= 40_000_000)
+  );
+}
 export const shapes = {
   connections: {
     id,
@@ -57,6 +113,7 @@ export const shapes = {
     requestTimeoutMs: number(1000, 3_600_000),
     maxRetries: number(0, 5),
     allowLocalHttp: optional(bool),
+    supportsImages: optional(bool),
     ...stamp,
   },
   personas: {
@@ -71,6 +128,16 @@ export const shapes = {
     temperature: number(0, 2, false),
     maxOutputTokens: number(1, 1_000_000),
     memoryEnabled: bool,
+    voice: optional({
+      validate: (value) =>
+        matchesShape(value, {
+          enabled: bool,
+          connectionId: str(200),
+          model: str(200),
+          voice: str(200),
+          speed: number(0.25, 4, false),
+        }),
+    }),
     ...stamp,
   },
   conversations: {
@@ -112,6 +179,13 @@ export const shapes = {
     senderPersonaId: optional(id),
     promptMessageId: optional(id),
     content: str(2_000_000),
+    attachments: optional({
+      validate: (value) =>
+        Array.isArray(value) &&
+        value.length <= 10 &&
+        value.every(isMessageAttachment) &&
+        new Set(value.map((item) => item.id)).size === value.length,
+    }),
     mentionPersonaIds: optional({
       validate: (value) =>
         Array.isArray(value) &&
@@ -181,6 +255,7 @@ export const shapes = {
   },
   settings: {
     theme: one(...APP_THEMES),
+    layoutSize: one(...APP_LAYOUT_SIZES),
     userAvatar: { validate: validateAvatar },
     userCover: { validate: validateCover },
     userName: {
@@ -193,6 +268,31 @@ export const shapes = {
     historyEnabled: bool,
     enterToSend: bool,
     cancelWhenHidden: bool,
+  },
+  media: {
+    id,
+    blob: { validate: (value) => value instanceof Blob },
+    mimeType: {
+      validate: (value) =>
+        typeof value === "string" && mediaSizeLimit(value) > 0,
+    },
+    size: number(1, 10 * 1024 * 1024),
+    name: str(255, 1),
+    width: optional(number(1, 16384)),
+    height: optional(number(1, 16384)),
+    durationMs: optional(number(0, 24 * 3600 * 1000)),
+    sha256: optional({
+      validate: (value) =>
+        typeof value === "string" && /^[a-f0-9]{64}$/.test(value),
+    }),
+    createdAt: number(),
+  },
+  stickers: {
+    id,
+    mediaId: id,
+    name: str(255, 1),
+    createdAt: number(),
+    lastUsedAt: optional(number()),
   },
 } satisfies Record<string, Shape>;
 export type EntityName = keyof typeof shapes;
@@ -227,35 +327,40 @@ export function validateRecord<T>(
   for (const [key, rule] of Object.entries(shape)) {
     // 旧设置和 v2 备份的新字段使用默认值，其他必填校验保持严格。
     const value =
-      name === "conversations" && key === "kind" && input.kind === "task_run"
-        ? input.personaId && !input.spaceId
-          ? "private"
-          : input.spaceId && !input.personaId
-            ? "group"
-            : input[key]
-        : input[key] === undefined &&
-            name === "settings" &&
-            key === "userSignature"
-          ? DEFAULT_USER_SIGNATURE
+      input[key] === undefined && name === "settings" && key === "layoutSize"
+        ? DEFAULT_LAYOUT_SIZE
+        : name === "conversations" &&
+            key === "kind" &&
+            input.kind === "task_run"
+          ? input.personaId && !input.spaceId
+            ? "private"
+            : input.spaceId && !input.personaId
+              ? "group"
+              : input[key]
           : input[key] === undefined &&
-              name === "personas" &&
-              key === "memoryEnabled"
-            ? true
+              name === "settings" &&
+              key === "userSignature"
+            ? DEFAULT_USER_SIGNATURE
             : input[key] === undefined &&
-                name === "settings" &&
-                key === "userName"
-              ? "我"
+                name === "personas" &&
+                key === "memoryEnabled"
+              ? true
               : input[key] === undefined &&
-                  ((name === "settings" &&
-                    (key === "userAvatar" || key === "userCover")) ||
-                    (name === "personas" && key === "memory"))
-                ? ""
-                : input[key];
+                  name === "settings" &&
+                  key === "userName"
+                ? "我"
+                : input[key] === undefined &&
+                    ((name === "settings" &&
+                      (key === "userAvatar" || key === "userCover")) ||
+                      (name === "personas" && key === "memory"))
+                  ? ""
+                  : input[key];
     if (value === undefined && rule.optional) continue;
     if (!rule.validate(value)) invalid(`${name}.${key} 格式无效。`);
     result[key] = value;
   }
   if (name === "connections") {
+    if (result.supportsImages === undefined) result.supportsImages = true;
     let url: URL;
     try {
       url = new URL(String(result.baseUrl));
@@ -293,11 +398,26 @@ export function validateRecord<T>(
     result.senderType !== "assistant"
   )
     invalid("仅助理回复可关联原始用户消息。");
+  if (
+    name === "media" &&
+    ((result.blob as Blob).type !== result.mimeType ||
+      (result.blob as Blob).size !== result.size ||
+      (result.size as number) > mediaSizeLimit(String(result.mimeType)))
+  )
+    invalid("媒体内容与元数据不符。");
+  if (
+    name === "media" &&
+    result.width !== undefined &&
+    result.height !== undefined &&
+    (result.width as number) * (result.height as number) > 40_000_000
+  )
+    invalid("媒体像素尺寸过大。");
   return result as T;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: "light",
+  layoutSize: DEFAULT_LAYOUT_SIZE,
   userAvatar: "",
   userCover: "",
   userName: "我",
@@ -306,7 +426,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   enterToSend: true,
   cancelWhenHidden: false,
 };
-export const BACKUP_VERSION = 2;
+export const BACKUP_VERSION = 3;
 export const MAX_BACKUP_BYTES = 25 * 1024 * 1024;
 
 export function validateReferences(data: BackupData) {
@@ -321,6 +441,9 @@ export function validateReferences(data: BackupData) {
   const spaces = ids(data.spaces, "空间");
   const schedules = ids(data.schedules, "任务");
   const runs = ids(data.runs, "运行记录");
+  const media = new Map((data.media ?? []).map((item) => [item.id, item]));
+  ids(data.media ?? [], "媒体");
+  ids(data.stickers ?? [], "表情");
   ids(data.messages, "消息");
   const messageById = new Map(
     data.messages.map((message) => [message.id, message]),
@@ -330,9 +453,20 @@ export function validateReferences(data: BackupData) {
     data.connections.length
   )
     invalid("不同连接不能共享凭据标识。");
-  for (const persona of data.personas)
+  for (const persona of data.personas) {
     if (persona.connectionId && !connections.has(persona.connectionId))
       invalid("角色引用了不存在的连接。");
+    if (
+      persona.voice?.connectionId &&
+      !connections.has(persona.voice.connectionId)
+    )
+      invalid("角色语音引用了不存在的连接。");
+  }
+  for (const sticker of data.stickers ?? []) {
+    const record = media.get(sticker.mediaId);
+    if (!record || !record.mimeType.startsWith("image/"))
+      invalid("表情引用的图片不存在。");
+  }
   for (const conversation of data.conversations) {
     if (conversation.personaId && !personas.has(conversation.personaId))
       invalid("会话角色不存在。");
@@ -365,6 +499,15 @@ export function validateReferences(data: BackupData) {
     )
       invalid("一个空间只能设置一位主持人。");
   for (const message of data.messages) {
+    for (const attachment of message.attachments ?? []) {
+      const record = media.get(attachment.id);
+      if (
+        !record ||
+        record.mimeType !== attachment.mimeType ||
+        record.size !== attachment.size
+      )
+        invalid("消息附件引用不存在或元数据不一致。");
+    }
     if (
       !conversations.has(message.conversationId) ||
       (message.senderPersonaId && !personas.has(message.senderPersonaId))
@@ -423,7 +566,7 @@ export function parseBackup(
     Object.keys(document).some(
       (key) => !["version", "exportedAt", "data"].includes(key),
     ) ||
-    document.version !== BACKUP_VERSION ||
+    (document.version !== 2 && document.version !== BACKUP_VERSION) ||
     typeof document.exportedAt !== "number" ||
     !Number.isFinite(document.exportedAt) ||
     !plain(document.data)
@@ -439,16 +582,20 @@ export function parseBackup(
     "messages",
     "schedules",
     "runs",
+    "stickers",
   ] as const;
   if (
     Object.keys(raw).some(
-      (key) => ![...keys, "settings"].includes(key as (typeof keys)[number]),
+      (key) =>
+        ![...keys, "settings", "media"].includes(key as (typeof keys)[number]),
     )
   )
     invalid("备份含有不支持的数据表。");
   const result = {} as BackupData;
   for (const key of keys) {
-    const values = raw[key];
+    const values =
+      raw[key] ??
+      (document.version === 2 && key === "stickers" ? [] : undefined);
     if (
       !Array.isArray(values) ||
       values.length > (key === "messages" ? 100_000 : 10_000)
@@ -466,6 +613,51 @@ export function parseBackup(
         )
           legacyConversationIds.add(value.id);
   }
+  const rawMedia = raw.media ?? (document.version === 2 ? [] : undefined);
+  if (!Array.isArray(rawMedia) || rawMedia.length > 10000)
+    invalid("媒体数量或格式无效。");
+  result.media = rawMedia.map((value) => {
+    if (
+      !plain(value) ||
+      Object.keys(value).some(
+        (key) =>
+          ![
+            "id",
+            "mimeType",
+            "size",
+            "name",
+            "width",
+            "height",
+            "durationMs",
+            "sha256",
+            "createdAt",
+            "data",
+          ].includes(key),
+      ) ||
+      typeof value.data !== "string" ||
+      !/^[A-Za-z0-9+/]+={0,2}$/.test(value.data) ||
+      value.data.length % 4 !== 0
+    )
+      invalid("媒体备份格式无效。");
+    let bytes: Uint8Array;
+    try {
+      const binary = atob(value.data);
+      if (btoa(binary) !== value.data) invalid("媒体编码无效。");
+      bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+    } catch {
+      invalid("媒体编码无效。");
+    }
+    if (!mediaHeaderMatches(String(value.mimeType), bytes))
+      invalid("媒体内容与格式不符。");
+    const metadata = { ...value };
+    delete metadata.data;
+    return validateRecord<MediaRecord>("media", {
+      ...metadata,
+      blob: new Blob([new Uint8Array(bytes).buffer], {
+        type: String(value.mimeType),
+      }),
+    });
+  });
   result.settings = validateRecord("settings", raw.settings);
   validateReferences(result);
   return result;

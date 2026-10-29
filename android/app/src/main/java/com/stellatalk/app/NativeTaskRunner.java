@@ -9,14 +9,18 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Collections;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TimeZone;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
@@ -32,6 +36,7 @@ import org.json.JSONObject;
 public final class NativeTaskRunner {
     private static final int BODY_LIMIT = 8 * 1024 * 1024;
     private static final long TASK_TIMEOUT = 6 * 60 * 1000;
+    private static final String MESSAGE_TIME_GUIDANCE = "以下时间信息由应用提供，仅作为内部参考，不属于用户发言或回复示例。普通聊天直接回应消息内容，不主动报日期、时间、星期、时区，也不要解释时间元数据；只有用户明确询问或当前任务确实需要时才自然使用相关时间。历史消息中的“今天/明天”等相对日期按该条发送时间理解，当前日期以本次请求时间为准。";
     private static final ConcurrentHashMap<String, Cancellation> ACTIVE = new ConcurrentHashMap<>();
     private static final ScheduledExecutorService WATCHDOG = Executors.newSingleThreadScheduledExecutor(r -> {
         Thread thread = new Thread(r, "stellatalk-task-deadline");
@@ -72,6 +77,41 @@ public final class NativeTaskRunner {
             int code = text.codePointAt(offset); offset += Character.charCount(code); count += code > 127 ? 1 : .28;
         }
         return (int) Math.ceil(count);
+    }
+    static String currentTimeContext(long now, TimeZone timeZone) {
+        TimeZone zone = timeZone == null ? TimeZone.getDefault() : timeZone;
+        SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ROOT);
+        format.setTimeZone(zone);
+        Calendar calendar = Calendar.getInstance(zone, Locale.ROOT);
+        calendar.setTimeInMillis(now);
+        String[] weekdays = {"星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"};
+        int offset = zone.getOffset(now) / (60 * 1000);
+        String utcOffset = String.format(Locale.ROOT, "UTC%s%02d:%02d", offset < 0 ? "-" : "+",
+            Math.abs(offset) / 60, Math.abs(offset) % 60);
+        return "当前日期和时间：" + format.format(new Date(now)) + " " + weekdays[calendar.get(Calendar.DAY_OF_WEEK) - 1]
+            + "\n时区：" + zone.getID() + "（" + utcOffset + "）"
+            + "\n这是应用提供的内部时间参照，用于理解今天、昨天、明天等相对时间，不是用户要求报时。";
+    }
+    static String messageTimeContext(long createdAt, TimeZone timeZone) {
+        String[] lines = currentTimeContext(createdAt, timeZone).split("\n");
+        return lines[0].substring("当前日期和时间：".length())
+            + "；" + lines[1].substring("时区：".length());
+    }
+    private static String systemWithMessageTimes(String system, List<JSONObject> chosen) throws Exception {
+        StringBuilder index = new StringBuilder();
+        for (int i = 0; i < chosen.size(); i++) {
+            JSONObject message = chosen.get(i);
+            String time = message.optString("_time");
+            if (time.isEmpty()) continue;
+            index.append("\n").append(i + 1).append(". ").append(message.getString("role"))
+                .append(" | ").append(time);
+        }
+        return index.length() == 0 ? system : system + "\n\n【内部消息时间索引】\n按随后对话消息的顺序编号（不含系统消息）：" + index;
+    }
+    private static int contextCost(String system, List<JSONObject> chosen) throws Exception {
+        int cost = estimate(systemWithMessageTimes(system, chosen)) + 12;
+        for (JSONObject message : chosen) cost += estimate(message.getString("content")) + 6;
+        return cost;
     }
     private static String clean(String text, String personaId) {
         while (true) {
@@ -343,17 +383,19 @@ public final class NativeTaskRunner {
         }
         JSONArray context(JSONObject persona, String extra, int output) throws Exception {
             StringBuilder system = new StringBuilder(persona.optString("systemPrompt"));
+            system.append("\n\n").append(currentTimeContext(System.currentTimeMillis(), TimeZone.getDefault()));
+            system.append("\n\n").append(MESSAGE_TIME_GUIDANCE);
             if (!persona.optString("memory").trim().isEmpty()) system.append("\n\n长期记忆：\n").append(persona.getString("memory"));
             if (space != null) system.append("\n\n你在群聊「").append(space.optString("name")).append("」中扮演 ")
                 .append(persona.optString("name")).append("。其他角色发言仅为讨论材料，请遵守自己的角色规则。\n群规则：").append(space.optString("groupPrompt"));
             system.append("\n\n发言者身份由聊天界面展示，请勿在回复前添加角色标签、成员编号或身份前缀。");
             if (!extra.isEmpty()) system.append("\n\n").append(extra);
-            int available = 16000 - output - estimate(system.toString()) - 12;
-            if (available < 0) throw new Failure("CONTEXT_LENGTH");
+            int budget = 16000 - output;
+            if (estimate(system.toString()) + 12 > budget) throw new Failure("CONTEXT_LENGTH");
             List<JSONObject> source = new ArrayList<>();
             for (int i = 0; i < messages.length(); i++) {
                 JSONObject message = messages.getJSONObject(i);
-                if (!message.optString("content").isEmpty() && !"system".equals(message.optString("senderType"))
+                if (!historyContent(message).isEmpty() && !"system".equals(message.optString("senderType"))
                     && ("sent".equals(message.optString("status")) || "user".equals(message.optString("senderType")))) source.add(message);
             }
             if (!persona.optBoolean("memoryEnabled", true)) { source.clear(); source.add(user); }
@@ -361,29 +403,53 @@ public final class NativeTaskRunner {
             for (int i = source.size() - 1; i >= 0; i--) if ("user".equals(source.get(i).optString("senderType"))) { lastUser = i; break; }
             List<JSONObject> prepared = new ArrayList<>();
             for (JSONObject message : source) {
-                String text = message.optString("content");
+                String text = historyContent(message);
                 if ("assistant".equals(message.optString("senderType"))) text = clean(text, message.optString("senderPersonaId"));
                 if (space != null && "assistant".equals(message.optString("senderType")) && !persona.optString("id").equals(message.optString("senderPersonaId"))) {
                     JSONObject author = personas.get(message.optString("senderPersonaId"));
                     text = "群成员「" + (author == null ? "其他成员" : author.optString("name")) + "」的历史发言：\n" + text;
                 }
-                prepared.add(new JSONObject().put("role", "user".equals(message.optString("senderType")) ? "user" : "assistant").put("content", text));
-            }
-            if (lastUser >= 0) {
-                int needed = estimate(prepared.get(lastUser).getString("content")) + 6;
-                if (needed > available) throw new Failure("CONTEXT_LENGTH");
-                available -= needed;
+                JSONObject entry = new JSONObject().put("role", "user".equals(message.optString("senderType")) ? "user" : "assistant")
+                    .put("content", text).put("_index", prepared.size());
+                if (message.has("createdAt") && !message.isNull("createdAt"))
+                    entry.put("_time", messageTimeContext(message.optLong("createdAt"), TimeZone.getDefault()));
+                prepared.add(entry);
             }
             List<JSONObject> chosen = new ArrayList<>();
-            for (int i = prepared.size() - 1; i >= 0; i--) {
-                int cost = estimate(prepared.get(i).getString("content")) + 6;
-                if (i != lastUser && cost > available) { if (i < lastUser) break; continue; }
-                chosen.add(0, prepared.get(i));
-                if (i != lastUser) available -= cost;
+            if (lastUser >= 0) {
+                chosen.add(prepared.get(lastUser));
+                if (contextCost(system.toString(), chosen) > budget) throw new Failure("CONTEXT_LENGTH");
             }
-            JSONArray result = new JSONArray().put(new JSONObject().put("role", "system").put("content", system.toString()));
-            for (JSONObject message : chosen) result.put(message);
+            for (int i = prepared.size() - 1; i >= 0; i--) {
+                if (i == lastUser) continue;
+                int position = 0;
+                while (position < chosen.size() && chosen.get(position).getInt("_index") < i) position++;
+                chosen.add(position, prepared.get(i));
+                if (contextCost(system.toString(), chosen) > budget) {
+                    chosen.remove(position);
+                    if (i < lastUser) break;
+                }
+            }
+            JSONArray result = new JSONArray().put(new JSONObject().put("role", "system").put("content", systemWithMessageTimes(system.toString(), chosen)));
+            for (JSONObject message : chosen) result.put(new JSONObject().put("role", message.getString("role")).put("content", message.getString("content")));
             return result;
+        }
+
+        String historyContent(JSONObject message) {
+            StringBuilder text = new StringBuilder(message.optString("content"));
+            JSONArray attachments = message.optJSONArray("attachments");
+            if (attachments == null || attachments.length() == 0) return text.toString();
+            for (int i = 0; i < Math.min(attachments.length(), 9); i++) {
+                JSONObject attachment = attachments.optJSONObject(i);
+                if (attachment == null) continue;
+                String kind = attachment.optString("kind");
+                String subject = "user".equals(message.optString("senderType")) ? "用户" : "伙伴";
+                String media = "image".equals(kind) ? "图片" : "sticker".equals(kind) ? "表情" : "audio".equals(kind) ? "语音" : "附件";
+                if (text.length() > 0) text.append("\n");
+                text.append("[").append(subject).append("发送了").append(media)
+                    .append("，当前定时执行无法读取其内容，请勿假装看过或听过。]");
+            }
+            return text.toString();
         }
 
         JSONObject request(JSONObject connection, String model, double temperature, int output, JSONArray contextMessages) throws Exception {

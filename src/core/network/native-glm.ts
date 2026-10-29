@@ -69,6 +69,13 @@ function abortable<T>(operation: Promise<T>, signal?: AbortSignal | null) {
 function transportError(error: unknown, signal?: AbortSignal | null): AppError {
   if (signal?.aborted) return new AppError("CANCELLED");
   if (error instanceof AppError) return error;
+  if (
+    error &&
+    typeof error === "object" &&
+    "code" in error &&
+    error.code === "GLM_BODY_TOO_LARGE"
+  )
+    return new AppError("MEDIA_TOO_LARGE");
   // Never expose a native exception, request URL, header or response body.
   return new AppError("NETWORK", true);
 }
@@ -90,6 +97,13 @@ export async function fetchProviderResponse(
   if (signal?.aborted) throw new AppError("CANCELLED");
   if (init.body != null && typeof init.body !== "string")
     throw new AppError("INVALID_PARAMETER");
+  // Match the native request cap; base64 images must not become a generic
+  // network failure before the user can reduce the attachments.
+  if (
+    typeof init.body === "string" &&
+    new TextEncoder().encode(init.body).byteLength > 16 * 1024 * 1024
+  )
+    throw new AppError("MEDIA_TOO_LARGE");
   const plugin = (nativePlugin ??= registerPlugin<GlmHttpPlugin>("GlmHttp"));
   const id = crypto.randomUUID();
   let closed = false;

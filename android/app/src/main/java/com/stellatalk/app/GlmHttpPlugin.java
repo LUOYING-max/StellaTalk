@@ -37,6 +37,8 @@ public class GlmHttpPlugin extends Plugin {
     private static final int MAX_REQUESTS = 4;
     private static final int CHUNK_BYTES = 16 * 1024;
     private static final int MAX_BYTES = 8 * 1024 * 1024;
+    private static final int MAX_REQUEST_BYTES = 16 * 1024 * 1024;
+    private static final class BodyTooLarge extends IllegalArgumentException {}
     private static final String NETWORK_MESSAGE = "无法连接 AI 服务，请检查网络和服务设置。";
     private static final String CANCELLED_MESSAGE = "AI 请求已停止。";
 
@@ -204,10 +206,11 @@ public class GlmHttpPlugin extends Plugin {
         if (rawBody != null && rawBody != JSONObject.NULL && !(rawBody instanceof String))
             throw new IllegalArgumentException();
         String text = rawBody instanceof String ? (String) rawBody : "";
-        if (text.length() > MAX_BYTES || (models && !text.isEmpty()) || (chat && text.isEmpty()))
+        if (text.length() > MAX_REQUEST_BYTES) throw new BodyTooLarge();
+        if ((models && !text.isEmpty()) || (chat && text.isEmpty()))
             throw new IllegalArgumentException();
         byte[] body = text.getBytes(StandardCharsets.UTF_8);
-        if (body.length > MAX_BYTES) throw new IllegalArgumentException();
+        if (body.length > MAX_REQUEST_BYTES) throw new BodyTooLarge();
         int timeout = 120000;
         Object rawTimeout = call.getData().opt("timeoutMs");
         if (rawTimeout != null && rawTimeout != JSONObject.NULL) {
@@ -249,6 +252,9 @@ public class GlmHttpPlugin extends Plugin {
         try {
             id = requestId(call);
             request = request(call);
+        } catch (BodyTooLarge ignored) {
+            call.reject("图片过多或请求过大，请减少附件后重试。", "GLM_BODY_TOO_LARGE");
+            return;
         } catch (Exception ignored) {
             call.reject("AI 请求配置无效。", "GLM_INVALID_REQUEST");
             return;
