@@ -491,7 +491,9 @@ button svg {
     480px 345px,
     auto;
 }
-:root[data-theme="starry"] .conversation-detail > .conversation {
+:root[data-theme="starry"]
+  .conversation-detail
+  > .conversation:not(.has-chat-background) {
   background: transparent;
 }
 :root[data-theme="sakura"] .conversation-detail {

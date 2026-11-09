@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { nextTick, onMounted, onUnmounted, ref } from "vue";
 import { X } from "lucide-vue-next";
-const props = withDefaults(defineProps<{ title: string; dismissible?: boolean }>(), {
-  dismissible: true,
-});
+const props = withDefaults(
+  defineProps<{ title: string; dismissible?: boolean; zIndex?: number }>(),
+  { dismissible: true, zIndex: undefined },
+);
 const emit = defineEmits<{ close: [] }>();
 const panel = ref<HTMLElement>();
 const prior = document.activeElement as HTMLElement | null;
@@ -39,7 +40,11 @@ onUnmounted(() => {
 </script>
 <template>
   <Teleport to="body"
-    ><div class="dialog-backdrop" @click.self="dismissible && emit('close')">
+    ><div
+      class="dialog-backdrop"
+      :style="{ zIndex }"
+      @click.self="dismissible && emit('close')"
+    >
       <section
         ref="panel"
         class="dialog"
