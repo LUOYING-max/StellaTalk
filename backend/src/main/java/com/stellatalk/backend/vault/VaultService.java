@@ -42,6 +42,17 @@ public class VaultService {
         return entries.findAllByOwnerIdOrderByKindAscEntryIdAsc(owner).stream().map(this::view).toList();
     }
 
+    /** Server-side consumers still select the authenticated owner and never scan another account's vault. */
+    @Transactional(readOnly = true)
+    public JsonNode readPrivateRecord(String owner, String kind, String id) {
+        cipher.requireAvailable();
+        VaultDataValidator.validateIdentity(kind, id);
+        return entries.findByOwnerIdAndKindAndEntryId(owner, kind, id)
+                .filter(entry -> !entry.isDeleted()).map(this::view).map(EntryView::data)
+                .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "PROACTIVE_NOT_SYNCED",
+                        "请先同步伙伴及 AI 连接，再开启主动消息。"));
+    }
+
     @Transactional
     public EntryView upsert(String owner, String kind, String id, UpsertRequest request) {
         cipher.requireAvailable();

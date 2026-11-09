@@ -3,6 +3,7 @@ import { AppError } from "../error";
 import {
   buildMessageTimeContext,
   buildMessageTimeIndex,
+  buildConversationTimeAwareness,
   MESSAGE_TIME_GUIDANCE,
 } from "./time-context";
 
@@ -13,6 +14,8 @@ export const IMAGE_TOKEN_ALLOWANCE = 3072;
 export interface ContextOptions {
   supportsImages?: boolean;
   includeMessageTimes?: boolean;
+  now?: Date;
+  timeZone?: string;
 }
 
 function attachmentContent(
@@ -100,6 +103,7 @@ export function buildContext(
   budget = 12000,
   options: ContextOptions = {},
 ): ChatRequest["messages"] {
+  const requestNow = options.now ?? new Date();
   const source = messages.filter(
     (m) =>
       (m.content || m.attachments?.length) &&
@@ -118,13 +122,20 @@ export function buildContext(
         ? ("user" as const)
         : ("assistant" as const),
     sentAt: options.includeMessageTimes
-      ? buildMessageTimeContext(message.createdAt)
+      ? buildMessageTimeContext(message.createdAt, options.timeZone)
       : "",
   }));
   const systemFor = (indices: number[]) =>
     [
       system,
       options.includeMessageTimes ? MESSAGE_TIME_GUIDANCE : "",
+      options.includeMessageTimes
+        ? buildConversationTimeAwareness(
+            indices.map((index) => source[index]!),
+            requestNow,
+            options.timeZone,
+          )
+        : "",
       options.includeMessageTimes
         ? buildMessageTimeIndex(indices.map((index) => metadata[index]!))
         : "",

@@ -70,6 +70,11 @@ export const router = createRouter({
       meta: { title: "定时任务" },
     },
     {
+      path: "/proactive",
+      component: () => import("../views/proactive/ProactiveView.vue"),
+      meta: { title: "摇骰子 · 主动来信" },
+    },
+    {
       path: "/tasks/:id/edit",
       component: () => import("../views/schedules/TaskEditView.vue"),
       meta: { title: "编辑任务" },

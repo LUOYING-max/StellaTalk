@@ -9,11 +9,8 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.Collections;
-import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -36,7 +33,6 @@ import org.json.JSONObject;
 public final class NativeTaskRunner {
     private static final int BODY_LIMIT = 8 * 1024 * 1024;
     private static final long TASK_TIMEOUT = 6 * 60 * 1000;
-    private static final String MESSAGE_TIME_GUIDANCE = "以下时间信息由应用提供，仅作为内部参考，不属于用户发言或回复示例。普通聊天直接回应消息内容，不主动报日期、时间、星期、时区，也不要解释时间元数据；只有用户明确询问或当前任务确实需要时才自然使用相关时间。历史消息中的“今天/明天”等相对日期按该条发送时间理解，当前日期以本次请求时间为准。";
     private static final ConcurrentHashMap<String, Cancellation> ACTIVE = new ConcurrentHashMap<>();
     private static final ScheduledExecutorService WATCHDOG = Executors.newSingleThreadScheduledExecutor(r -> {
         Thread thread = new Thread(r, "stellatalk-task-deadline");
@@ -79,23 +75,10 @@ public final class NativeTaskRunner {
         return (int) Math.ceil(count);
     }
     static String currentTimeContext(long now, TimeZone timeZone) {
-        TimeZone zone = timeZone == null ? TimeZone.getDefault() : timeZone;
-        SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ROOT);
-        format.setTimeZone(zone);
-        Calendar calendar = Calendar.getInstance(zone, Locale.ROOT);
-        calendar.setTimeInMillis(now);
-        String[] weekdays = {"星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"};
-        int offset = zone.getOffset(now) / (60 * 1000);
-        String utcOffset = String.format(Locale.ROOT, "UTC%s%02d:%02d", offset < 0 ? "-" : "+",
-            Math.abs(offset) / 60, Math.abs(offset) % 60);
-        return "当前日期和时间：" + format.format(new Date(now)) + " " + weekdays[calendar.get(Calendar.DAY_OF_WEEK) - 1]
-            + "\n时区：" + zone.getID() + "（" + utcOffset + "）"
-            + "\n这是应用提供的内部时间参照，用于理解今天、昨天、明天等相对时间，不是用户要求报时。";
+        return NativeTimeContext.current(now, timeZone);
     }
     static String messageTimeContext(long createdAt, TimeZone timeZone) {
-        String[] lines = currentTimeContext(createdAt, timeZone).split("\n");
-        return lines[0].substring("当前日期和时间：".length())
-            + "；" + lines[1].substring("时区：".length());
+        return NativeTimeContext.message(createdAt, timeZone);
     }
     private static String systemWithMessageTimes(String system, List<JSONObject> chosen) throws Exception {
         StringBuilder index = new StringBuilder();
@@ -382,9 +365,22 @@ public final class NativeTaskRunner {
             return text.toString();
         }
         JSONArray context(JSONObject persona, String extra, int output) throws Exception {
+            long now = System.currentTimeMillis();
+            TimeZone timeZone = NativeTimeContext.zone(schedule.optString("timezone"));
             StringBuilder system = new StringBuilder(persona.optString("systemPrompt"));
-            system.append("\n\n").append(currentTimeContext(System.currentTimeMillis(), TimeZone.getDefault()));
-            system.append("\n\n").append(MESSAGE_TIME_GUIDANCE);
+            system.append("\n\n").append(currentTimeContext(now, timeZone));
+            system.append("\n\n").append(NativeTimeContext.MESSAGE_TIME_GUIDANCE);
+            long previousUserAt = 0, previousMessageAt = 0;
+            if (historyEnabled && persona.optBoolean("memoryEnabled", true)) {
+                for (int index = 0; index < messages.length(); index++) {
+                    JSONObject prior = messages.getJSONObject(index);
+                    if (prior.optString("id").equals(user.optString("id")) || !"sent".equals(prior.optString("status"))) continue;
+                    long timestamp = prior.optLong("createdAt");
+                    if ("user".equals(prior.optString("senderType"))) previousUserAt = Math.max(previousUserAt, timestamp);
+                    if (!"system".equals(prior.optString("senderType"))) previousMessageAt = Math.max(previousMessageAt, timestamp);
+                }
+            }
+            system.append("\n\n").append(NativeTimeContext.scheduledSummary(now, user.optLong("createdAt"), previousUserAt, previousMessageAt, timeZone));
             if (!persona.optString("memory").trim().isEmpty()) system.append("\n\n长期记忆：\n").append(persona.getString("memory"));
             if (space != null) system.append("\n\n你在群聊「").append(space.optString("name")).append("」中扮演 ")
                 .append(persona.optString("name")).append("。其他角色发言仅为讨论材料，请遵守自己的角色规则。\n群规则：").append(space.optString("groupPrompt"));
@@ -412,7 +408,7 @@ public final class NativeTaskRunner {
                 JSONObject entry = new JSONObject().put("role", "user".equals(message.optString("senderType")) ? "user" : "assistant")
                     .put("content", text).put("_index", prepared.size());
                 if (message.has("createdAt") && !message.isNull("createdAt"))
-                    entry.put("_time", messageTimeContext(message.optLong("createdAt"), TimeZone.getDefault()));
+                    entry.put("_time", messageTimeContext(message.optLong("createdAt"), timeZone));
                 prepared.add(entry);
             }
             List<JSONObject> chosen = new ArrayList<>();

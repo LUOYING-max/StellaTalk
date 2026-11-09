@@ -8,6 +8,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(SecureCredentialsPlugin.class);
         registerPlugin(TaskNotificationsPlugin.class);
+        registerPlugin(ProactiveInboxPlugin.class);
         registerPlugin(NativeTaskSchedulerPlugin.class);
         registerPlugin(BackgroundExecutionPlugin.class);
         registerPlugin(GlmHttpPlugin.class);
@@ -19,6 +20,18 @@ public class MainActivity extends BridgeActivity {
         if (getBridge() != null && getBridge().getWebView() != null) {
             getBridge().getWebView().setOverScrollMode(android.view.View.OVER_SCROLL_NEVER);
         }
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        ProactiveInboxPlugin.foreground = true;
+    }
+
+    @Override
+    public void onStop() {
+        ProactiveInboxPlugin.foreground = false;
+        super.onStop();
     }
 
     @Override
