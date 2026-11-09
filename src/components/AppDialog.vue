@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { nextTick, onMounted, onUnmounted, ref } from "vue";
 import { X } from "lucide-vue-next";
-defineProps<{ title: string }>();
+const props = withDefaults(defineProps<{ title: string; dismissible?: boolean }>(), {
+  dismissible: true,
+});
 const emit = defineEmits<{ close: [] }>();
 const panel = ref<HTMLElement>();
 const prior = document.activeElement as HTMLElement | null;
 function onKey(event: KeyboardEvent) {
-  if (event.key === "Escape") emit("close");
+  if (event.key === "Escape" && props.dismissible) emit("close");
   if (event.key !== "Tab" || !panel.value) return;
   const focusable = [
     ...panel.value.querySelectorAll<HTMLElement>(
@@ -37,7 +39,7 @@ onUnmounted(() => {
 </script>
 <template>
   <Teleport to="body"
-    ><div class="dialog-backdrop" @click.self="emit('close')">
+    ><div class="dialog-backdrop" @click.self="dismissible && emit('close')">
       <section
         ref="panel"
         class="dialog"

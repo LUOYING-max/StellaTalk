@@ -13,6 +13,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(GlmHttpPlugin.class);
         registerPlugin(SharedImagesPlugin.class);
         registerPlugin(ComputerBridgePlugin.class);
+        registerPlugin(SystemBarsPlugin.class);
+        registerPlugin(AppUpdaterPlugin.class);
         super.onCreate(savedInstanceState);
         if (getBridge() != null && getBridge().getWebView() != null) {
             getBridge().getWebView().setOverScrollMode(android.view.View.OVER_SCROLL_NEVER);

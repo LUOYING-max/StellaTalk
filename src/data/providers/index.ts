@@ -2,6 +2,7 @@ import type {
   AiConnection,
   ChatRequest,
   CompletionChunk,
+  GeneratedImage,
   ProviderHealth,
   ProviderType,
   TokenUsage,
@@ -73,6 +74,41 @@ function inlineImage(url: string): { mediaType: string; data: string } {
     /^data:(image\/(?:png|jpeg|webp));base64,([a-z0-9+/]+={0,2})$/i.exec(url);
   if (!image) throw new AppError("MEDIA_FORMAT");
   return { mediaType: image[1]!.toLowerCase(), data: image[2]! };
+}
+/** Some image models answer with data URLs or inline base64 parts. */
+function dataUrlImage(value: string): GeneratedImage | undefined {
+  const match =
+    /^data:(image\/(?:png|jpeg|webp|gif));base64,([a-z0-9+/=\s]+)$/i.exec(
+      value.trim(),
+    );
+  if (!match) return undefined;
+  return {
+    mimeType: match[1]!.toLowerCase(),
+    data: match[2]!.replace(/\s+/g, ""),
+  };
+}
+function collectImagePart(value: unknown, images: GeneratedImage[]): void {
+  if (typeof value === "string") {
+    const image = dataUrlImage(value);
+    if (image) images.push(image);
+    return;
+  }
+  const part = object(value);
+  const url =
+    str(part.url) ||
+    (typeof part.image_url === "string" ? part.image_url : "") ||
+    str(object(part.image_url).url);
+  if (url) {
+    const image = dataUrlImage(url);
+    if (image) images.push(image);
+    return;
+  }
+  const source = object(part.source);
+  const mimeType =
+    str(part.mime_type) || str(part.mimeType) || str(source.media_type);
+  const data = str(part.b64_json) || str(part.data) || str(source.data);
+  if (mimeType.startsWith("image/") && data)
+    images.push({ mimeType: mimeType.toLowerCase(), data });
 }
 function validateImages(connection: AiConnection, request: ChatRequest) {
   for (const message of request.messages) {
@@ -357,7 +393,8 @@ class Provider implements AiProvider {
         const result = object(await readJson(session));
         if (result.error) throw providerError(result);
         const chunk = this.convert(result, true);
-        if (!chunk.content.trim()) throw new AppError("EMPTY_RESPONSE");
+        if (!chunk.content.trim() && !chunk.images?.length)
+          throw new AppError("EMPTY_RESPONSE");
         yield { ...chunk, done: true };
         return;
       }
@@ -376,9 +413,14 @@ class Provider implements AiProvider {
             completionTokens:
               chunk.usage.completionTokens || usage?.completionTokens || 0,
           };
-        if (chunk.content) {
-          received ||= Boolean(chunk.content.trim());
-          yield { content: chunk.content, usage };
+        if (chunk.content || chunk.images?.length) {
+          received ||=
+            Boolean(chunk.content.trim()) || Boolean(chunk.images?.length);
+          yield {
+            content: chunk.content,
+            usage,
+            ...(chunk.images?.length ? { images: chunk.images } : {}),
+          };
         } else if (chunk.usage) yield { content: "", usage };
         if (chunk.done) ended = true;
       }
@@ -399,10 +441,23 @@ class Provider implements AiProvider {
         throw new AppError("INVALID_RESPONSE");
       const delta = object(ordinary ? choice.message : choice.delta);
       const usage = object(value.usage);
-      const content = str(delta.content);
+      const images: GeneratedImage[] = [];
+      let content = "";
+      if (typeof delta.content === "string") content = delta.content;
+      else if (Array.isArray(delta.content)) {
+        for (const part of delta.content) {
+          const item = object(part);
+          if (item.type === "text" || item.type === "output_text")
+            content += str(item.text);
+          else collectImagePart(part, images);
+        }
+      }
+      // OpenRouter-style image models put generated pictures beside the delta.
+      for (const image of array(delta.images)) collectImagePart(image, images);
       if (delta.refusal) throw new AppError("PROVIDER");
       return {
         content,
+        ...(images.length ? { images } : {}),
         done:
           choice.finish_reason !== null && choice.finish_reason !== undefined,
         usage: value.usage
@@ -446,12 +501,23 @@ class Provider implements AiProvider {
       throw new AppError("PROVIDER");
     if (ordinary && !Array.isArray(object(candidate.content).parts))
       throw new AppError("INVALID_RESPONSE");
-    const content = array(object(candidate.content).parts)
-      .map((v) => str(object(v).text))
-      .join("");
+    const images: GeneratedImage[] = [];
+    let content = "";
+    for (const raw of array(object(candidate.content).parts)) {
+      const part = object(raw);
+      content += str(part.text);
+      const inline = object(part.inlineData ?? part.inline_data);
+      const mimeType = (
+        str(inline.mimeType) || str(inline.mime_type)
+      ).toLowerCase();
+      const data = str(inline.data);
+      if (mimeType.startsWith("image/") && data)
+        images.push({ mimeType, data });
+    }
     const usage = object(value.usageMetadata);
     return {
       content,
+      ...(images.length ? { images } : {}),
       done: Boolean(candidate.finishReason),
       usage: value.usageMetadata
         ? {

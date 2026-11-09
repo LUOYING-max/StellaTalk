@@ -264,7 +264,7 @@ export const shapes = {
         value.trim().length > 0 &&
         value.length <= 40,
     },
-    userSignature: str(120),
+    userSignature: str(500),
     historyEnabled: bool,
     enterToSend: bool,
     cancelWhenHidden: bool,

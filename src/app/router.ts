@@ -1,8 +1,34 @@
-import { createRouter, createWebHashHistory } from "vue-router";
+import { Capacitor } from "@capacitor/core";
+import {
+  createRouter,
+  createWebHashHistory,
+  createWebHistory,
+} from "vue-router";
+import { initializeAuth } from "../core/auth/session";
+
+// Old shared links used #/ paths; rewrite them before the history is captured.
+if (
+  !Capacitor.isNativePlatform() &&
+  typeof window !== "undefined" &&
+  window.location.hash.startsWith("#/")
+)
+  window.history.replaceState(null, "", window.location.hash.slice(1));
+
+// The Android WebView keeps hash routing; web and desktop use clean history URLs.
+const history = Capacitor.isNativePlatform()
+  ? createWebHashHistory()
+  : createWebHistory();
+
 export const router = createRouter({
-  history: createWebHashHistory(),
+  history,
   routes: [
-    { path: "/", redirect: "/chats" },
+    { path: "/", redirect: "/login" },
+    {
+      path: "/login",
+      name: "login",
+      component: () => import("../views/auth/AuthView.vue"),
+      meta: { title: "登录", guestOnly: true },
+    },
     {
       path: "/chats",
       component: () => import("../views/chat/ChatsView.vue"),
@@ -73,6 +99,14 @@ export const router = createRouter({
   ],
   scrollBehavior: () => ({ top: 0 }),
 });
+router.beforeEach(async (to) => {
+  const status = await initializeAuth();
+  if (to.path === "/login" && status === "authenticated")
+    return { path: "/chats", replace: true };
+  if (to.path !== "/login" && status !== "authenticated")
+    return { path: "/login", replace: true };
+});
+
 router.afterEach((to) => {
-  document.title = `${String(to.meta.title || "星语庭")} · StellaTalk`;
+  document.title = `${String(to.meta.title || "T-link")} · T-link`;
 });

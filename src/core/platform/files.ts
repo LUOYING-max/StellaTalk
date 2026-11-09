@@ -17,7 +17,7 @@ function nativeFilename(filename: string): string {
     if (encoder.encode(name + character).length > 220) break;
     name += character;
   }
-  return (name.replace(/^\.+/, "_").trim() || "StellaTalk") + extension;
+  return (name.replace(/^\.+/, "_").trim() || "T-link") + extension;
 }
 
 export async function exportTextFile(options: {

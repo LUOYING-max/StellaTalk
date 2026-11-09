@@ -18,6 +18,7 @@ import {
   isScheduleSlotClaimed,
 } from "../../data/repositories/schedule-run-history";
 import { plain, validateRecord } from "../../data/repositories/validation";
+import { credentials } from "../security/credentials";
 import { DATA_REPLACEMENT_KEY } from "../security/runtime";
 import {
   getSystemNotificationPermission,
@@ -257,7 +258,18 @@ async function snapshotTasks(): Promise<NativeTaskSnapshot[]> {
       .filter((item) =>
         personas.some((persona) => persona.connectionId === item.id),
       )
-      .map((item) => validateRecord<AiConnection>("connections", item, false));
+      .map((item) => {
+        const connection = validateRecord<AiConnection>(
+          "connections",
+          item,
+          false,
+        );
+        // Android reads this reference from its device vault.
+        return {
+          ...connection,
+          apiKeyRef: credentials.nativeRef(connection.apiKeyRef),
+        };
+      });
     if (personas.length > 100 || connections.length > 100)
       throw new Error(
         `任务“${schedule.name}”的角色或连接超过 100 个，请减少群成员后重试。`,

@@ -211,10 +211,18 @@ export interface TokenUsage {
   promptTokens: number;
   completionTokens: number;
 }
+export interface GeneratedImage {
+  mimeType: string;
+  // Base64 payload without the data: URI prefix.
+  data: string;
+  name?: string;
+}
 export interface CompletionChunk {
   content: string;
   usage?: TokenUsage;
   done?: boolean;
+  // Image parts returned by image-capable models (Gemini, OpenRouter, etc.).
+  images?: GeneratedImage[];
 }
 export interface ChatRequest {
   model: string;

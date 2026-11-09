@@ -18,11 +18,11 @@
   --accent: #303030;
   --accent-hover: #4b4b4b;
   --on-accent: #ffffff;
-  --soft: #efefef;
+  --soft: #f5f5f5;
   --line: #e8e8e8;
   --danger: #bd4848;
-  --sidebar: #f5f5f5;
-  --list-bg: #fafafa;
+  --sidebar: #ffffff;
+  --list-bg: #ffffff;
   --surface-hover: #f1f1f1;
   --gold: #ae8052;
   --hero: var(--soft);
@@ -127,6 +127,17 @@ body {
   left: 0;
   height: var(--app-height, 100dvh);
   overflow: hidden;
+}
+.auth-bootstrap {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--muted);
+  background: var(--bg);
+  font-size: 13px;
 }
 button,
 input,
@@ -315,20 +326,6 @@ button svg {
   gap: calc(6px * var(--ui-space-scale, 1));
   color: var(--danger);
   font-size: calc(12px * var(--ui-font-scale, 1));
-}
-.desktop-profile-settings {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 32px;
-  height: 32px;
-  margin-left: auto;
-  border-radius: 6px;
-  color: var(--muted);
-}
-.desktop-profile-settings:hover {
-  color: var(--ink);
-  background: var(--soft);
 }
 .desktop-nav {
   display: grid;
@@ -909,6 +906,92 @@ button svg {
   gap: calc(10px * var(--ui-space-scale, 1));
   justify-content: flex-end;
 }
+.app-update {
+  display: flex;
+  flex-direction: column;
+  gap: calc(14px * var(--ui-space-scale, 1));
+}
+.app-update-head {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(12px * var(--ui-space-scale, 1));
+}
+.app-update-head strong {
+  display: block;
+  font-size: calc(15px * var(--ui-font-scale, 1));
+  margin-bottom: calc(4px * var(--ui-space-scale, 1));
+}
+.app-update-head p {
+  color: var(--muted);
+  font-size: calc(12px * var(--ui-font-scale, 1));
+  line-height: 1.6;
+}
+.app-update-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 12px;
+  background: var(--soft);
+  color: var(--gold);
+}
+.app-update-message {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(8px * var(--ui-space-scale, 1));
+  padding: calc(10px * var(--ui-space-scale, 1))
+    calc(12px * var(--ui-space-scale, 1));
+  border-radius: 8px;
+  background: var(--soft);
+  color: var(--muted);
+  font-size: calc(12px * var(--ui-font-scale, 1));
+  line-height: 1.6;
+}
+.app-update-message.permission,
+.app-update-message.error {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 9%, transparent);
+}
+.app-update-progress {
+  display: flex;
+  align-items: center;
+  gap: calc(10px * var(--ui-space-scale, 1));
+  font-size: calc(12px * var(--ui-font-scale, 1));
+  color: var(--muted);
+}
+.app-update-bar {
+  flex: 1;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--soft);
+  overflow: hidden;
+}
+.app-update-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 0.25s ease;
+}
+.app-update-notes a {
+  color: var(--gold);
+  font-size: calc(12px * var(--ui-font-scale, 1));
+}
+.app-update-hint {
+  color: var(--muted);
+  font-size: calc(11px * var(--ui-font-scale, 1));
+  line-height: 1.7;
+}
+.app-update .spin {
+  animation: app-update-spin 0.9s linear infinite;
+}
+@keyframes app-update-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
 .info-banner {
   display: flex;
   align-items: flex-start;
@@ -1027,6 +1110,9 @@ button svg {
     display: flex;
     flex-direction: column;
   }
+  body {
+    background: var(--bg);
+  }
   .sidebar {
     display: none;
   }
@@ -1042,10 +1128,10 @@ button svg {
   }
   .topbar {
     display: flex;
-    height: 50px;
-    min-height: 50px;
-    padding: 0 calc(18px * var(--ui-space-scale, 1));
-    gap: calc(14px * var(--ui-space-scale, 1));
+    height: 54px;
+    min-height: 54px;
+    padding: max(0px, env(safe-area-inset-top)) 16px 0;
+    gap: 10px;
   }
   .offline-notice {
     display: flex;
@@ -1057,9 +1143,7 @@ button svg {
     font-size: max(16px, calc(16px * var(--ui-font-scale, 1)));
   }
   .page {
-    padding: calc(24px * var(--ui-space-scale, 1))
-      calc(18px * var(--ui-space-scale, 1))
-      calc(28px * var(--ui-space-scale, 1));
+    padding: 20px 16px calc(24px + env(safe-area-inset-bottom));
   }
   .page-heading {
     gap: calc(12px * var(--ui-space-scale, 1));
@@ -1096,7 +1180,7 @@ button svg {
     height: calc(62px + env(safe-area-inset-bottom));
     display: flex;
     justify-content: space-around;
-    background: var(--sidebar);
+    background: var(--panel);
     border-top: 1px solid var(--line);
     z-index: 100;
   }
@@ -1155,6 +1239,12 @@ button svg {
     padding: calc(8px * var(--ui-space-scale, 1))
       calc(9px * var(--ui-space-scale, 1));
     font-size: calc(11px * var(--ui-font-scale, 1));
+  }
+  .button,
+  .btn,
+  button.button,
+  button.btn {
+    min-height: 40px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

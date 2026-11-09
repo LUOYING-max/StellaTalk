@@ -27,7 +27,7 @@ const component = defineAsyncComponent(
 
 <template>
   <header v-if="previewRoute.path !== '/chats'" class="topbar">
-    <span class="wordmark">星语庭</span
+    <span class="wordmark">T-link</span
     ><span>{{ previewRoute.meta.title }}</span>
   </header>
   <div class="swipe-preview-content"><component :is="component" /></div>

@@ -1,6 +1,23 @@
 import { defineStore } from "pinia";
-import { ref, reactive } from "vue";
+import { ref, reactive, watch, onScopeDispose } from "vue";
+import { activateAccountDatabase } from "../data/db";
 import { repository } from "../data/repositories";
+import { credentials } from "../core/security/credentials";
+import { validateRecord } from "../data/repositories/validation";
+import {
+  synchronizePrivateVault,
+  resolvePrivateVaultConflict,
+} from "../core/account/private-vault";
+import {
+  authState,
+  AuthApiError,
+  updateAccountProfile,
+} from "../core/auth/session";
+import {
+  ACCOUNT_PROFILE_FIELDS,
+  accountProfileSettings,
+  cacheAccountProfile,
+} from "../core/auth/profile";
 import {
   uid,
   DEFAULT_LAYOUT_SIZE,
@@ -26,6 +43,9 @@ export const useWorkspaceStore = defineStore("workspace", () => {
   const runs = ref<ScheduleRun[]>([]);
   const ready = ref(false);
   const storageError = ref("");
+  const cloudSyncError = ref("");
+  const cloudSyncing = ref(false);
+  const cloudSyncConflict = ref(false);
   const toast = reactive({
     message: "",
     type: "info" as "success" | "error" | "info",
@@ -42,6 +62,182 @@ export const useWorkspaceStore = defineStore("workspace", () => {
     cancelWhenHidden: false,
   });
   let toastTimer: ReturnType<typeof setTimeout>;
+  let settingsMutation: Promise<void> = Promise.resolve();
+  let displayedAccountId: string | undefined;
+  let loadedAccountId: string | undefined;
+  let accountActivation: Promise<void> | undefined;
+  let cloudOperation: Promise<void> | undefined;
+  let cloudOperationAccount: ReturnType<typeof currentAccount>;
+
+  function currentAccount() {
+    return authState.status === "authenticated" && authState.user?.id
+      ? { id: authState.user.id, token: authState.accessToken }
+      : undefined;
+  }
+  function assertAccount(account: ReturnType<typeof currentAccount>) {
+    const current = currentAccount();
+    if (account?.id !== current?.id || account?.token !== current?.token)
+      throw new AuthApiError(
+        "账号已切换，请在当前账号重新保存资料。",
+        "SESSION_CHANGED",
+      );
+  }
+  function applyAccountProfile() {
+    const user = authState.user;
+    if (authState.status === "authenticated" && user?.id) {
+      settings.value = { ...settings.value, ...accountProfileSettings(user) };
+      displayedAccountId = user.id;
+    } else if (displayedAccountId) {
+      settings.value = {
+        ...settings.value,
+        userName: "我",
+        userAvatar: "",
+        userSignature: "",
+        userCover: "",
+      };
+      displayedAccountId = undefined;
+    }
+  }
+  function clearAccountView() {
+    connections.value = [];
+    personas.value = [];
+    conversations.value = [];
+    conversationPreviews.value = {};
+    spaces.value = [];
+    members.value = [];
+    schedules.value = [];
+    runs.value = [];
+    displayedAccountId = undefined;
+    cloudSyncError.value = "";
+    cloudSyncing.value = false;
+    cloudSyncConflict.value = false;
+  }
+
+  /**
+   * Switch the local database before any view reads business data. The first
+   * account inherits the pre-account workspace; every later account starts in
+   * its own database, including its own credential table.
+   */
+  async function activateAccount(accountId?: string) {
+    if (!accountId) return;
+    if (loadedAccountId === accountId && ready.value) return;
+    if (accountActivation) await accountActivation.catch(() => undefined);
+    if (loadedAccountId === accountId && ready.value) return;
+    accountActivation = (async () => {
+      credentials.lock();
+      ready.value = false;
+      storageError.value = "";
+      // Clear the previous account's rows before touching the next database,
+      // so a failed switch can never leave another account's data on screen.
+      clearAccountView();
+      try {
+        await activateAccountDatabase(accountId);
+        loadedAccountId = accountId;
+        await init();
+      } catch (cause) {
+        storageError.value =
+          cause instanceof Error ? cause.message : "无法打开账号数据。";
+        ready.value = true;
+        throw cause;
+      }
+    })().finally(() => {
+      accountActivation = undefined;
+    });
+    await accountActivation;
+  }
+
+  watch(
+    () => [authState.status, authState.user?.id],
+    ([status, accountId]) => {
+      applyAccountProfile();
+      if (status !== "authenticated") {
+        cloudSyncError.value = "";
+        cloudSyncing.value = false;
+        cloudSyncConflict.value = false;
+      }
+      if (status === "authenticated" && typeof accountId === "string")
+        void activateAccount(accountId).catch(() => undefined);
+    },
+    { immediate: true, flush: "sync" },
+  );
+
+  async function syncAccountProfile() {
+    const account = currentAccount();
+    const user = authState.user;
+    if (!account || !user) return;
+    applyAccountProfile();
+    await cacheAccountProfile(user);
+    assertAccount(account);
+  }
+
+  function runCloudOperation(operation: () => Promise<void>) {
+    const account = currentAccount();
+    if (!account || !ready.value) return Promise.resolve();
+    if (
+      cloudOperation &&
+      cloudOperationAccount?.id === account.id &&
+      cloudOperationAccount.token === account.token
+    )
+      return cloudOperation;
+    cloudSyncing.value = true;
+    cloudSyncError.value = "";
+    cloudSyncConflict.value = false;
+    cloudOperationAccount = account;
+    const pending = Promise.resolve().then(async () => {
+      try {
+        await operation();
+        assertAccount(account);
+        await refresh();
+        assertAccount(account);
+      } catch (cause) {
+        if (
+          currentAccount()?.id === account.id &&
+          currentAccount()?.token === account.token
+        ) {
+          cloudSyncError.value =
+            cause instanceof Error
+              ? cause.message
+              : "账号数据同步失败，请重试。";
+          cloudSyncConflict.value =
+            (cause instanceof AuthApiError &&
+              cause.code === "VAULT_CONFLICT") ||
+            cloudSyncError.value.includes("冲突");
+        }
+        throw cause;
+      }
+    });
+    cloudOperation = pending;
+    void pending.then(
+      () => {
+        if (cloudOperation === pending) {
+          cloudOperation = undefined;
+          cloudOperationAccount = undefined;
+          cloudSyncing.value = false;
+        }
+      },
+      () => {
+        if (cloudOperation === pending) {
+          cloudOperation = undefined;
+          cloudOperationAccount = undefined;
+          cloudSyncing.value = false;
+        }
+      },
+    );
+    return pending;
+  }
+  function syncPrivateData() {
+    return runCloudOperation(synchronizePrivateVault);
+  }
+  function resolveCloudConflict(preference: "local" | "cloud") {
+    return runCloudOperation(() => resolvePrivateVaultConflict(preference));
+  }
+  const retryCloudSync = () => {
+    if (!storageError.value) void syncPrivateData().catch(() => undefined);
+  };
+  if (typeof window !== "undefined") {
+    window.addEventListener("online", retryCloudSync);
+    onScopeDispose(() => window.removeEventListener("online", retryCloudSync));
+  }
 
   function notify(
     message: string,
@@ -55,11 +251,16 @@ export const useWorkspaceStore = defineStore("workspace", () => {
     }, 4800);
   }
   async function refresh() {
+    const account = currentAccount();
     try {
       const data = await repository.all();
+      assertAccount(account);
       const previews = await repository.conversationPreviews(
         data.conversations.map((conversation) => conversation.id),
       );
+      assertAccount(account);
+      const preferences = await repository.getSettings();
+      assertAccount(account);
       connections.value = data.connections;
       personas.value = data.personas;
       conversations.value = data.conversations.sort(
@@ -73,9 +274,11 @@ export const useWorkspaceStore = defineStore("workspace", () => {
       members.value = data.members;
       schedules.value = data.schedules;
       runs.value = data.runs.sort((a, b) => b.startedAt - a.startedAt);
-      settings.value = await repository.getSettings();
+      settings.value = preferences;
+      applyAccountProfile();
       storageError.value = "";
     } catch (error) {
+      assertAccount(account);
       storageError.value =
         error instanceof Error
           ? error.message
@@ -84,6 +287,13 @@ export const useWorkspaceStore = defineStore("workspace", () => {
     }
   }
   async function init() {
+    const accountId = authState.user?.id;
+    if (accountId && accountId !== loadedAccountId) {
+      credentials.lock();
+      clearAccountView();
+    }
+    if (accountId) await activateAccountDatabase(accountId);
+    loadedAccountId = accountId;
     try {
       await repository.initialize();
       await refresh();
@@ -93,10 +303,63 @@ export const useWorkspaceStore = defineStore("workspace", () => {
     } finally {
       ready.value = true;
     }
+    if (!storageError.value && accountId && currentAccount()?.id === accountId)
+      await syncPrivateData().catch(() => undefined);
   }
-  async function setSettings(value: Partial<AppSettings>) {
-    await repository.setSettings(value);
-    settings.value = { ...settings.value, ...value };
+  function setSettings(value: Partial<AppSettings>) {
+    const patch = { ...value };
+    const account = currentAccount();
+    const operation = settingsMutation
+      .catch(() => {})
+      .then(async () => {
+        const hasProfile = ACCOUNT_PROFILE_FIELDS.some((field) =>
+          Object.hasOwn(patch, field),
+        );
+        if (!account || !hasProfile) {
+          if (hasProfile) assertAccount(account);
+          await repository.setSettings(patch);
+          if (hasProfile) assertAccount(account);
+          settings.value = { ...settings.value, ...patch };
+          applyAccountProfile();
+          return;
+        }
+
+        assertAccount(account);
+        // Validate before saving remotely so local rejection cannot follow cloud success.
+        validateRecord<AppSettings>("settings", {
+          ...settings.value,
+          ...patch,
+        });
+        const user = await updateAccountProfile({
+          ...(patch.userName !== undefined
+            ? { displayName: patch.userName }
+            : {}),
+          ...(patch.userAvatar !== undefined
+            ? { avatar: patch.userAvatar }
+            : {}),
+          ...(patch.userSignature !== undefined
+            ? { bio: patch.userSignature }
+            : {}),
+          ...(patch.userCover !== undefined ? { cover: patch.userCover } : {}),
+        });
+        assertAccount(account);
+        await cacheAccountProfile(user);
+        assertAccount(account);
+        const preferences = { ...patch };
+        for (const field of ACCOUNT_PROFILE_FIELDS) delete preferences[field];
+        if (Object.keys(preferences).length) {
+          await repository.setSettings(preferences);
+          assertAccount(account);
+        }
+        settings.value = {
+          ...settings.value,
+          ...preferences,
+          ...accountProfileSettings(user),
+        };
+        displayedAccountId = account.id;
+      });
+    settingsMutation = operation;
+    return operation;
   }
   async function createChat(personaId: string, chatBackground?: string) {
     const persona = personas.value.find((p) => p.id === personaId);
@@ -141,12 +404,19 @@ export const useWorkspaceStore = defineStore("workspace", () => {
     runs,
     ready,
     storageError,
+    cloudSyncError,
+    cloudSyncing,
+    cloudSyncConflict,
     settings,
     toast,
     notify,
     refresh,
     init,
+    activateAccount,
     setSettings,
+    syncAccountProfile,
+    syncPrivateData,
+    resolveCloudConflict,
     createChat,
     createGroupChat,
   };
