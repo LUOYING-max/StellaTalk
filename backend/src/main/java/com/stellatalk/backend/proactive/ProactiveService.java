@@ -246,6 +246,7 @@ public class ProactiveService {
                         persona.path("avatar").asText(""), content, policy.notificationsEnabled());
                 store.insertInbox(new ProactiveStore.InboxRow(claim.owner(), messageId, claim.conversationId(), now,
                         null, encode(claim.owner(), "proactive-inbox", messageId, 1, payload)));
+                // 实时推送暂缓：保持定时生成、收件箱补收和系统通知；未启用第三方推送。
                 String date = ProactiveRules.localDate(policy, now);
                 state.sentToday = (date.equals(state.sentLocalDate) ? state.sentToday : 0) + 1;
                 state.sentLocalDate = date;

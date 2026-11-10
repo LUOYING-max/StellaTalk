@@ -90,7 +90,7 @@ public class TaskNotificationsPlugin extends Plugin {
         if (manager.getNotificationChannel(CHANNEL_ID) != null) return;
         NotificationChannel channel = new NotificationChannel(
             CHANNEL_ID, "聊天消息提醒", NotificationManager.IMPORTANCE_HIGH);
-        channel.setDescription("定时任务产生的聊天消息");
+        channel.setDescription("AI 主动来信和定时任务的聊天消息");
         channel.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
         channel.enableVibration(true);
         channel.setSound(Settings.System.DEFAULT_NOTIFICATION_URI, new AudioAttributes.Builder()

@@ -13,7 +13,7 @@ function onKey(event: KeyboardEvent) {
   if (event.key !== "Tab" || !panel.value) return;
   const focusable = [
     ...panel.value.querySelectorAll<HTMLElement>(
-      "button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),a[href]",
+      "button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),a[href],summary",
     ),
   ].filter((el) => el.offsetParent !== null);
   const first = focusable[0],

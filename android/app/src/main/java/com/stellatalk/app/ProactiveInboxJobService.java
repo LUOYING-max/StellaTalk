@@ -133,6 +133,7 @@ public class ProactiveInboxJobService extends JobService {
             SharedPreferences preferences = ProactiveInboxPlugin.preferences(this);
             Set<String> seen = ProactiveInboxPlugin.seen(preferences);
             Map<String, JSONObject> newest = new LinkedHashMap<>();
+            Map<String, Set<String>> bundled = new LinkedHashMap<>();
             long now = System.currentTimeMillis();
             for (int index = 0; index < inbox.length(); index++) {
                 JSONObject message = inbox.optJSONObject(index);
@@ -140,26 +141,32 @@ public class ProactiveInboxJobService extends JobService {
                 String id = message.optString("id"), conversation = message.optString("conversationId");
                 if (id.isEmpty() || id.length() > 300 || conversation.isEmpty() || conversation.length() > 300) continue;
                 if (seen.contains(id)) continue;
-                seen.add(id);
                 if (!message.isNull("readAt") || !message.optBoolean("notificationsEnabled", false)
-                    || !canAlert(policyByConversation.get(conversation), now)) continue;
+                    || !canAlert(policyByConversation.get(conversation), now)
+                    || message.optLong("createdAt") <= 0 || now - message.optLong("createdAt") >= 86400000L) {
+                    seen.add(id);
+                    continue;
+                }
+                bundled.computeIfAbsent(conversation, ignored -> new LinkedHashSet<>()).add(id);
                 JSONObject previous = newest.get(conversation);
                 if (previous == null || previous.optLong("createdAt") <= message.optLong("createdAt")) newest.put(conversation, message);
             }
-            ProactiveInboxPlugin.storeSeen(preferences, seen);
             Set<String> notifications = new LinkedHashSet<>(preferences.getStringSet("notified", new LinkedHashSet<>()));
             int delivered = 0;
             for (JSONObject message : newest.values()) {
                 if (delivered >= 3 || !current(revision, account, hash, run)) break;
                 // One tray card per conversation instead of one card per sentence/message.
-                int notificationId = ("proactive:" + account + ":" + message.getString("conversationId")).hashCode() & 0x7fffffff;
-                if (notificationId == 0) notificationId = 1;
+                int notificationId = ProactiveInboxPlugin.notificationId(account, message.getString("conversationId"));
                 if (TaskNotificationsPlugin.postMessage(this, notificationId, message.optString("senderName"),
                     message.optString("content"), message.optString("avatar"), "", message.getString("conversationId"))) {
+                    // A blocked/failed system delivery remains pending for a later poll.
+                    // Mark the whole merged conversation only after its tray card exists.
+                    seen.addAll(bundled.get(message.getString("conversationId")));
                     notifications.add(Integer.toString(notificationId));
                     delivered++;
                 }
             }
+            ProactiveInboxPlugin.storeSeen(preferences, seen);
             preferences.edit().putStringSet("notified", notifications).commit();
         }
     }

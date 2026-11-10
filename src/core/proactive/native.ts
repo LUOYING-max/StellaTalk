@@ -10,7 +10,11 @@ export interface ProactiveNativeOptions {
 interface ProactiveInboxPlugin {
   configure(options: ProactiveNativeOptions): Promise<void>;
   clear(): Promise<void>;
-  markSeen(options: { userId: string; ids: string[] }): Promise<void>;
+  markSeen(options: {
+    userId: string;
+    ids: string[];
+    notificationIds?: number[];
+  }): Promise<void>;
   getSeen(options: { userId: string }): Promise<{ ids: string[] }>;
 }
 
@@ -24,6 +28,7 @@ function serialized(operation: () => Promise<void>): Promise<void> {
   return next;
 }
 
+// 实时推送暂缓：相关草稿已隔离至 docs/deferred-realtime-push，不初始化第三方 SDK。
 /** Android performs a best-effort network poll about every 15 minutes. */
 export function proactiveNativeSupported(): boolean {
   return Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";
@@ -50,12 +55,24 @@ export async function clearProactiveNative(): Promise<void> {
 export async function markProactiveNativeSeen(
   userId: string,
   ids: string[],
+  notificationIds: number[] = [],
 ): Promise<void> {
   if (!proactiveNativeSupported() || !ids.length) return;
-  await native.markSeen({ userId, ids: ids.slice(-500) });
+  const delivered = [
+    ...new Set(
+      notificationIds.filter(
+        (id) => Number.isInteger(id) && id > 0 && id <= 0x7fffffff,
+      ),
+    ),
+  ].slice(-500);
+  await native.markSeen({
+    userId,
+    ids: ids.slice(-500),
+    ...(delivered.length ? { notificationIds: delivered } : {}),
+  });
 }
 
-/** Native deliveries suppress repeated foreground banners after opening the app. */
+/** Native deliveries suppress repeated system notifications after opening the app. */
 export async function readProactiveNativeSeen(
   userId: string,
 ): Promise<string[]> {

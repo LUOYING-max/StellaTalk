@@ -169,7 +169,7 @@ export async function requestSystemNotificationPermission(): Promise<SystemNotif
   }
 }
 
-function notificationId(runId: string): number {
+export function systemNotificationId(runId: string): number {
   let hash = 2166136261;
   for (let index = 0; index < runId.length; index++)
     hash = Math.imul(hash ^ runId.charCodeAt(index), 16777619);
@@ -221,7 +221,7 @@ export async function showTaskCompletionNotification(
     if (isAndroid())
       return (
         await TaskNotifications.sendMessage({
-          id: notificationId(runId),
+          id: systemNotificationId(runId),
           title,
           body,
           ...(conversationId ? { conversationId } : {}),
@@ -234,7 +234,7 @@ export async function showTaskCompletionNotification(
       await LocalNotifications.schedule({
         notifications: [
           {
-            id: notificationId(runId),
+            id: systemNotificationId(runId),
             title,
             body,
             ...(conversationId ? { extra: { conversationId } } : {}),
