@@ -48,8 +48,7 @@ function validateDocument(input: unknown): PersonaDocument {
     MAX_MEMORY_LENGTH,
     "性格",
   );
-  if (!name.trim() || !systemPrompt.trim())
-    throw new Error("角色文档缺少名字或性格。");
+  if (!name.trim()) throw new Error("角色文档缺少名字。");
   return {
     format: FORMAT,
     version: 1,

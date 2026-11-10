@@ -9,7 +9,7 @@ import org.springframework.http.HttpStatus;
 
 final class VaultDataValidator {
     private static final Set<String> PERSONA_FIELDS = Set.of("id", "name", "avatar", "description", "systemPrompt",
-            "memory", "connectionId", "model", "temperature", "maxOutputTokens", "memoryEnabled", "voice",
+            "memory", "connectionId", "model", "temperature", "maxOutputTokens", "memoryEnabled", "voice", "agent",
             "createdAt", "updatedAt");
     private static final Set<String> CONNECTION_FIELDS = Set.of("id", "providerType", "displayName", "baseUrl",
             "defaultModel", "enabled", "requestTimeoutMs", "maxRetries", "allowLocalHttp", "supportsImages",
@@ -51,6 +51,21 @@ final class VaultDataValidator {
         number(data, "temperature", 0, 2, false);
         number(data, "maxOutputTokens", 1, 1_000_000, true);
         bool(data, "memoryEnabled", false);
+        if (data.has("agent")) {
+            JsonNode agent = data.get("agent");
+            shape(agent, Set.of("enabled", "tools", "maxToolCalls", "explicitlyDisabled"));
+            bool(agent, "enabled", false);
+            bool(agent, "explicitlyDisabled", true);
+            number(agent, "maxToolCalls", 1, 6, true);
+            JsonNode tools = agent.path("tools");
+            if (!tools.isArray() || tools.size() > 50) throw invalid();
+            Set<String> seen = new java.util.HashSet<>();
+            for (JsonNode tool : tools) {
+                if (!tool.isTextual() || !seen.add(tool.textValue())
+                        || !tool.textValue().matches("read_memory|search_chat_history|create_reminder|read_webpage|mcp:[A-Za-z0-9_-]{1,100}"))
+                    throw invalid();
+            }
+        }
         if (data.has("voice")) {
             JsonNode voice = data.get("voice");
             shape(voice, Set.of("enabled", "connectionId", "model", "voice", "speed"));

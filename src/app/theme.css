@@ -1,6 +1,6 @@
 @import url("element-plus/theme-chalk/base.css");
 
-/* 所有页面共用主题变量；樱花色取自用户提供的 SakuBlog 参考页。 */
+/* Shared surfaces and spacing, inspired by DSH Go's quiet, content-first UI. */
 :root {
   font-family:
     -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei UI",
@@ -27,11 +27,16 @@
   --gold: #ae8052;
   --hero: var(--soft);
   --shadow: none;
+  --radius-card: 20px;
+  --radius-control: 14px;
+  --reading-width: 760px;
+  --surface-float: color-mix(in srgb, var(--panel) 94%, transparent);
+  --chat-user: color-mix(in srgb, var(--accent) 10%, var(--bg));
   --ui-font-scale: 0.94;
   --ui-space-scale: 0.86;
   --ui-control-height: 38px;
   --el-color-primary: var(--accent);
-  --el-border-radius-base: 8px;
+  --el-border-radius-base: 14px;
   --el-text-color-primary: var(--ink);
   --el-text-color-regular: var(--ink);
   --el-bg-color: var(--panel);
@@ -54,19 +59,20 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #202020;
-  --panel: #242424;
-  --ink: #ededed;
-  --muted: #a0a0a0;
-  --accent: #eeeeee;
-  --accent-hover: #d5d5d5;
-  --on-accent: #242424;
-  --soft: #333333;
-  --line: #363636;
+  --bg: #1c2029;
+  --panel: #252b36;
+  --ink: #e6eaf2;
+  --muted: #a6afbf;
+  --accent: #b0c3ef;
+  --accent-hover: #cedbfa;
+  --on-accent: #202d46;
+  --soft: #303a4c;
+  --line: #394252;
   --danger: #f29292;
-  --sidebar: #181818;
-  --list-bg: #1c1c1c;
-  --surface-hover: #2c2c2c;
+  --sidebar: #202630;
+  --list-bg: #202630;
+  --surface-hover: #303746;
+  --shadow: 0 8px 28px #00000018;
 }
 :root[data-theme="starry"] {
   color-scheme: dark;
@@ -218,11 +224,11 @@ button svg {
   clip-path: inset(50%);
 }
 
-/* QQ 式三栏：窄导航、会话列表、聊天正文。 */
+/* Navigation rail, conversation list and a centered reading column. */
 .app-shell {
   display: grid;
-  grid-template-columns: 66px minmax(0, 1fr);
-  grid-template-rows: 54px minmax(0, 1fr);
+  grid-template-columns: 80px minmax(0, 1fr);
+  grid-template-rows: 58px minmax(0, 1fr);
   height: 100%;
   overflow: hidden;
 }
@@ -234,7 +240,7 @@ button svg {
   min-width: 0;
   padding: 0 calc(18px * var(--ui-space-scale, 1));
   border-bottom: 1px solid var(--line);
-  background: var(--sidebar);
+  background: var(--surface-float);
 }
 .desktop-titlebar,
 .sidebar,
@@ -327,6 +333,37 @@ button svg {
   color: var(--danger);
   font-size: calc(12px * var(--ui-font-scale, 1));
 }
+.desktop-host-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.desktop-host-link:hover {
+  color: var(--accent);
+  background: var(--soft);
+}
+.topbar-back {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--ink);
+  background: var(--panel);
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.topbar-section {
+  font-size: 13px;
+  font-weight: 500;
+}
 .desktop-nav {
   display: grid;
   gap: calc(14px * var(--ui-space-scale, 1));
@@ -338,24 +375,24 @@ button svg {
   align-items: center;
   justify-content: center;
   gap: calc(4px * var(--ui-space-scale, 1));
-  height: 42px;
+  min-height: 54px;
   padding: calc(9px * var(--ui-space-scale, 1));
   border: 0;
-  border-radius: 8px;
+  border-radius: 16px;
   background: transparent;
   color: var(--muted);
   font-size: calc(10px * var(--ui-font-scale, 1));
   width: 100%;
 }
 .nav-link > span {
-  display: none;
+  display: block;
 }
 .nav-link:hover {
   background: var(--surface-hover);
   color: var(--ink);
 }
 .nav-link.active {
-  background: var(--soft);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
   color: var(--accent);
 }
 .self-link {
@@ -368,6 +405,30 @@ button svg {
   display: grid;
   gap: calc(9px * var(--ui-space-scale, 1));
   width: 100%;
+}
+@media (min-width: 761px) and (max-height: 560px) {
+  .sidebar {
+    padding: 6px 10px;
+    gap: 6px;
+  }
+  .desktop-nav,
+  .sidebar-bottom {
+    gap: 4px;
+  }
+  .sidebar .nav-link {
+    height: 44px;
+    min-height: 44px;
+    padding: 8px;
+    border-radius: 14px;
+  }
+  .sidebar .nav-link > span {
+    display: none;
+  }
+  .sidebar-profile {
+    width: 44px;
+    height: 44px;
+    margin-bottom: 0;
+  }
 }
 .main-area {
   display: flex;
@@ -555,7 +616,7 @@ button svg {
   background: linear-gradient(90deg, #fafafa 50%, #262626 50%);
 }
 .page {
-  width: min(1100px, 100%);
+  width: min(960px, 100%);
   padding: calc(30px * var(--ui-space-scale, 1))
     calc(36px * var(--ui-space-scale, 1)) calc(40px * var(--ui-space-scale, 1));
   margin: 0 auto;
@@ -568,7 +629,8 @@ button svg {
   margin-bottom: calc(24px * var(--ui-space-scale, 1));
 }
 .page-heading h1 {
-  font-size: calc(22px * var(--ui-font-scale, 1));
+  font-size: calc(27px * var(--ui-font-scale, 1));
+  letter-spacing: -0.035em;
 }
 .page-heading p {
   margin-top: calc(6px * var(--ui-space-scale, 1));
@@ -590,7 +652,8 @@ button svg {
 .card {
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow);
 }
 .section-heading {
   display: flex;
@@ -612,18 +675,22 @@ button svg {
   align-items: center;
   justify-content: center;
   gap: calc(7px * var(--ui-space-scale, 1));
-  min-height: 38px;
+  min-height: 42px;
   padding: calc(8px * var(--ui-space-scale, 1))
     calc(14px * var(--ui-space-scale, 1));
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 999px;
   background: var(--panel);
   font-size: calc(13px * var(--ui-font-scale, 1));
   font-weight: 500;
   white-space: nowrap;
   transition:
     background 0.15s,
-    border-color 0.15s;
+    border-color 0.15s,
+    transform 0.15s;
+}
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
 }
 .btn:hover {
   background: var(--surface-hover);
@@ -653,9 +720,9 @@ button svg {
   font-size: calc(12px * var(--ui-font-scale, 1));
 }
 .btn.icon {
-  width: 36px;
-  height: 36px;
-  min-height: 36px;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
   padding: 0;
   background: transparent;
   border-color: transparent;
@@ -671,7 +738,7 @@ button svg {
   font-size: calc(10px * var(--ui-font-scale, 1));
   padding: calc(3px * var(--ui-space-scale, 1))
     calc(7px * var(--ui-space-scale, 1));
-  border-radius: 5px;
+  border-radius: 999px;
   color: var(--accent);
   background: var(--soft);
   white-space: nowrap;
@@ -840,28 +907,6 @@ button svg {
   transform: translateX(14px);
   background: var(--on-accent);
 }
-.settings-tabs {
-  display: flex;
-  gap: calc(5px * var(--ui-space-scale, 1));
-  border-bottom: 1px solid var(--line);
-  margin-bottom: calc(24px * var(--ui-space-scale, 1));
-  padding-bottom: calc(12px * var(--ui-space-scale, 1));
-  flex-wrap: wrap;
-}
-.settings-tabs a {
-  display: flex;
-  align-items: center;
-  gap: calc(7px * var(--ui-space-scale, 1));
-  padding: calc(8px * var(--ui-space-scale, 1))
-    calc(12px * var(--ui-space-scale, 1));
-  font-size: calc(13px * var(--ui-font-scale, 1));
-  color: var(--muted);
-  border-radius: 8px;
-}
-.settings-tabs a.router-link-active {
-  background: var(--soft);
-  color: var(--ink);
-}
 .dialog-backdrop {
   position: fixed;
   inset: 0;
@@ -876,7 +921,7 @@ button svg {
 .dialog {
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 28px;
   width: 620px;
   max-width: 100%;
   max-height: 90dvh;
@@ -1123,17 +1168,19 @@ button svg {
   }
   .main-area {
     flex: 1;
-    padding-bottom: calc(62px + env(safe-area-inset-bottom));
+    padding-bottom: calc(82px + env(safe-area-inset-bottom));
   }
   .in-chat .main-area {
     padding-bottom: 0;
   }
   .topbar {
     display: flex;
-    height: 54px;
-    min-height: 54px;
+    height: calc(54px + env(safe-area-inset-top));
+    min-height: calc(54px + env(safe-area-inset-top));
     padding: max(0px, env(safe-area-inset-top)) 16px 0;
     gap: 10px;
+    border-bottom: 0;
+    background: var(--surface-float);
   }
   .offline-notice {
     display: flex;
@@ -1152,7 +1199,7 @@ button svg {
     margin-bottom: calc(22px * var(--ui-space-scale, 1));
   }
   .page-heading h1 {
-    font-size: calc(21px * var(--ui-font-scale, 1));
+    font-size: calc(26px * var(--ui-font-scale, 1));
   }
   .page-heading > .btn {
     font-size: calc(11px * var(--ui-font-scale, 1));
@@ -1175,15 +1222,17 @@ button svg {
   }
   .bottom-nav {
     position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    padding: 7px 12px calc(6px + env(safe-area-inset-bottom));
-    height: calc(62px + env(safe-area-inset-bottom));
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    padding: 6px;
+    height: 62px;
     display: flex;
     justify-content: space-around;
-    background: var(--panel);
-    border-top: 1px solid var(--line);
+    background: var(--surface-float);
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    box-shadow: var(--shadow);
     z-index: 100;
   }
   .bottom-nav a,
@@ -1197,13 +1246,14 @@ button svg {
     min-width: 0;
     padding: 0;
     border: 0;
-    border-radius: 0;
+    border-radius: 18px;
     background: transparent;
     color: var(--muted);
     font-size: calc(11px * var(--ui-font-scale, 1));
   }
   .bottom-nav .active {
     color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
   }
   .in-chat .bottom-nav {
     display: none;
@@ -1222,6 +1272,7 @@ button svg {
   }
   .dialog {
     max-height: 94dvh;
+    border-radius: 28px;
   }
   .dialog-header {
     padding: calc(18px * var(--ui-space-scale, 1));
@@ -1233,14 +1284,6 @@ button svg {
   .dialog-footer {
     padding: calc(14px * var(--ui-space-scale, 1))
       calc(18px * var(--ui-space-scale, 1));
-  }
-  .settings-tabs {
-    gap: 0;
-  }
-  .settings-tabs a {
-    padding: calc(8px * var(--ui-space-scale, 1))
-      calc(9px * var(--ui-space-scale, 1));
-    font-size: calc(11px * var(--ui-font-scale, 1));
   }
   .button,
   .btn,

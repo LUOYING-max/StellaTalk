@@ -1,6 +1,8 @@
 import type { SafeError } from "../../data/models";
 
 const messages: Record<string, string> = {
+  AGENT_LIMIT: "本轮处理已达到次数或输出上限，请根据已有结果继续提问。",
+  AGENT_TOOLS: "工具服务暂时无法连接，请检查工具服务设置或稍后重试。",
   CONFIGURATION: "请检查角色、模型与 AI 连接配置。",
   CREDENTIAL_LOCKED: "此连接尚未保存可用的 API Key，请到连接设置中输入。",
   INVALID_URL: "服务地址须使用 HTTPS；开发时可显式允许本机 HTTP。",

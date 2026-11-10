@@ -3,7 +3,7 @@
 const mainPages = [
   "/chats",
   "/chats?panel=contacts",
-  "/spaces",
+  "/settings/computer",
   "/settings/data",
 ] as const;
 const ignore =
@@ -15,7 +15,7 @@ const settingsPages = [
 ];
 function mainPageIndex(path: string, panel: unknown) {
   if (path === "/chats") return panel === "contacts" ? 1 : 0;
-  if (path === "/spaces") return 2;
+  if (path === "/settings/computer") return 2;
   return settingsPages.includes(path) ? 3 : -1;
 }
 function sampleTime(event: PointerEvent) {

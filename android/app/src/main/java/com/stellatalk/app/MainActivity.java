@@ -13,12 +13,13 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(BackgroundExecutionPlugin.class);
         registerPlugin(GlmHttpPlugin.class);
         registerPlugin(SharedImagesPlugin.class);
-        registerPlugin(ComputerBridgePlugin.class);
+        registerPlugin(DshHostPlugin.class);
         registerPlugin(SystemBarsPlugin.class);
         registerPlugin(AppUpdaterPlugin.class);
         super.onCreate(savedInstanceState);
         if (getBridge() != null && getBridge().getWebView() != null) {
             getBridge().getWebView().setOverScrollMode(android.view.View.OVER_SCROLL_NEVER);
+            getBridge().getWebView().getSettings().setMixedContentMode(android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         }
     }
 

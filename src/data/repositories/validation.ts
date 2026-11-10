@@ -128,6 +128,28 @@ export const shapes = {
     temperature: number(0, 2, false),
     maxOutputTokens: number(1, 1_000_000),
     memoryEnabled: bool,
+    agent: optional({
+      validate: (value) =>
+        matchesShape(value, {
+          enabled: bool,
+          explicitlyDisabled: optional(bool),
+          tools: {
+            validate: (tools) =>
+              Array.isArray(tools) &&
+              tools.length <= 50 &&
+              new Set(tools).size === tools.length &&
+              tools.every(
+                (tool) =>
+                  typeof tool === "string" &&
+                  (/^(read_webpage|read_memory|search_chat_history|create_reminder)$/.test(
+                    tool,
+                  ) ||
+                    /^mcp:[a-zA-Z0-9_-]{1,100}$/.test(tool)),
+              ),
+          },
+          maxToolCalls: number(1, 6),
+        }),
+    }),
     voice: optional({
       validate: (value) =>
         matchesShape(value, {
@@ -163,7 +185,7 @@ export const shapes = {
     turnPolicy: one("round_robin", "moderator", "mention"),
     maxRounds: number(1, 20),
     maxCalls: number(1, 100),
-    maxOutputTokens: number(1, 1_000_000),
+    maxOutputTokens: optional(number(1, 1_000_000)),
     ...stamp,
   },
   members: {
@@ -214,6 +236,32 @@ export const shapes = {
     errorCode: optional(str(100)),
     errorMessage: optional(str(1000)),
     durationMs: optional(number()),
+    toolExecutions: optional({
+      validate: (value) =>
+        Array.isArray(value) &&
+        value.length <= 12 &&
+        new Set(value.map((entry) => (plain(entry) ? entry.id : undefined)))
+          .size === value.length &&
+        value.every((entry) =>
+          matchesShape(entry, {
+            id,
+            name: str(200, 1),
+            label: str(200, 1),
+            status: one(
+              "running",
+              "success",
+              "error",
+              "cancelled",
+              "awaiting_confirmation",
+              "rejected",
+            ),
+            startedAt: number(),
+            completedAt: optional(number()),
+            summary: optional(str(2000)),
+            arguments: optional(str(16384)),
+          }),
+        ),
+    }),
   },
   schedules: {
     id,
@@ -359,6 +407,7 @@ export function validateRecord<T>(
     if (!rule.validate(value)) invalid(`${name}.${key} 格式无效。`);
     result[key] = value;
   }
+  if (name === "spaces") delete result.maxOutputTokens;
   if (name === "connections") {
     if (result.supportsImages === undefined) result.supportsImages = true;
     let url: URL;

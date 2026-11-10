@@ -23,6 +23,29 @@ export interface CredentialRecord {
   kdfParams: { iterations: number; hash: string };
   algorithmVersion: number;
 }
+export interface AgentConfiguration {
+  enabled: boolean;
+  // Distinguishes a user choice from the old editor's automatic false/[] default.
+  explicitlyDisabled?: boolean;
+  tools: string[];
+  maxToolCalls: number;
+}
+export interface ToolExecution {
+  id: string;
+  name: string;
+  label: string;
+  status:
+    | "running"
+    | "success"
+    | "error"
+    | "cancelled"
+    | "awaiting_confirmation"
+    | "rejected";
+  startedAt: number;
+  completedAt?: number;
+  summary?: string;
+  arguments?: string;
+}
 export interface Persona {
   id: string;
   name: string;
@@ -36,6 +59,8 @@ export interface Persona {
   temperature: number;
   maxOutputTokens: number;
   memoryEnabled: boolean;
+  // Missing configuration uses the partner's built-in capabilities.
+  agent?: AgentConfiguration;
   voice?: {
     enabled: boolean;
     connectionId: string;
@@ -70,7 +95,8 @@ export interface Space {
   turnPolicy: "round_robin" | "moderator" | "mention";
   maxRounds: number;
   maxCalls: number;
-  maxOutputTokens: number;
+  // 只兼容旧群聊数据，执行时忽略，保存和备份时移除。
+  maxOutputTokens?: number;
   createdAt: number;
   updatedAt: number;
 }
@@ -138,6 +164,7 @@ export interface Message {
   errorCode?: string;
   errorMessage?: string;
   durationMs?: number;
+  toolExecutions?: ToolExecution[];
 }
 export interface Schedule {
   id: string;
@@ -217,26 +244,49 @@ export interface GeneratedImage {
   data: string;
   name?: string;
 }
+export interface ToolDefinition {
+  name: string;
+  description: string;
+  parameters: Record<string, unknown>;
+}
+export interface ToolCall {
+  id: string;
+  name: string;
+  arguments: string;
+  thoughtSignature?: string;
+  providerMetadata?: Record<string, unknown>;
+}
+export interface ChatMessage {
+  role: "system" | "user" | "assistant" | "tool";
+  content:
+    | string
+    | (
+        | { type: "text"; text: string }
+        | { type: "image_url"; image_url: { url: string } }
+      )[];
+  toolCalls?: ToolCall[];
+  toolCallId?: string;
+  reasoningContent?: string;
+  providerMetadata?: Record<string, unknown>;
+}
 export interface CompletionChunk {
   content: string;
   usage?: TokenUsage;
   done?: boolean;
   // Image parts returned by image-capable models (Gemini, OpenRouter, etc.).
   images?: GeneratedImage[];
+  // Complete calls are emitted once, after the provider response ends.
+  toolCalls?: ToolCall[];
+  reasoningContent?: string;
+  providerMetadata?: Record<string, unknown>;
 }
 export interface ChatRequest {
   model: string;
-  messages: {
-    role: "system" | "user" | "assistant";
-    content:
-      | string
-      | (
-          | { type: "text"; text: string }
-          | { type: "image_url"; image_url: { url: string } }
-        )[];
-  }[];
+  messages: ChatMessage[];
   temperature: number;
   maxOutputTokens: number;
+  tools?: ToolDefinition[];
+  toolChoice?: "auto" | "none";
 }
 export interface ProviderHealth {
   ok: boolean;

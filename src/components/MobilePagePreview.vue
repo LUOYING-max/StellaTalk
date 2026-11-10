@@ -19,14 +19,24 @@ provide("stellatalk:swipe-preview", true);
 const component = defineAsyncComponent(
   previewRoute.path === "/chats"
     ? () => import("../views/chat/ChatsView.vue")
-    : previewRoute.path === "/spaces"
-      ? () => import("../views/spaces/SpacesView.vue")
-      : () => import("../views/settings/DataView.vue"),
+    : previewRoute.meta.conversationInfo
+      ? () => import("../views/chat/ConversationInfoView.vue")
+      : previewRoute.path === "/settings/computer"
+        ? () => import("../views/remote/DshHostsView.vue")
+        : () => import("../views/settings/DataView.vue"),
 );
 </script>
 
 <template>
-  <header v-if="previewRoute.path !== '/chats'" class="topbar">
+  <header
+    v-if="
+      !previewRoute.meta.conversationInfo &&
+      !['/chats', '/settings/computer', '/settings/data'].includes(
+        previewRoute.path,
+      )
+    "
+    class="topbar"
+  >
     <span class="wordmark">T-link</span
     ><span>{{ previewRoute.meta.title }}</span>
   </header>

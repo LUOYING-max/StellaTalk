@@ -87,7 +87,7 @@ onUnmounted(() => {
 .dialog-compact {
   width: 520px;
   max-height: min(88dvh, calc(var(--app-height, 100dvh) - 40px));
-  border-radius: 18px;
+  border-radius: 28px;
   overflow: hidden;
   outline: none;
 }

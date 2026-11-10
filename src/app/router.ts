@@ -35,6 +35,12 @@ export const router = createRouter({
       meta: { title: "聊天" },
     },
     {
+      path: "/chats/:id/info",
+      name: "conversation-info",
+      component: () => import("../views/chat/ConversationInfoView.vue"),
+      meta: { title: "聊天信息", conversationInfo: true },
+    },
+    {
       path: "/chats/:id",
       component: () => import("../views/chat/ConversationView.vue"),
       meta: { title: "对话" },
@@ -82,8 +88,8 @@ export const router = createRouter({
     { path: "/settings", redirect: "/settings/connections" },
     {
       path: "/settings/computer",
-      component: () => import("../views/bridge/ComputerBridgeView.vue"),
-      meta: { title: "电脑桥接" },
+      component: () => import("../views/remote/DshHostsView.vue"),
+      meta: { title: "远程主机" },
     },
     {
       path: "/settings/connections",
@@ -94,6 +100,11 @@ export const router = createRouter({
       path: "/settings/personas",
       component: () => import("../views/personas/PersonasView.vue"),
       meta: { title: "AI 伙伴" },
+    },
+    {
+      path: "/settings/agent-tools",
+      component: () => import("../views/settings/AgentToolsView.vue"),
+      meta: { title: "工具服务" },
     },
     {
       path: "/settings/data",

@@ -1,11 +1,13 @@
 import type {
   AiConnection,
   ChatRequest,
+  ChatMessage,
   CompletionChunk,
   GeneratedImage,
   ProviderHealth,
   ProviderType,
   TokenUsage,
+  ToolCall,
 } from "../models";
 import { credentials } from "../../core/security/credentials";
 import { AppError, httpError } from "../../core/error";
@@ -142,6 +144,283 @@ function geminiParts(content: RequestContent) {
   });
 }
 
+function toolArguments(call: ToolCall): Json {
+  try {
+    const args: unknown = JSON.parse(call.arguments || "{}");
+    if (!isObject(args)) throw new Error();
+    return args;
+  } catch {
+    throw new AppError("INVALID_RESPONSE");
+  }
+}
+
+function openAiMessages(messages: ChatMessage[]) {
+  return messages.map((message) => ({
+    role: message.role,
+    content:
+      message.role === "assistant" &&
+      message.toolCalls?.length &&
+      !message.content
+        ? null
+        : message.content,
+    ...(message.toolCallId ? { tool_call_id: message.toolCallId } : {}),
+    ...(message.toolCalls?.length
+      ? {
+          tool_calls: message.toolCalls.map((call) => ({
+            id: call.id,
+            type: "function",
+            function: { name: call.name, arguments: call.arguments },
+          })),
+        }
+      : {}),
+    ...(message.reasoningContent !== undefined
+      ? { reasoning_content: message.reasoningContent }
+      : {}),
+  }));
+}
+
+function anthropicMessages(messages: ChatMessage[]) {
+  const result: { role: "user" | "assistant"; content: unknown }[] = [];
+  for (const message of messages.filter((entry) => entry.role !== "system")) {
+    if (message.role === "tool") {
+      const part = {
+        type: "tool_result",
+        tool_use_id: message.toolCallId,
+        content: textContent(message.content),
+      };
+      const previous = result.at(-1);
+      if (previous?.role === "user" && Array.isArray(previous.content))
+        previous.content.push(part);
+      else result.push({ role: "user", content: [part] });
+      continue;
+    }
+    let content: unknown = anthropicContent(message.content);
+    const thinking = array(message.providerMetadata?.anthropicThinking).filter(
+      (block) =>
+        ["thinking", "redacted_thinking"].includes(str(object(block).type)),
+    );
+    if (message.toolCalls?.length || thinking.length) {
+      const parts =
+        typeof content === "string"
+          ? content
+            ? [{ type: "text", text: content }]
+            : []
+          : array(content);
+      content = [
+        ...thinking,
+        ...parts,
+        ...(message.toolCalls ?? []).map((call) => ({
+          type: "tool_use",
+          id: call.id,
+          name: call.name,
+          input: toolArguments(call),
+        })),
+      ];
+    }
+    result.push({ role: message.role as "user" | "assistant", content });
+  }
+  return result;
+}
+
+function geminiMessages(messages: ChatMessage[]) {
+  const result: { role: "model" | "user"; parts: unknown[] }[] = [];
+  const calls = new Map<string, ToolCall>();
+  for (const message of messages.filter((entry) => entry.role !== "system")) {
+    for (const call of message.toolCalls ?? []) calls.set(call.id, call);
+    if (message.role === "tool") {
+      const call = calls.get(message.toolCallId ?? "");
+      if (!call) throw new AppError("INVALID_RESPONSE");
+      const part = {
+        functionResponse: {
+          name: call.name,
+          ...(typeof call.providerMetadata?.geminiId === "string"
+            ? { id: call.providerMetadata.geminiId }
+            : {}),
+          response: { result: textContent(message.content) },
+        },
+      };
+      const previous = result.at(-1);
+      if (previous?.role === "user") previous.parts.push(part);
+      else result.push({ role: "user", parts: [part] });
+      continue;
+    }
+    const parts: unknown[] =
+      !message.content && message.toolCalls?.length
+        ? []
+        : geminiParts(message.content);
+    parts.unshift(...array(message.providerMetadata?.geminiThoughts));
+    for (const call of message.toolCalls ?? [])
+      parts.push({
+        functionCall: {
+          name: call.name,
+          args: toolArguments(call),
+          ...(typeof call.providerMetadata?.geminiId === "string"
+            ? { id: call.providerMetadata.geminiId }
+            : {}),
+        },
+        ...(call.thoughtSignature
+          ? { thoughtSignature: call.thoughtSignature }
+          : {}),
+      });
+    result.push({
+      role: message.role === "assistant" ? "model" : "user",
+      parts,
+    });
+  }
+  return result;
+}
+
+/** Provider streams split function arguments differently; keep partial calls private. */
+class ToolResponse {
+  private calls = new Map<number, ToolCall>();
+  private thinking = new Map<number, Json>();
+  private geminiThoughts: Json[] = [];
+  private truncated = false;
+
+  constructor(private type: ProviderType) {}
+
+  private set(index: number, call: ToolCall) {
+    if (
+      !Number.isInteger(index) ||
+      index < 0 ||
+      index > 63 ||
+      call.arguments.length > 1_048_576
+    )
+      throw new AppError("INVALID_RESPONSE");
+    this.calls.set(index, call);
+  }
+
+  collect(value: Json, ordinary = false) {
+    if (this.type === "openai") {
+      const choice = object(array(value.choices)[0]);
+      this.truncated ||= choice.finish_reason === "length";
+      const delta = object(ordinary ? choice.message : choice.delta);
+      array(delta.tool_calls).forEach((entry, position) => {
+        const part = object(entry),
+          fn = object(part.function);
+        const index = ordinary
+          ? position
+          : typeof part.index === "number"
+            ? part.index
+            : position;
+        const previous = this.calls.get(index);
+        this.set(index, {
+          id:
+            previous?.id && previous.id === part.id
+              ? previous.id
+              : (previous?.id ?? "") + str(part.id),
+          name: (previous?.name ?? "") + str(fn.name),
+          arguments:
+            (previous?.arguments ?? "") +
+            (typeof fn.arguments === "string" ? fn.arguments : ""),
+        });
+      });
+      return;
+    }
+    if (this.type === "anthropic") {
+      this.truncated ||=
+        object(value.delta).stop_reason === "max_tokens" ||
+        value.stop_reason === "max_tokens";
+      const blocks = ordinary
+        ? array(value.content)
+        : value.type === "content_block_start"
+          ? [value.content_block]
+          : [];
+      blocks.forEach((entry, position) => {
+        const block = object(entry),
+          index = ordinary ? position : num(value.index);
+        if (block.type === "tool_use")
+          this.set(index, {
+            id: str(block.id),
+            name: str(block.name),
+            arguments:
+              isObject(block.input) && Object.keys(block.input).length
+                ? JSON.stringify(block.input)
+                : "",
+          });
+        if (["thinking", "redacted_thinking"].includes(str(block.type)))
+          this.thinking.set(index, { ...block });
+      });
+      if (value.type === "content_block_delta") {
+        const index = num(value.index),
+          delta = object(value.delta),
+          previous = this.calls.get(index);
+        if (delta.type === "input_json_delta" && previous)
+          this.set(index, {
+            ...previous,
+            arguments: previous.arguments + str(delta.partial_json),
+          });
+        const thought = this.thinking.get(index);
+        if (thought && delta.type === "thinking_delta")
+          thought.thinking = str(thought.thinking) + str(delta.thinking);
+        if (thought && delta.type === "signature_delta")
+          thought.signature = str(thought.signature) + str(delta.signature);
+      }
+      return;
+    }
+    const candidate = object(array(value.candidates)[0]);
+    this.truncated ||= candidate.finishReason === "MAX_TOKENS";
+    for (const entry of array(object(candidate.content).parts)) {
+      const part = object(entry),
+        fn = object(part.functionCall);
+      if (part.thought === true) this.geminiThoughts.push({ ...part });
+      if (!isObject(part.functionCall)) continue;
+      const originalId = str(fn.id);
+      const existing = originalId
+        ? [...this.calls].find(
+            ([, call]) => call.providerMetadata?.geminiId === originalId,
+          )
+        : undefined;
+      const index = existing?.[0] ?? this.calls.size;
+      this.set(index, {
+        id: originalId || `gemini_${crypto.randomUUID()}`,
+        name: str(fn.name),
+        arguments: JSON.stringify(fn.args ?? {}),
+        ...(str(part.thoughtSignature)
+          ? { thoughtSignature: str(part.thoughtSignature) }
+          : {}),
+        ...(originalId ? { providerMetadata: { geminiId: originalId } } : {}),
+      });
+    }
+  }
+
+  finish(
+    request: ChatRequest,
+  ): Pick<CompletionChunk, "toolCalls" | "providerMetadata"> {
+    const calls = [...this.calls]
+      .sort(([a], [b]) => a - b)
+      .map(([, call]) => ({
+        ...call,
+        arguments: call.arguments || "{}",
+      }));
+    if (
+      calls.length &&
+      (this.truncated ||
+        !request.tools?.length ||
+        request.toolChoice === "none" ||
+        new Set(calls.map((call) => call.id)).size !== calls.length)
+    )
+      throw new AppError("INVALID_RESPONSE");
+    for (const call of calls) {
+      if (!call.id || !call.name) throw new AppError("INVALID_RESPONSE");
+      toolArguments(call);
+    }
+    const thinking = [...this.thinking]
+      .sort(([a], [b]) => a - b)
+      .map(([, block]) => block);
+    const providerMetadata = {
+      ...(thinking.length ? { anthropicThinking: thinking } : {}),
+      ...(this.geminiThoughts.length
+        ? { geminiThoughts: this.geminiThoughts }
+        : {}),
+    };
+    return {
+      ...(calls.length ? { toolCalls: calls } : {}),
+      ...(Object.keys(providerMetadata).length ? { providerMetadata } : {}),
+    };
+  }
+}
+
 /** 兼容协议的参数能力并不相同；只向已确认支持的服务发送扩展参数。 */
 export function openAiPayload(
   base: string,
@@ -159,10 +438,21 @@ export function openAiPayload(
   const isGlm = domainIs(hostname, "bigmodel.cn") || domainIs(hostname, "z.ai");
   const body: Record<string, unknown> = {
     model: request.model,
-    messages: request.messages,
+    messages: openAiMessages(request.messages),
     max_tokens: request.maxOutputTokens,
     stream: true,
   };
+  if (request.tools?.length)
+    body.tools = request.tools.map((tool) => ({
+      type: "function",
+      function: {
+        name: tool.name,
+        description: tool.description,
+        parameters: tool.parameters,
+      },
+    }));
+  if (request.toolChoice && request.tools?.length)
+    body.tool_choice = request.toolChoice;
   if (isMinimax) {
     // MiniMax M3 系列温度固定为 1，输出上限使用当前兼容接口推荐字段。
     delete body.max_tokens;
@@ -339,13 +629,19 @@ class Provider implements AiProvider {
           .filter((m) => m.role === "system")
           .map((m) => textContent(m.content))
           .join("\n\n"),
-        messages: request.messages
-          .filter((m) => m.role !== "system")
-          .map((m) => ({ role: m.role, content: anthropicContent(m.content) })),
+        messages: anthropicMessages(request.messages),
         temperature: request.temperature,
         max_tokens: request.maxOutputTokens,
         stream: true,
       };
+      if (request.tools?.length) {
+        body.tools = request.tools.map((tool) => ({
+          name: tool.name,
+          description: tool.description,
+          input_schema: tool.parameters,
+        }));
+        if (request.toolChoice) body.tool_choice = { type: request.toolChoice };
+      }
     } else {
       url = `${base}/models/${encodeURIComponent(request.model.replace(/^models\//, ""))}:streamGenerateContent?alt=sse`;
       headers["x-goog-api-key"] = key;
@@ -355,17 +651,29 @@ class Provider implements AiProvider {
             .filter((m) => m.role === "system")
             .map((m) => ({ text: textContent(m.content) })),
         },
-        contents: request.messages
-          .filter((m) => m.role !== "system")
-          .map((m) => ({
-            role: m.role === "assistant" ? "model" : "user",
-            parts: geminiParts(m.content),
-          })),
+        contents: geminiMessages(request.messages),
         generationConfig: {
           temperature: request.temperature,
           maxOutputTokens: request.maxOutputTokens,
         },
       };
+      if (request.tools?.length) {
+        body.tools = [
+          {
+            functionDeclarations: request.tools.map((tool) => ({
+              name: tool.name,
+              description: tool.description,
+              parameters: tool.parameters,
+            })),
+          },
+        ];
+        if (request.toolChoice)
+          body.toolConfig = {
+            functionCallingConfig: {
+              mode: request.toolChoice === "none" ? "NONE" : "AUTO",
+            },
+          };
+      }
       if (
         probe &&
         new URL(base).hostname === "generativelanguage.googleapis.com" &&
@@ -383,6 +691,7 @@ class Provider implements AiProvider {
     let received = false;
     let usage: TokenUsage | undefined;
     let ended = false;
+    const toolResponse = new ToolResponse(this.type);
     try {
       // 媒体类型不区分大小写，且分号后可以附带字符集等参数。
       const responseType = (session.response.headers.get("content-type") ?? "")
@@ -393,9 +702,15 @@ class Provider implements AiProvider {
         const result = object(await readJson(session));
         if (result.error) throw providerError(result);
         const chunk = this.convert(result, true);
-        if (!chunk.content.trim() && !chunk.images?.length)
+        toolResponse.collect(result, true);
+        const tools = toolResponse.finish(request);
+        if (
+          !chunk.content.trim() &&
+          !chunk.images?.length &&
+          !tools.toolCalls?.length
+        )
           throw new AppError("EMPTY_RESPONSE");
-        yield { ...chunk, done: true };
+        yield { ...chunk, ...tools, done: true };
         return;
       }
       for await (const event of sseEvents(session)) {
@@ -406,6 +721,7 @@ class Provider implements AiProvider {
         const value = parse(event);
         if (value.error || value.type === "error") throw providerError(value);
         if (value.type === "ping") continue;
+        toolResponse.collect(value);
         const chunk = this.convert(value);
         if (chunk.usage)
           usage = {
@@ -413,22 +729,27 @@ class Provider implements AiProvider {
             completionTokens:
               chunk.usage.completionTokens || usage?.completionTokens || 0,
           };
-        if (chunk.content || chunk.images?.length) {
+        if (chunk.content || chunk.images?.length || chunk.reasoningContent) {
           received ||=
             Boolean(chunk.content.trim()) || Boolean(chunk.images?.length);
           yield {
             content: chunk.content,
             usage,
             ...(chunk.images?.length ? { images: chunk.images } : {}),
+            ...(chunk.reasoningContent
+              ? { reasoningContent: chunk.reasoningContent }
+              : {}),
           };
         } else if (chunk.usage) yield { content: "", usage };
         if (chunk.done) ended = true;
       }
+      const tools = toolResponse.finish(request);
+      received ||= Boolean(tools.toolCalls?.length);
       if (!received)
         throw new AppError(ended ? "EMPTY_RESPONSE" : "INVALID_RESPONSE");
       // 流被截断时保留已有内容，但不能标记为成功。
       if (!ended) throw new AppError("NETWORK", true);
-      yield { content: "", usage, done: true };
+      yield { content: "", usage, ...tools, done: true };
     } finally {
       session.close();
     }
@@ -457,6 +778,9 @@ class Provider implements AiProvider {
       if (delta.refusal) throw new AppError("PROVIDER");
       return {
         content,
+        ...(typeof delta.reasoning_content === "string"
+          ? { reasoningContent: delta.reasoning_content }
+          : {}),
         ...(images.length ? { images } : {}),
         done:
           choice.finish_reason !== null && choice.finish_reason !== undefined,
@@ -477,7 +801,9 @@ class Provider implements AiProvider {
         ? array(value.content)
             .map((v) => str(object(v).text))
             .join("")
-        : str(object(value.delta).text);
+        : value.type === "content_block_start"
+          ? str(object(value.content_block).text)
+          : str(object(value.delta).text);
       return {
         content,
         done: value.type === "message_stop" || ordinary,
@@ -503,9 +829,11 @@ class Provider implements AiProvider {
       throw new AppError("INVALID_RESPONSE");
     const images: GeneratedImage[] = [];
     let content = "";
+    let reasoningContent = "";
     for (const raw of array(object(candidate.content).parts)) {
       const part = object(raw);
-      content += str(part.text);
+      if (part.thought === true) reasoningContent += str(part.text);
+      else content += str(part.text);
       const inline = object(part.inlineData ?? part.inline_data);
       const mimeType = (
         str(inline.mimeType) || str(inline.mime_type)
@@ -517,6 +845,7 @@ class Provider implements AiProvider {
     const usage = object(value.usageMetadata);
     return {
       content,
+      ...(reasoningContent ? { reasoningContent } : {}),
       ...(images.length ? { images } : {}),
       done: Boolean(candidate.finishReason),
       usage: value.usageMetadata
