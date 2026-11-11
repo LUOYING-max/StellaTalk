@@ -192,7 +192,7 @@ public final class NativeTaskRunner {
             if ("space".equals(schedule.optString("targetType")) && (space == null || order.isEmpty())) throw new Failure("CONFIGURATION");
             if (space == null && !personas.containsKey(conversation.optString("personaId"))) throw new Failure("CONFIGURATION");
             user = new JSONObject().put("id", id()).put("conversationId", conversation.getString("id"))
-                .put("senderType", "user").put("content", prompt).put("status", "sent").put("createdAt", stamp());
+                .put("senderType", "user").put("hidden", true).put("content", prompt).put("status", "sent").put("createdAt", stamp());
             messages.put(user); additions.put(user);
             if (space == null) { generate(personas.get(conversation.getString("personaId")), "", false, Integer.MAX_VALUE); return; }
             JSONArray mentions = snapshot.optJSONArray("mentionPersonaIds");
@@ -368,7 +368,7 @@ public final class NativeTaskRunner {
             system.append("\n\n").append(currentTimeContext(now, timeZone));
             system.append("\n\n").append(NativeTimeContext.MESSAGE_TIME_GUIDANCE);
             long previousUserAt = 0, previousMessageAt = 0;
-            if (historyEnabled && persona.optBoolean("memoryEnabled", true)) {
+            if (historyEnabled) {
                 for (int index = 0; index < messages.length(); index++) {
                     JSONObject prior = messages.getJSONObject(index);
                     if (prior.optString("id").equals(user.optString("id")) || !"sent".equals(prior.optString("status"))) continue;
@@ -391,7 +391,6 @@ public final class NativeTaskRunner {
                 if (!historyContent(message).isEmpty() && !"system".equals(message.optString("senderType"))
                     && ("sent".equals(message.optString("status")) || "user".equals(message.optString("senderType")))) source.add(message);
             }
-            if (!persona.optBoolean("memoryEnabled", true)) { source.clear(); source.add(user); }
             int lastUser = -1;
             for (int i = source.size() - 1; i >= 0; i--) if ("user".equals(source.get(i).optString("senderType"))) { lastUser = i; break; }
             List<JSONObject> prepared = new ArrayList<>();

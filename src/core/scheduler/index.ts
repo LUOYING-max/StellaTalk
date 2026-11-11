@@ -270,7 +270,7 @@ async function performRun(schedule: Schedule, run: ScheduleRun): Promise<void> {
         .primaryKeys()),
       ...getEphemeralMessages(conversation.id).map((message) => message.id),
     ]);
-    await sendMessage(conversation, schedule.prompt);
+    await sendMessage(conversation, schedule.prompt, { hidePrompt: true });
     const messages = [
       ...(await repo.messages(conversation.id, undefined, 200)),
       ...getEphemeralMessages(conversation.id),

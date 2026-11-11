@@ -592,6 +592,8 @@ async function importResult(result: NativeTaskResult): Promise<boolean> {
           ? result.messages.map((item) => ({
               ...item,
               conversationId: conversation!.id,
+              // Older native outbox entries predate the hidden prompt marker.
+              ...(item.senderType === "user" ? { hidden: true } : {}),
             }))
           : [];
         for (const message of messages) {

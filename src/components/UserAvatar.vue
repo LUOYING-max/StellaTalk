@@ -28,6 +28,7 @@ const label = computed(
       :alt="name ? name + '的头像' : '头像'"
       loading="lazy"
       decoding="async"
+      draggable="false"
     />
     <span v-else>{{ label }}</span>
   </span>

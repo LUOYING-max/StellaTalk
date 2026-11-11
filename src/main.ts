@@ -6,11 +6,15 @@ import "./app/theme.css";
 import { router } from "./app/router";
 import { installAndroidBackNavigation } from "./core/platform/navigation";
 import { installKeyboardViewport } from "./core/platform/viewport";
+import { installControlDragGuard } from "./core/platform/control-drag";
 import { installTaskNotificationNavigation } from "./core/platform/notifications";
 import App from "./App.vue";
 import { useWorkspaceStore } from "./stores/workspace";
 
 const app = createApp(App).use(createPinia()).use(router);
+const stopControlDrag = installControlDragGuard();
+app.onUnmount(stopControlDrag);
+import.meta.hot?.dispose(stopControlDrag);
 const stopAndroidNavigation = installAndroidBackNavigation(router, (message) =>
   useWorkspaceStore().notify(message),
 );

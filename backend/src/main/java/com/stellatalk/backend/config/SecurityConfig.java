@@ -9,6 +9,10 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.security.authorization.AuthorizationDecision;
+import com.stellatalk.backend.auth.UserPrincipal;
+import com.stellatalk.backend.admin.AdminGrantService;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -26,6 +30,7 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 @Configuration
+@EnableConfigurationProperties(AdminProperties.class)
 public class SecurityConfig {
     @Bean
     SessionAuthenticationFilter sessionAuthenticationFilter(AuthSessionRepository sessions, java.time.Clock clock) {
@@ -46,11 +51,16 @@ public class SecurityConfig {
     }
 
     @Bean
+    AdminGrantService adminGrantService(AdminProperties administrators, PasswordEncoder passwords, java.time.Clock clock) {
+        return new AdminGrantService(administrators, passwords, clock);
+    }
+
+    @Bean
     CorsConfigurationSource corsConfigurationSource(CorsProperties properties) {
         CorsConfiguration cors = new CorsConfiguration();
         cors.setAllowedOrigins(properties.origins());
         cors.setAllowedMethods(List.of("GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"));
-        cors.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept"));
+        cors.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "X-Admin-Grant"));
         cors.setMaxAge(3600L);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", cors);
@@ -59,7 +69,7 @@ public class SecurityConfig {
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, SessionAuthenticationFilter sessionFilter,
-            ObjectMapper objectMapper) throws Exception {
+            ObjectMapper objectMapper, AdminProperties administrators, AdminGrantService grants) throws Exception {
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
@@ -70,6 +80,18 @@ public class SecurityConfig {
                                 "/api/v1/auth/reset-password", "/api/v1/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/version").permitAll()
                         .requestMatchers("/actuator/health").permitAll()
+                        .requestMatchers("/api/v1/admin/**").access((authentication, context) -> {
+                            var current = authentication.get();
+                            if (!current.isAuthenticated() || !(current.getPrincipal() instanceof UserPrincipal user)
+                                    || !administrators.isAdministrator(user.userId()))
+                                return new AuthorizationDecision(false);
+                            var request = context.getRequest();
+                            String path = request.getRequestURI().substring(request.getContextPath().length());
+                            boolean permissionAction = "POST".equals(request.getMethod())
+                                    && (path.equals("/api/v1/admin/unlock") || path.equals("/api/v1/admin/lock"));
+                            return new AuthorizationDecision(permissionAction || grants.isValid(user.userId(),
+                                    request.getHeader("Authorization"), request.getHeader("X-Admin-Grant")));
+                        })
                         .anyRequest().authenticated())
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint((request, response, exception) -> {

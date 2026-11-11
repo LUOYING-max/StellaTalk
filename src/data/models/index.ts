@@ -147,6 +147,8 @@ export interface Message {
   conversationId: string;
   senderType: "user" | "assistant" | "system";
   senderPersonaId?: string;
+  // 定时任务触发输入保留为模型上下文，不在聊天界面展示。
+  hidden?: boolean;
   // 助理回复对应的原始用户消息，独立于展示用的引用快照。
   promptMessageId?: string;
   content: string;

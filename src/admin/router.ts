@@ -1,0 +1,28 @@
+import { createRouter, createWebHashHistory } from "vue-router";
+
+export const adminRouter = createRouter({
+  history: createWebHashHistory(),
+  routes: [
+    { path: "/", redirect: "/dashboard" },
+    {
+      path: "/dashboard",
+      component: () => import("./views/DashboardView.vue"),
+      meta: { title: "仪表盘" },
+    },
+    {
+      path: "/users",
+      component: () => import("./views/UsersView.vue"),
+      meta: { title: "用户" },
+    },
+    {
+      path: "/system",
+      component: () => import("./views/SystemView.vue"),
+      meta: { title: "系统" },
+    },
+    { path: "/:pathMatch(.*)*", redirect: "/dashboard" },
+  ],
+  scrollBehavior: () => ({ top: 0 }),
+});
+adminRouter.afterEach((to) => {
+  document.title = `${String(to.meta.title || "管理后台")} · T-link 管理后台`;
+});

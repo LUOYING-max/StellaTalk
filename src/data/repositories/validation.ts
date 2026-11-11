@@ -199,6 +199,7 @@ export const shapes = {
     conversationId: id,
     senderType: one("user", "assistant", "system"),
     senderPersonaId: optional(id),
+    hidden: optional(bool),
     promptMessageId: optional(id),
     content: str(2_000_000),
     attachments: optional({
