@@ -59,7 +59,7 @@ public class DshHostPlugin extends Plugin {
 
     private Request.Builder builder(PluginCall call, String path) throws Exception {
         URI base = DshHostPolicy.origin(optional(call, "baseUrl"));
-        String cookie = DshHostPolicy.cookie(optional(call, "cookie"));
+        String cookie = DshHostPolicy.cookie(optional(call, "cookie"), DshHostPolicy.authenticationPath(path));
         Request.Builder builder = new Request.Builder().url(base.resolve(path).toString())
             .header("Host", DshHostPolicy.host(optional(call, "hostHeader"), base)).header("Accept", "application/json");
         if (cookie != null && !cookie.isEmpty()) builder.header("Cookie", cookie);
@@ -85,7 +85,7 @@ public class DshHostPlugin extends Plugin {
         try {
             String method = optional(call, "method"), path = optional(call, "path");
             if (!DshHostPolicy.requestPath(method, path)) throw new IllegalArgumentException();
-            byte[] bytes = DshHostPolicy.body(method, optional(call, "body"));
+            byte[] bytes = DshHostPolicy.body(method, path, optional(call, "body"));
             Request.Builder builder = builder(call, path);
             value = "POST".equals(method) ? builder.post(RequestBody.create(bytes, MediaType.get("application/json; charset=utf-8"))).build() : builder.get().build();
         } catch (Exception ignored) { reject(call, "DSH_INVALID"); return; }

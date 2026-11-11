@@ -5,11 +5,9 @@ import android.app.job.JobService;
 import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
-import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
-import java.nio.charset.StandardCharsets;
 import java.util.Calendar;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -28,21 +26,38 @@ public class ProactiveInboxJobService extends JobService {
     private volatile long generation;
 
     @Override public boolean onStartJob(JobParameters parameters) {
-        long run = ++generation;
+        final long run;
+        synchronized (ProactiveInboxPlugin.LOCK) {
+            run = ++generation;
+            ProactiveInboxPlugin.recordStatus(this, "lastPollAt", "STARTED");
+        }
         worker.execute(() -> {
             boolean retry = false;
             try { poll(run); }
-            catch (Exception ignored) { retry = true; }
+            catch (Exception ignored) {
+                retry = true;
+            }
             boolean result = retry;
             main.post(() -> { if (generation == run) jobFinished(parameters, result); });
         });
         return true;
     }
 
-    @Override public boolean onStopJob(JobParameters parameters) { generation++; return true; }
-    @Override public void onDestroy() { generation++; worker.shutdownNow(); super.onDestroy(); }
+    @Override public boolean onStopJob(JobParameters parameters) {
+        synchronized (ProactiveInboxPlugin.LOCK) {
+            generation++;
+            ProactiveInboxPlugin.recordStatus(this, null, "SYSTEM_STOPPED");
+        }
+        return true;
+    }
+    @Override public void onDestroy() {
+        synchronized (ProactiveInboxPlugin.LOCK) { generation++; }
+        worker.shutdownNow();
+        super.onDestroy();
+    }
 
-    private JSONArray fetch(String api, String path, String token, long run) throws Exception {
+    private JSONArray fetch(String api, String path, String token, long run,
+        int maxEntries, ProactiveInboxResponseReader.Retain retain) throws Exception {
         HttpURLConnection connection = (HttpURLConnection) new URL(api + path).openConnection();
         try {
             connection.setRequestMethod("GET");
@@ -55,16 +70,9 @@ public class ProactiveInboxJobService extends JobService {
             int status = connection.getResponseCode();
             if (status == 401 || status == 403) return null;
             if (status != 200) throw new Exception("request failed");
-            ByteArrayOutputStream body = new ByteArrayOutputStream();
             try (InputStream input = connection.getInputStream()) {
-                byte[] chunk = new byte[8192];
-                int count;
-                while ((count = input.read(chunk)) != -1) {
-                    if (generation != run || body.size() + count > 5 * 1024 * 1024) throw new Exception("response unavailable");
-                    body.write(chunk, 0, count);
-                }
+                return ProactiveInboxResponseReader.read(input, maxEntries, retain, () -> generation != run);
             }
-            return new JSONObject(new String(body.toByteArray(), StandardCharsets.UTF_8)).getJSONArray("data");
         } finally { connection.disconnect(); }
     }
 
@@ -102,21 +110,63 @@ public class ProactiveInboxJobService extends JobService {
     private void poll(long run) throws Exception {
         final String account, api, hash, token;
         final long revision;
+        final Set<String> previouslySeen;
         synchronized (ProactiveInboxPlugin.LOCK) {
             SharedPreferences preferences = ProactiveInboxPlugin.preferences(this);
-            if (!preferences.getBoolean("enabled", false) || ProactiveInboxPlugin.foreground || generation != run) return;
+            if (!preferences.getBoolean("enabled", false) || ProactiveInboxPlugin.foreground || generation != run) {
+                ProactiveInboxPlugin.recordStatus(this, null, ProactiveInboxPlugin.foreground ? "FOREGROUND" : "INACTIVE");
+                return;
+            }
             account = preferences.getString("userId", "");
             api = preferences.getString("api", "");
             hash = preferences.getString("tokenHash", "");
             revision = preferences.getLong("revision", -1);
             token = SecureCredentialsPlugin.readValue(this, ProactiveInboxPlugin.TOKEN_REF);
-            if (token == null || !hash.equals(ProactiveInboxPlugin.digest(token))) return;
+            if (token == null || !hash.equals(ProactiveInboxPlugin.digest(token))) {
+                ProactiveInboxPlugin.recordStatus(this, "lastErrorAt", "SESSION_UNAVAILABLE");
+                return;
+            }
+            previouslySeen = ProactiveInboxPlugin.seen(preferences);
         }
-        JSONArray inbox = fetch(api, "/me/proactive/inbox", token, run);
-        JSONArray policies = inbox == null ? null : fetch(api, "/me/proactive", token, run);
+        try {
+            retrieve(run, revision, account, api, hash, token, previouslySeen);
+        } catch (Exception error) {
+            synchronized (ProactiveInboxPlugin.LOCK) {
+                // Cancellation, logout and account/session changes own the newer status.
+                // A late failed request must not replace SYSTEM_STOPPED or a new SCHEDULED.
+                if (current(revision, account, hash, run)) {
+                    try {
+                        String activeToken = SecureCredentialsPlugin.readValue(this, ProactiveInboxPlugin.TOKEN_REF);
+                        if (activeToken != null && hash.equals(ProactiveInboxPlugin.digest(activeToken)))
+                            ProactiveInboxPlugin.recordStatus(this, "lastErrorAt", "REQUEST_FAILED");
+                    } catch (Exception ignored) { /* Session storage is no longer available. */ }
+                }
+            }
+            throw error;
+        }
+    }
+
+    private void retrieve(long run, long revision, String account, String api, String hash, String token,
+        Set<String> previouslySeen) throws Exception {
+        final long receivedAt = System.currentTimeMillis();
+        JSONArray inbox = fetch(api, "/me/proactive/inbox", token, run, 100, message -> {
+            // Discard definitely ineligible history before retaining its potentially large avatar.
+            if (!message.isNull("readAt") || previouslySeen.contains(message.optString("id"))) return false;
+            long createdAt = message.optLong("createdAt", 0);
+            return createdAt <= 0 || receivedAt - createdAt < 86400000L;
+        });
+        JSONArray policies = inbox == null ? null : fetch(api, "/me/proactive", token, run, 20, null);
         if (inbox == null || policies == null) {
             synchronized (ProactiveInboxPlugin.LOCK) {
-                if (current(revision, account, hash, run)) ProactiveInboxPlugin.clear(this);
+                if (current(revision, account, hash, run)) {
+                    // A newly persisted token can precede its configure() bridge update.
+                    // An old token's refusal must not revoke the newer session in that window.
+                    String activeToken = SecureCredentialsPlugin.readValue(this, ProactiveInboxPlugin.TOKEN_REF);
+                    if (activeToken != null && hash.equals(ProactiveInboxPlugin.digest(activeToken))) {
+                        ProactiveInboxPlugin.clear(this);
+                        ProactiveInboxPlugin.recordStatus(this, "lastErrorAt", "SESSION_REJECTED");
+                    }
+                }
             }
             return;
         }
@@ -153,6 +203,7 @@ public class ProactiveInboxJobService extends JobService {
             }
             Set<String> notifications = new LinkedHashSet<>(preferences.getStringSet("notified", new LinkedHashSet<>()));
             int delivered = 0;
+            int deliveryFailures = 0;
             for (JSONObject message : newest.values()) {
                 if (delivered >= 3 || !current(revision, account, hash, run)) break;
                 // One tray card per conversation instead of one card per sentence/message.
@@ -164,10 +215,14 @@ public class ProactiveInboxJobService extends JobService {
                     seen.addAll(bundled.get(message.getString("conversationId")));
                     notifications.add(Integer.toString(notificationId));
                     delivered++;
-                }
+                } else deliveryFailures++;
             }
             ProactiveInboxPlugin.storeSeen(preferences, seen);
             preferences.edit().putStringSet("notified", notifications).commit();
+            ProactiveInboxPlugin.recordStatus(this, "lastSuccessAt", "SYNCED");
+            if (delivered > 0) ProactiveInboxPlugin.recordStatus(this, "lastNotificationAt", "NOTIFIED");
+            if (deliveryFailures > 0) ProactiveInboxPlugin.recordStatus(this, "lastNotificationErrorAt",
+                delivered > 0 ? "PARTIALLY_NOTIFIED" : "NOTIFICATION_FAILED");
         }
     }
 }

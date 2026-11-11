@@ -412,29 +412,41 @@ export async function clearNativeTasks(): Promise<void> {
     await NativeTasks.sync({ revision: ++revision, tasks: [] });
     lastSnapshot = undefined;
     lastPermissionState = undefined;
-    const response = await NativeTasks.drainResults();
-    if (
-      !plain(response) ||
-      !Array.isArray(response.results) ||
-      response.results.length > 1000
-    )
-      throw new Error("系统任务结果队列无效。");
-    limitedJson(response);
-    const ids = response.results.map((item) => {
-      if (
-        !plain(item) ||
-        typeof item.id !== "string" ||
-        !item.id ||
-        item.id.length > 200
-      )
-        throw new Error("系统任务结果标识无效。");
-      return item.id;
-    });
-    if (ids.length) await NativeTasks.ackResults({ ids });
+    const acknowledged = new Set<string>();
+    for (;;) {
+      const page = await readNativeResultPage();
+      if (!page.length) break;
+      const ids = page.map((item) => {
+        if (
+          !plain(item) ||
+          typeof item.id !== "string" ||
+          !item.id ||
+          item.id.length > 200
+        )
+          throw new Error("系统任务结果标识无效。");
+        if (acknowledged.has(item.id))
+          throw new Error("系统任务结果确认未生效，请稍后重试。");
+        return item.id;
+      });
+      await NativeTasks.ackResults({ ids });
+      for (const id of ids) acknowledged.add(id);
+    }
   })().finally(() => {
     clearing = undefined;
   });
   return clearing;
+}
+
+async function readNativeResultPage(): Promise<unknown[]> {
+  const response = await NativeTasks.drainResults();
+  if (
+    !plain(response) ||
+    !Array.isArray(response.results) ||
+    response.results.length > 1000
+  )
+    throw new Error("系统任务结果队列无效。");
+  limitedJson(response);
+  return response.results;
 }
 
 function resultRecord(input: unknown): NativeTaskResult {
@@ -666,22 +678,22 @@ export async function drainNativeTaskResults(): Promise<number> {
   if (!isNativeTaskPlatform()) return 0;
   if (draining) return draining;
   draining = (async () => {
-    const response = await NativeTasks.drainResults();
-    if (
-      !plain(response) ||
-      !Array.isArray(response.results) ||
-      response.results.length > 1000
-    )
-      throw new Error("系统任务结果队列无效。");
-    limitedJson(response);
     let imported = 0;
+    const acknowledged = new Set<string>();
     try {
-      for (const raw of response.results) {
-        const result = resultRecord(raw);
-        if (await importResult(result)) imported++;
-        // Never acknowledge first: a crash/rejection between these two steps is
-        // recovered by the durable marker and the unique schedule/run slot.
-        await NativeTasks.ackResults({ ids: [result.id] });
+      for (;;) {
+        const page = await readNativeResultPage();
+        if (!page.length) break;
+        for (const raw of page) {
+          const result = resultRecord(raw);
+          if (acknowledged.has(result.id))
+            throw new Error("系统任务结果确认未生效，请稍后重试。");
+          if (await importResult(result)) imported++;
+          // Never acknowledge first: a crash/rejection between these two steps is
+          // recovered by the durable marker and the unique schedule/run slot.
+          await NativeTasks.ackResults({ ids: [result.id] });
+          acknowledged.add(result.id);
+        }
       }
     } finally {
       if (imported && typeof window !== "undefined")

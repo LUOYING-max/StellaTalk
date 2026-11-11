@@ -28,6 +28,8 @@ public final class NativeTaskStore {
     private static final String ALIAS = "stellatalk.native_tasks.v1";
     private static final byte[] AAD = "stellatalk.native_tasks.v1".getBytes(StandardCharsets.UTF_8);
     private static final int LIMIT = 64 * 1024 * 1024;
+    private static final int RESULT_BATCH_LIMIT = 1000;
+    private static final int RESULT_RESPONSE_BYTES = 16 * 1024 * 1024;
     private NativeTaskStore() {}
 
     private static AtomicFile file(Context context) {
@@ -264,10 +266,28 @@ public final class NativeTaskStore {
             claim.put("status", "obsolete").put("finishedAt", System.currentTimeMillis());
             return false;
         }
+        JSONObject durable = cloneObject(result);
+        // A running request may predate a change to the history preference. Apply
+        // the current preference at the last durable boundary, without changing
+        // the in-memory notification payload that the Service still needs.
+        boolean historyEnabled = task.optJSONObject("settings") == null
+            || task.getJSONObject("settings").optBoolean("historyEnabled", true);
+        if (!historyEnabled) {
+            durable.put("messages", new JSONArray());
+            JSONObject conversation = durable.optJSONObject("conversation");
+            JSONObject currentConversation = task.optJSONObject("conversation");
+            if (conversation != null) {
+                if (currentConversation != null && currentConversation.has("summary"))
+                    conversation.put("summary", currentConversation.opt("summary"));
+                else conversation.remove("summary");
+            }
+        }
+        // Notification-only replies must not silently enable history persistence.
+        durable.remove("notificationMessages");
         if (task.getJSONObject("schedule").optLong("updatedAt") == claim.getLong("scheduleUpdatedAt")) {
             JSONObject schedule = task.getJSONObject("schedule");
             schedule.put("nextRunAt", result.getLong("nextRunAt")).put("enabled", result.getBoolean("enabled"));
-            if (task.optJSONObject("settings") == null || task.getJSONObject("settings").optBoolean("historyEnabled", true)) {
+            if (historyEnabled) {
                 JSONArray messages = task.getJSONArray("messages");
                 JSONArray additions = result.optJSONArray("messages");
                 Set<String> known = new HashSet<>();
@@ -280,12 +300,9 @@ public final class NativeTaskStore {
                 for (int i = Math.max(0, messages.length() - 200); i < messages.length(); i++) recent.put(messages.get(i));
                 task.put("messages", recent);
             }
-            if (result.optJSONObject("conversation") != null) task.put("conversation", result.getJSONObject("conversation"));
+            if (durable.optJSONObject("conversation") != null) task.put("conversation", durable.getJSONObject("conversation"));
         }
         claim.put("status", "finished").put("finishedAt", System.currentTimeMillis());
-        JSONObject durable = cloneObject(result);
-        // Notification-only replies must not silently enable history persistence.
-        durable.remove("notificationMessages");
         state.getJSONArray("results").put(durable);
         return true;
     }
@@ -298,9 +315,26 @@ public final class NativeTaskStore {
             return accepted;
         }
     }
-    /** Non-destructive read; only explicit acknowledgement removes imported results. */
+    /** Non-destructive, bridge-bounded page; only explicit ACK removes results. */
     public static JSONArray drainResults(Context context) throws Exception {
-        synchronized (LOCK) { return cloneArray(read(context).getJSONArray("results")); }
+        synchronized (LOCK) {
+            JSONArray results = read(context).getJSONArray("results");
+            JSONArray batch = new JSONArray();
+            int bytes = new JSONObject().put("results", batch).toString().getBytes(StandardCharsets.UTF_8).length;
+            for (int i = 0; i < results.length() && batch.length() < RESULT_BATCH_LIMIT; i++) {
+                JSONObject result = results.getJSONObject(i);
+                int resultBytes = result.toString().getBytes(StandardCharsets.UTF_8).length;
+                int separatorBytes = batch.length() == 0 ? 0 : 1;
+                if (resultBytes > RESULT_RESPONSE_BYTES - bytes - separatorBytes) {
+                    // Retain an oversized entry rather than dropping or partially ACKing it.
+                    if (batch.length() == 0) throw new Exception("native task result exceeds bridge limit");
+                    break;
+                }
+                batch.put(result);
+                bytes += resultBytes + separatorBytes;
+            }
+            return cloneArray(batch);
+        }
     }
     public static void ackResults(Context context, JSONArray ids) throws Exception {
         synchronized (LOCK) {
