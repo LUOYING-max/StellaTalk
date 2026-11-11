@@ -38,10 +38,12 @@ public class AdminGrantService {
         String configured = properties.accessKeyHash();
         if (!configured.matches("\\$2[aby]\\$[0-9]{2}\\$[./A-Za-z0-9]{53}"))
             throw new ApiException(HttpStatus.FORBIDDEN, "ADMIN_ACCESS_UNAVAILABLE", "管理员密钥尚未配置。");
+        // Pasted keys commonly carry a trailing newline or surrounding spaces.
+        String submitted = key == null ? null : key.strip();
         boolean matches = false;
-        if (key != null && !key.isBlank() && key.getBytes(StandardCharsets.UTF_8).length <= 72) {
+        if (submitted != null && !submitted.isEmpty() && submitted.getBytes(StandardCharsets.UTF_8).length <= 72) {
             try {
-                matches = passwords.matches(key, configured);
+                matches = passwords.matches(submitted, configured);
             } catch (IllegalArgumentException exception) {
                 // A malformed server hash must fail closed without exposing it or its diagnostic.
             }
