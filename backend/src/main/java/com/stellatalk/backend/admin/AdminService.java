@@ -23,22 +23,27 @@ public class AdminService {
     private final JdbcTemplate jdbc;
     private final Clock clock;
     private final ReleaseProperties release;
+    private final AdminAccessService access;
     private final Instant startedAt;
 
-    public AdminService(JdbcTemplate jdbc, Clock clock, ReleaseProperties release) {
+    public AdminService(JdbcTemplate jdbc, Clock clock, ReleaseProperties release, AdminAccessService access) {
         this.jdbc = jdbc;
         this.clock = clock;
         this.release = release;
+        this.access = access;
         this.startedAt = Instant.now(clock);
     }
 
     @Transactional(readOnly = true)
     public Administrator me(String userId) {
+        AdminAccessService.Access administrator = access.accessFor(userId);
+        if (administrator == null)
+            throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN", "当前账号不能进入管理员后台。");
         List<Administrator> result = jdbc.query("""
                 SELECT u.id, u.username, COALESCE(p.display_name, u.username) AS display_name
                 FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id WHERE u.id = ?
                 """, (rs, row) -> new Administrator(rs.getString("id"), rs.getString("username"),
-                        rs.getString("display_name"), "super_admin"), userId);
+                        rs.getString("display_name"), administrator.role()), userId);
         if (result.isEmpty()) throw new ApiException(HttpStatus.UNAUTHORIZED, "SESSION_EXPIRED", "请登录后继续。");
         return result.getFirst();
     }
@@ -98,19 +103,21 @@ public class AdminService {
         }
         if (verification.equals("verified")) where += " AND u.email_verified_at IS NOT NULL";
         else if (verification.equals("pending")) where += " AND u.email_verified_at IS NULL";
-        String from = " FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id";
+        String from = " FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id"
+                + " LEFT JOIN admin_memberships m ON m.user_id = u.id";
         long total = count("SELECT COUNT(*)" + from + where, params.toArray());
         params.add(size);
         params.add((long) page * size);
         List<AdminUser> items = jdbc.query("""
                 SELECT u.id, u.username, u.email, u.email_verified_at, u.created_at,
-                COALESCE(p.display_name, u.username) AS display_name,
+                COALESCE(p.display_name, u.username) AS display_name, m.user_id AS administrator_user_id,
                 (SELECT MAX(a.last_seen_at) FROM user_activity_daily a WHERE a.user_id = u.id) AS last_active_at
                 """ + from + where + " ORDER BY u.created_at DESC, u.id DESC LIMIT ? OFFSET ?",
                 (rs, row) -> new AdminUser(rs.getString("id"), rs.getString("username"), rs.getString("display_name"),
                         rs.getString("email"), rs.getObject("email_verified_at") != null,
                         instant(rs.getObject("created_at", java.time.LocalDateTime.class)),
-                        instant(rs.getObject("last_active_at", java.time.LocalDateTime.class))), params.toArray());
+                        instant(rs.getObject("last_active_at", java.time.LocalDateTime.class)),
+                        access.userRole(rs.getString("id"), rs.getString("administrator_user_id") != null)), params.toArray());
         return new UserPage(items, total, page, size, (int) Math.ceil((double) total / size));
     }
 
@@ -143,6 +150,6 @@ public class AdminService {
             long activeUsersToday, long activeUsers7d, long activeUsers30d, long verifiedUsers,
             long pendingVerificationUsers, long activeSessions, List<DailyMetric> series, RuntimeStatus runtime) { }
     public record AdminUser(String id, String username, String displayName, String email, boolean emailVerified,
-            Instant createdAt, Instant lastActiveAt) { }
+            Instant createdAt, Instant lastActiveAt, String role) { }
     public record UserPage(List<AdminUser> items, long total, int page, int size, int totalPages) { }
 }

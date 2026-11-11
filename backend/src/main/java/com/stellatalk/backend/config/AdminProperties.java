@@ -6,7 +6,7 @@ import java.util.stream.Collectors;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.ConstructorBinding;
 
-/** Administrator access is configured by immutable account IDs, never by a client role. */
+/** Super administrator access is configured by immutable account IDs, never by a client role. */
 @ConfigurationProperties(prefix = "app.admin")
 public record AdminProperties(Set<String> userIds, String accessKeyHash) {
     @ConstructorBinding

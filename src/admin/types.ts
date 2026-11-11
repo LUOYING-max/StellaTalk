@@ -1,8 +1,10 @@
+export type AdminRole = "admin" | "super_admin";
+
 export interface AdminIdentity {
   id: string;
   username: string;
   displayName: string;
-  role: "super_admin";
+  role: AdminRole;
 }
 
 export interface AdminRuntime {
@@ -35,6 +37,12 @@ export interface AdminUser {
   emailVerified: boolean;
   createdAt: string;
   lastActiveAt: string | null;
+  role: "user" | AdminRole;
+}
+
+export interface AdminAccessKeyResult {
+  accessKey: string;
+  administrator: AdminIdentity;
 }
 
 export interface AdminUsersPage {
@@ -53,12 +61,15 @@ export interface AdminUsersQuery {
 }
 
 export interface AdminUnlockResult {
+  accessToken?: string;
+  refreshToken?: string;
   grantToken: string;
   expiresAt: string;
   administrator: AdminIdentity;
 }
 
 export interface AdminSessionRecord {
+  refreshToken?: string;
   accessToken: string;
   grantToken: string;
   expiresAt: string;

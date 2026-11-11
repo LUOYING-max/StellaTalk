@@ -1,5 +1,10 @@
 import { withAdminSession } from "./session";
-import type { AdminOverview, AdminUsersPage, AdminUsersQuery } from "./types";
+import type {
+  AdminAccessKeyResult,
+  AdminOverview,
+  AdminUsersPage,
+  AdminUsersQuery,
+} from "./types";
 
 export const adminApi = {
   overview(days: 7 | 30, signal?: AbortSignal) {
@@ -17,5 +22,17 @@ export const adminApi = {
     return withAdminSession<AdminUsersPage>(`/admin/users?${params}`, {
       signal,
     });
+  },
+  grantAdministrator(userId: string, signal?: AbortSignal) {
+    return withAdminSession<AdminAccessKeyResult>(
+      `/admin/users/${encodeURIComponent(userId)}/administrator`,
+      { method: "POST", signal },
+    );
+  },
+  revokeAdministrator(userId: string, signal?: AbortSignal) {
+    return withAdminSession<void>(
+      `/admin/users/${encodeURIComponent(userId)}/administrator`,
+      { method: "DELETE", signal },
+    );
   },
 };

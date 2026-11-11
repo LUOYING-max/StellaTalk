@@ -1,7 +1,6 @@
 package com.stellatalk.backend.admin;
 
 import com.stellatalk.backend.common.ApiException;
-import com.stellatalk.backend.config.AdminProperties;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
@@ -18,24 +17,25 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 public class AdminGrantService {
     static final Duration GRANT_TTL = Duration.ofMinutes(30);
     static final int MAX_GRANTS = 1000;
-    private final AdminProperties properties;
+    private final AdminAccessService access;
     private final PasswordEncoder passwords;
     private final Clock clock;
     private final SecureRandom random = new SecureRandom();
     private final ConcurrentHashMap<String, Grant> grants = new ConcurrentHashMap<>();
     private final Object issuanceLock = new Object();
 
-    public AdminGrantService(AdminProperties properties, PasswordEncoder passwords, Clock clock) {
-        this.properties = properties;
+    public AdminGrantService(AdminAccessService access, PasswordEncoder passwords, Clock clock) {
+        this.access = access;
         this.passwords = passwords;
         this.clock = clock;
     }
 
     public IssuedGrant unlock(String userId, String authorization, String key) {
         String bearer = bearer(authorization);
-        if (!properties.isAdministrator(userId) || bearer == null)
+        AdminAccessService.Access administrator = access.accessFor(userId);
+        if (administrator == null || bearer == null)
             throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN", "当前账号不能进入管理员后台。");
-        String configured = properties.accessKeyHash();
+        String configured = administrator.accessKeyHash();
         if (!configured.matches("\\$2[aby]\\$[0-9]{2}\\$[./A-Za-z0-9]{53}"))
             throw new ApiException(HttpStatus.FORBIDDEN, "ADMIN_ACCESS_UNAVAILABLE", "管理员密钥尚未配置。");
         // Pasted keys commonly carry a trailing newline or surrounding spaces.
@@ -49,6 +49,14 @@ public class AdminGrantService {
             }
         }
         if (!matches) throw new ApiException(HttpStatus.FORBIDDEN, "ADMIN_KEY_INVALID", "管理员密钥无效。");
+        return issueVerified(userId, authorization, administrator);
+    }
+
+    /** Only another server-verified administrator credential may bypass entering the key again. */
+    IssuedGrant issueVerified(String userId, String authorization, AdminAccessService.Access administrator) {
+        String bearer = bearer(authorization);
+        if (bearer == null || administrator == null)
+            throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN", "当前账号不能进入管理员后台。");
         Instant now = Instant.now(clock);
         Instant expiresAt = now.plus(GRANT_TTL);
         synchronized (issuanceLock) {
@@ -60,14 +68,15 @@ public class AdminGrantService {
             do {
                 random.nextBytes(bytes);
                 token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-            } while (grants.putIfAbsent(hash(token), new Grant(userId, hash(bearer), expiresAt)) != null);
+            } while (grants.putIfAbsent(hash(token), new Grant(userId, hash(bearer), expiresAt,
+                    administrator.role(), administrator.credentialVersion())) != null);
             return new IssuedGrant(token, expiresAt);
         }
     }
 
     public boolean isValid(String userId, String authorization, String grantToken) {
         String bearer = bearer(authorization);
-        if (!properties.isAdministrator(userId) || bearer == null || !validToken(grantToken)) return false;
+        if (bearer == null || !validToken(grantToken)) return false;
         String digest = hash(grantToken);
         Grant grant = grants.get(digest);
         if (grant == null) return false;
@@ -75,8 +84,16 @@ public class AdminGrantService {
             grants.remove(digest, grant);
             return false;
         }
-        return grant.userId().equals(userId) && MessageDigest.isEqual(
-                grant.bearerHash().getBytes(StandardCharsets.US_ASCII), hash(bearer).getBytes(StandardCharsets.US_ASCII));
+        if (!grant.userId().equals(userId) || !MessageDigest.isEqual(
+                grant.bearerHash().getBytes(StandardCharsets.US_ASCII), hash(bearer).getBytes(StandardCharsets.US_ASCII)))
+            return false;
+        AdminAccessService.Access administrator = access.accessFor(userId);
+        if (administrator == null || !grant.role().equals(administrator.role())
+                || !grant.credentialVersion().equals(administrator.credentialVersion())) {
+            grants.remove(digest, grant);
+            return false;
+        }
+        return true;
     }
 
     /** Idempotent. A different login session cannot revoke someone else's grant. */
@@ -89,13 +106,13 @@ public class AdminGrantService {
         return token != null && token.matches("[A-Za-z0-9_-]{43}");
     }
 
-    private static String bearer(String authorization) {
+    static String bearer(String authorization) {
         if (authorization == null || !authorization.startsWith("Bearer ")) return null;
         String token = authorization.substring(7).trim();
         return token.length() >= 40 && token.length() <= 128 ? token : null;
     }
 
-    private static String hash(String value) {
+    static String hash(String value) {
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
                     .digest(value.getBytes(StandardCharsets.UTF_8)));
@@ -104,6 +121,6 @@ public class AdminGrantService {
         }
     }
 
-    private record Grant(String userId, String bearerHash, Instant expiresAt) { }
+    private record Grant(String userId, String bearerHash, Instant expiresAt, String role, String credentialVersion) { }
     public record IssuedGrant(String grantToken, Instant expiresAt) { }
 }

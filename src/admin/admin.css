@@ -1701,6 +1701,218 @@
     width: calc(100% - 42px);
   }
 }
+.admin-button-danger {
+  border-color: #ebccd0;
+  color: #ad4254 !important;
+  background: #fff7f8;
+}
+.admin-button-danger:hover:not(:disabled) {
+  background: #fcebed;
+}
+.admin-success-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px !important;
+  padding: 13px 17px;
+  border: 1px solid #dce9e0;
+  border-radius: 16px;
+  background: #f2f8f4;
+  color: #427053;
+  font-size: 12px;
+}
+.admin-dialog {
+  width: min(460px, calc(100vw - 32px));
+  max-height: calc(100dvh - 40px);
+  padding: 0;
+  border: 1px solid #e5e2e7;
+  border-radius: 26px;
+  background: var(--admin-panel);
+  color: var(--admin-ink);
+  box-shadow: 0 24px 90px #28233230;
+  overscroll-behavior: contain;
+}
+.admin-dialog::backdrop {
+  background: #29243166;
+}
+.admin-dialog-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 16px 20px 10px;
+}
+.admin-dialog-heading h2 {
+  font-size: 18px;
+  font-weight: 600;
+}
+.admin-dialog-heading .admin-icon-button {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+}
+.admin-dialog-body {
+  display: grid;
+  gap: 17px;
+  padding: 3px 24px 23px;
+  font-size: 13px;
+  line-height: 1.8;
+}
+.admin-dialog-body > p {
+  color: #6e717c;
+}
+.admin-dialog-account {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 17px;
+  background: #f4f2f6;
+}
+.admin-dialog-account > div {
+  min-width: 0;
+}
+.admin-dialog-account strong,
+.admin-dialog-account small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.admin-dialog-account small {
+  color: #8a8792;
+  font-size: 11px;
+}
+.admin-dialog-body .admin-alert {
+  margin: 0;
+}
+.admin-dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 16px 24px 22px;
+  border-top: 1px solid var(--admin-line);
+}
+.admin-dialog-footer .admin-button {
+  min-height: 44px;
+  min-width: 84px;
+}
+.admin-key-symbol {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 18px;
+  background: #e9f1fd;
+  color: var(--admin-blue);
+}
+.admin-issued-key {
+  display: block;
+  min-width: 0;
+  padding: 17px;
+  border: 1px solid #dce5f3;
+  border-radius: 16px;
+  background: #f2f6fd;
+  color: #345278;
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 16px;
+  letter-spacing: 0.025em;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.admin-dialog-body .admin-key-note {
+  color: #9b7a47;
+  font-size: 12px;
+}
+.admin-dialog-body .admin-key-copy-status {
+  color: #487257;
+  font-size: 12px;
+}
+.admin-user-table--roles th:first-child {
+  width: 21%;
+}
+.admin-user-table--roles th:nth-child(2) {
+  width: 22%;
+}
+.admin-user-table--roles th:nth-child(3) {
+  width: 11%;
+}
+.admin-user-table--roles th:nth-child(4),
+.admin-user-table--roles th:nth-child(5) {
+  width: 15%;
+}
+.admin-user-table--roles th:nth-child(6) {
+  width: 16%;
+}
+.admin-role-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: #efedf2;
+  color: #8b8695;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.admin-user-identity .admin-role-badge {
+  margin-top: 6px;
+}
+.admin-role-badge[data-role="admin"] {
+  background: #e9f1fd;
+  color: #487db7;
+}
+.admin-role-badge[data-role="super_admin"] {
+  background: #f2ebfc;
+  color: #9473bc;
+}
+.admin-permission-button {
+  min-height: 36px;
+  padding: 7px 9px;
+  font-size: 11px !important;
+  white-space: nowrap;
+}
+.admin-permission-button > svg {
+  flex-shrink: 0;
+}
+.admin-user-role-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 17px;
+}
+.admin-user-list .admin-permission-button {
+  min-height: 44px;
+  padding: 9px 13px;
+}
+@media (max-width: 760px) {
+  .admin-dialog {
+    width: calc(100vw - 28px);
+    max-height: calc(100dvh - 28px);
+    border-radius: 23px;
+  }
+  .admin-dialog-heading {
+    padding-right: 14px;
+    padding-left: 20px;
+  }
+  .admin-dialog-heading h2 {
+    font-size: 17px;
+  }
+  .admin-dialog-body {
+    padding-right: 20px;
+    padding-left: 20px;
+  }
+  .admin-dialog-footer {
+    padding: 15px 20px max(20px, env(safe-area-inset-bottom));
+  }
+  .admin-dialog-footer .admin-button {
+    flex: 1;
+    min-width: 0;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .admin-app *,
   .admin-app *::before,

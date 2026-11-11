@@ -1165,7 +1165,7 @@ button svg {
   .sidebar .nav-link.active {
     background: var(--soft);
   }
-  :root[data-theme] .app-shell .ambient-backdrop {
+  :root[data-theme="light"] .app-shell .ambient-backdrop {
     display: none;
   }
 }

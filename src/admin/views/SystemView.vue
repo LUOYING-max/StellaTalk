@@ -210,7 +210,7 @@ function duration(seconds: number) {
       </section>
       <div class="admin-access-note">
         <ShieldCheck :size="19" />
-        <p>后台仅供超级管理员访问，不展示用户聊天内容、密码或服务密钥。</p>
+        <p>后台仅供已授权的管理员访问，不展示用户聊天内容、密码或服务密钥。</p>
       </div>
     </template>
   </div>

@@ -13,6 +13,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.security.authorization.AuthorizationDecision;
 import com.stellatalk.backend.auth.UserPrincipal;
 import com.stellatalk.backend.admin.AdminGrantService;
+import com.stellatalk.backend.admin.AdminAccessService;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -51,7 +52,7 @@ public class SecurityConfig {
     }
 
     @Bean
-    AdminGrantService adminGrantService(AdminProperties administrators, PasswordEncoder passwords, java.time.Clock clock) {
+    AdminGrantService adminGrantService(AdminAccessService administrators, PasswordEncoder passwords, java.time.Clock clock) {
         return new AdminGrantService(administrators, passwords, clock);
     }
 
@@ -69,7 +70,7 @@ public class SecurityConfig {
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, SessionAuthenticationFilter sessionFilter,
-            ObjectMapper objectMapper, AdminProperties administrators, AdminGrantService grants) throws Exception {
+            ObjectMapper objectMapper, AdminAccessService administrators, AdminGrantService grants) throws Exception {
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
@@ -79,18 +80,25 @@ public class SecurityConfig {
                                 "/api/v1/auth/resend-verification", "/api/v1/auth/forgot-password",
                                 "/api/v1/auth/reset-password", "/api/v1/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/version").permitAll()
+                        // These routes authenticate an opaque, server-stored device credential instead of a Bearer.
+                        .requestMatchers(HttpMethod.POST, "/api/v1/admin/resume", "/api/v1/admin/device-session/logout").permitAll()
                         .requestMatchers("/actuator/health").permitAll()
                         .requestMatchers("/api/v1/admin/**").access((authentication, context) -> {
                             var current = authentication.get();
-                            if (!current.isAuthenticated() || !(current.getPrincipal() instanceof UserPrincipal user)
-                                    || !administrators.isAdministrator(user.userId()))
+                            if (!current.isAuthenticated() || !(current.getPrincipal() instanceof UserPrincipal user))
                                 return new AuthorizationDecision(false);
                             var request = context.getRequest();
                             String path = request.getRequestURI().substring(request.getContextPath().length());
                             boolean permissionAction = "POST".equals(request.getMethod())
                                     && (path.equals("/api/v1/admin/unlock") || path.equals("/api/v1/admin/lock"));
-                            return new AuthorizationDecision(permissionAction || grants.isValid(user.userId(),
-                                    request.getHeader("Authorization"), request.getHeader("X-Admin-Grant")));
+                            boolean changesAdministrator = path.matches("/api/v1/admin/users/[^/]+/administrator")
+                                    && ("POST".equals(request.getMethod()) || "DELETE".equals(request.getMethod()));
+                            if (changesAdministrator && !administrators.isSuperAdministrator(user.userId()))
+                                return new AuthorizationDecision(false);
+                            return new AuthorizationDecision(permissionAction
+                                    ? administrators.accessFor(user.userId()) != null
+                                    : grants.isValid(user.userId(), request.getHeader("Authorization"),
+                                            request.getHeader("X-Admin-Grant")));
                         })
                         .anyRequest().authenticated())
                 .exceptionHandling(errors -> errors
