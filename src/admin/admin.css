@@ -44,6 +44,20 @@
 .admin-app select {
   -webkit-tap-highlight-color: transparent;
 }
+.admin-app
+  :is(
+    a,
+    button,
+    summary,
+    [role="button"],
+    [role="link"],
+    [role="menuitem"],
+    img,
+    svg
+  ) {
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+}
 .admin-app a {
   color: inherit;
   text-decoration: none;
