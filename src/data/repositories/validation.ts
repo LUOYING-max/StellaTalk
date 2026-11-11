@@ -170,6 +170,7 @@ export const shapes = {
     spaceId: optional(id),
     summary: optional(str(100_000)),
     chatBackground: optional({ validate: validateCover }),
+    chatPetEnabled: optional(bool),
     pinnedAt: optional(number()),
     unread: optional(bool),
     lastMessageAt: number(),

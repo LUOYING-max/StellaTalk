@@ -9,6 +9,7 @@ import {
   FileText,
   History,
   ImagePlus,
+  PawPrint,
   RotateCcw,
   Settings2,
   Trash2,
@@ -17,6 +18,7 @@ import { ElMessageBox } from "element-plus";
 import UserAvatar from "../../components/UserAvatar.vue";
 import { useWorkspaceStore } from "../../stores/workspace";
 import { repository } from "../../data/repositories";
+import { activeAccountId } from "../../data/db";
 import { navigateBack } from "../../core/platform/navigation";
 import {
   chatRuntime,
@@ -49,7 +51,8 @@ const title = computed(
 const chatPath = computed(() => "/chats/" + encodeURIComponent(id.value));
 const running = computed(() => !!chatRuntime.active[id.value]);
 const deleting = ref(false),
-  hasMessages = ref(false);
+  hasMessages = ref(false),
+  petSaving = ref(false);
 watch(
   [id, () => chatRuntime.revision],
   async (_, __, cleanup) => {
@@ -74,8 +77,37 @@ async function perform(action: ConversationAction) {
   if (preview || deleting.value) return;
   await router.replace({ path: chatPath.value, query: { action } });
 }
+async function togglePet() {
+  if (preview || petSaving.value || deleting.value || !conversation.value)
+    return;
+  const snapshot = conversation.value.id;
+  const account = activeAccountId();
+  const enabled = conversation.value.chatPetEnabled !== true;
+  petSaving.value = true;
+  try {
+    await repository.setConversationPetEnabled(snapshot, enabled);
+    if (activeAccountId() !== account) return;
+    const saved = store.conversations.find((item) => item.id === snapshot);
+    if (saved) saved.chatPetEnabled = enabled;
+  } catch (cause) {
+    if (activeAccountId() === account && id.value === snapshot)
+      store.notify(
+        cause instanceof Error ? cause.message : "无法保存宠物设置，请重试。",
+        "error",
+      );
+  } finally {
+    petSaving.value = false;
+  }
+}
 async function remove() {
-  if (preview || deleting.value || running.value || !conversation.value) return;
+  if (
+    preview ||
+    deleting.value ||
+    petSaving.value ||
+    running.value ||
+    !conversation.value
+  )
+    return;
   const snapshot = id.value;
   try {
     await ElMessageBox.confirm("对话和其中的消息将从本地删除。", "删除对话？", {
@@ -137,6 +169,20 @@ async function remove() {
           ><ChevronRight :size="18" />
         </button>
         <button
+          class="info-row pet-setting"
+          type="button"
+          role="switch"
+          aria-label="会话宠物"
+          :aria-checked="conversation.chatPetEnabled === true"
+          :aria-busy="petSaving"
+          :disabled="preview || petSaving || deleting"
+          @click="togglePet"
+        >
+          <PawPrint :size="20" />
+          <span class="pet-setting-label">会话宠物<small>试用</small></span>
+          <i class="pet-setting-switch" aria-hidden="true" />
+        </button>
+        <button
           v-if="conversation.chatBackground"
           class="info-row"
           @click="perform('reset-background')"
@@ -178,7 +224,7 @@ async function remove() {
       <section class="info-group danger-group" aria-label="管理对话">
         <button
           class="info-row"
-          :disabled="running || deleting"
+          :disabled="running || deleting || petSaving"
           @click="remove"
         >
           <Trash2 :size="20" /><span>{{
@@ -289,6 +335,56 @@ async function remove() {
 .info-row:disabled {
   color: var(--muted);
   opacity: 0.55;
+}
+.pet-setting-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pet-setting-label small {
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--soft);
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.4;
+}
+.pet-setting-switch {
+  position: relative;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 22px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--muted) 32%, var(--panel));
+  transition: background-color 160ms ease;
+}
+.pet-setting-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px #0002;
+  transition: transform 160ms ease;
+}
+.pet-setting[aria-checked="true"] .pet-setting-switch {
+  background: var(--accent);
+}
+.pet-setting[aria-checked="true"] .pet-setting-switch::after {
+  transform: translateX(14px);
+}
+.pet-setting:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pet-setting-switch,
+  .pet-setting-switch::after {
+    transition: none;
+  }
 }
 .danger-group .info-row {
   color: var(--danger);

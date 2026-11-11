@@ -80,6 +80,7 @@ export interface Conversation {
   spaceId?: string;
   summary?: string;
   chatBackground?: string;
+  chatPetEnabled?: boolean;
   pinnedAt?: number;
   unread?: boolean;
   lastMessageAt: number;
