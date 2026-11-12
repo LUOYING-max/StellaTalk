@@ -214,7 +214,7 @@ export async function showTaskCompletionNotification(
     const senderName = previewText(preview?.senderName, 80);
     const content = previewText(preview?.content, 1500);
     const conversationTitle = previewText(preview?.conversationTitle, 80);
-    const title = senderName || "T-link · 任务完成";
+    const title = senderName || "樱绊 · 任务完成";
     const body =
       content || `「${previewText(taskName, 100)}」已完成，点击查看对话。`;
     const avatar = notificationAvatar(preview?.avatar);
@@ -270,7 +270,7 @@ export async function showTaskTestNotification(
     undefined,
     {
       ...preview,
-      senderName: previewText(preview?.senderName, 80) || "T-link",
+      senderName: previewText(preview?.senderName, 80) || "樱绊",
       content:
         previewText(preview?.content, 1500) || "这是一条聊天横幅测试消息。",
     },

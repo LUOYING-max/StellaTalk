@@ -53,6 +53,35 @@ export interface AdminUsersPage {
   totalPages: number;
 }
 
+export interface AdminAnnouncement {
+  id: string;
+  title: string;
+  content: string;
+  level: "info" | "important";
+  actionLabel: string | null;
+  actionUrl: string | null;
+  published: boolean;
+  publishedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminAnnouncementsPage {
+  items: AdminAnnouncement[];
+  total: number;
+  page: number;
+  size: number;
+  totalPages: number;
+}
+
+export interface AdminAnnouncementInput {
+  title: string;
+  content: string;
+  level: "info" | "important";
+  actionLabel: string | null;
+  actionUrl: string | null;
+}
+
 export interface AdminUsersQuery {
   q?: string;
   verification?: "all" | "verified" | "pending";

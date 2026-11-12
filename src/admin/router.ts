@@ -15,6 +15,11 @@ export const adminRouter = createRouter({
       meta: { title: "用户" },
     },
     {
+      path: "/announcements",
+      component: () => import("./views/AnnouncementsView.vue"),
+      meta: { title: "公告" },
+    },
+    {
       path: "/system",
       component: () => import("./views/SystemView.vue"),
       meta: { title: "系统" },
@@ -24,5 +29,5 @@ export const adminRouter = createRouter({
   scrollBehavior: () => ({ top: 0 }),
 });
 adminRouter.afterEach((to) => {
-  document.title = `${String(to.meta.title || "管理后台")} · T-link 管理后台`;
+  document.title = `${String(to.meta.title || "管理后台")} · 樱绊 管理后台`;
 });

@@ -3,8 +3,8 @@
 /* Shared surfaces and spacing, inspired by DSH Go's quiet, content-first UI. */
 :root {
   font-family:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei UI",
-    "PingFang SC", "Microsoft YaHei", sans-serif;
+    "PingFang SC", "Microsoft YaHei", "Noto Sans SC", -apple-system,
+    BlinkMacSystemFont, sans-serif;
   color: var(--ink);
   background: var(--bg);
   color-scheme: light;
@@ -93,7 +93,7 @@
 }
 :root[data-theme="sakura"] {
   color-scheme: light;
-  --bg: #faf8f5;
+  --bg: #fffafa;
   --panel: #ffffff;
   --ink: #1a1a1a;
   --muted: #6b7280;
@@ -103,8 +103,8 @@
   --soft: #f6e8ed;
   --line: #e5e7eb;
   --danger: #b84151;
-  --sidebar: #f0eee8;
-  --list-bg: #f7f3ef;
+  --sidebar: #ffffff;
+  --list-bg: #fffafa;
   --surface-hover: #f4ecec;
   --gold: #b8944c;
   --sakura: #d48a9e;
@@ -1058,6 +1058,56 @@ button svg {
 .el-message-box__message p {
   font-size: calc(13px * var(--ui-font-scale, 1));
 }
+.api-key-risk-dialog {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 32px);
+}
+.api-key-risk-dialog .el-message-box__content {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.api-key-risk-dialog .el-message-box__message p {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.7;
+}
+.api-key-risk-dialog .el-message-box__status {
+  top: 4px;
+  transform: none;
+}
+.api-key-risk-dialog .el-message-box__header,
+.api-key-risk-dialog .el-message-box__btns {
+  flex-shrink: 0;
+}
+.api-key-risk-dialog .el-message-box__btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.api-key-risk-dialog .el-message-box__btns .el-button {
+  flex: 1 1 auto;
+  min-height: 44px;
+  margin: 0;
+  border: 1px solid var(--line);
+  padding: 8px 12px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.api-key-risk-dialog .el-message-box__btns .el-button--primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.api-key-risk-dialog .el-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 .el-button {
   border-radius: 8px !important;
 }
@@ -1170,12 +1220,13 @@ button svg {
   }
 }
 @media (max-width: 760px) {
+  /* Keep page gestures consistent with chat: scroll vertically without zooming. */
   .view-container {
-    touch-action: pan-y pinch-zoom;
+    touch-action: pan-y;
   }
   .view-container :is(.contacts-area, .recent-list, .messages-scroll),
   .page-swipe-viewport {
-    touch-action: pan-y pinch-zoom;
+    touch-action: pan-y;
   }
   .app-shell {
     display: flex;

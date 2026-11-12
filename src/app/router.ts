@@ -4,7 +4,8 @@ import {
   createWebHashHistory,
   createWebHistory,
 } from "vue-router";
-import { initializeAuth } from "../core/auth/session";
+import { authState, initializeAuth } from "../core/auth/session";
+import { hasLegalConsent } from "../core/legal/consent";
 
 // Old shared links used #/ paths; rewrite them before the history is captured.
 if (
@@ -28,6 +29,24 @@ export const router = createRouter({
       name: "login",
       component: () => import("../views/auth/AuthView.vue"),
       meta: { title: "登录", guestOnly: true },
+    },
+    {
+      path: "/legal/terms",
+      name: "legal-terms",
+      component: () => import("../views/legal/LegalDocumentView.vue"),
+      meta: { title: "用户协议", public: true, legalDocument: "terms" },
+    },
+    {
+      path: "/legal/privacy",
+      name: "legal-privacy",
+      component: () => import("../views/legal/LegalDocumentView.vue"),
+      meta: { title: "隐私政策", public: true, legalDocument: "privacy" },
+    },
+    {
+      path: "/legal/consent",
+      name: "legal-consent",
+      component: () => import("../views/legal/LegalConsentView.vue"),
+      meta: { title: "协议确认" },
     },
     {
       path: "/chats",
@@ -85,6 +104,11 @@ export const router = createRouter({
       component: () => import("../views/schedules/TaskEditView.vue"),
       meta: { title: "编辑任务" },
     },
+    {
+      path: "/announcements/:id?",
+      component: () => import("../views/announcements/AnnouncementsView.vue"),
+      meta: { title: "系统公告" },
+    },
     { path: "/settings", redirect: "/settings/connections" },
     {
       path: "/settings/computer",
@@ -104,7 +128,7 @@ export const router = createRouter({
     {
       path: "/settings/agent-tools",
       component: () => import("../views/settings/AgentToolsView.vue"),
-      meta: { title: "工具服务" },
+      meta: { title: "MCP 商店" },
     },
     {
       path: "/settings/data",
@@ -116,13 +140,24 @@ export const router = createRouter({
   scrollBehavior: () => ({ top: 0 }),
 });
 router.beforeEach(async (to) => {
+  // Reading the full agreements must work without a session or account API.
+  if (to.meta.public) return;
   const status = await initializeAuth();
   if (to.path === "/login" && status === "authenticated")
-    return { path: "/chats", replace: true };
+    return {
+      path: hasLegalConsent(authState.user?.id) ? "/chats" : "/legal/consent",
+      replace: true,
+    };
   if (to.path !== "/login" && status !== "authenticated")
     return { path: "/login", replace: true };
+  if (
+    status === "authenticated" &&
+    to.path !== "/legal/consent" &&
+    !hasLegalConsent(authState.user?.id)
+  )
+    return { path: "/legal/consent", replace: true };
 });
 
 router.afterEach((to) => {
-  document.title = `${String(to.meta.title || "T-link")} · T-link`;
+  document.title = `${String(to.meta.title || "樱绊")} · 樱绊`;
 });

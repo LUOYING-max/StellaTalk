@@ -6,6 +6,7 @@ import {
 } from "../models";
 import { validateAvatar } from "../../core/media/avatar";
 import { validateCover } from "../../core/media/cover";
+import { isConversationPetId } from "../../core/pet/catalog";
 import {
   mediaHeaderMatches,
   mediaSizeLimit,
@@ -171,8 +172,10 @@ export const shapes = {
     summary: optional(str(100_000)),
     chatBackground: optional({ validate: validateCover }),
     chatPetEnabled: optional(bool),
+    chatPetId: optional({ validate: isConversationPetId }),
     pinnedAt: optional(number()),
     unread: optional(bool),
+    unreadRevision: optional(number(0, Number.MAX_SAFE_INTEGER)),
     lastMessageAt: number(),
     createdAt: number(),
   },

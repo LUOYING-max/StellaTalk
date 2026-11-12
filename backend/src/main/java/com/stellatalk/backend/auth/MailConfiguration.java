@@ -41,8 +41,8 @@ public class MailConfiguration {
                 SimpleMailMessage message = new SimpleMailMessage();
                 message.setFrom(from);
                 message.setTo(recipient);
-                message.setSubject("T-link 邮箱验证码");
-                message.setText("你的 T-link 验证码是：" + code + "\n\n验证码将在 " + expiresInMinutes
+                message.setSubject("樱绊 邮箱验证码");
+                message.setText("你的 樱绊 验证码是：" + code + "\n\n验证码将在 " + expiresInMinutes
                         + " 分钟后失效。若这不是你的操作，请忽略此邮件。");
                 mailSender.send(message);
             }
@@ -52,8 +52,8 @@ public class MailConfiguration {
                 SimpleMailMessage message = new SimpleMailMessage();
                 message.setFrom(from);
                 message.setTo(recipient);
-                message.setSubject("T-link 密码重置验证码");
-                message.setText("你的 T-link 密码重置验证码是：" + code + "\n\n验证码将在 " + expiresInMinutes
+                message.setSubject("樱绊 密码重置验证码");
+                message.setText("你的 樱绊 密码重置验证码是：" + code + "\n\n验证码将在 " + expiresInMinutes
                         + " 分钟后失效。重置密码后，其他设备上的登录会立即失效。"
                         + "若这不是你的操作，请忽略此邮件，并考虑尽快修改密码。");
                 mailSender.send(message);

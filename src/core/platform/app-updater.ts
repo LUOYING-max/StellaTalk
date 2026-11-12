@@ -91,7 +91,7 @@ export function onAppUpdaterEvent(
 
 /** Keep the APK name stable and safe for the native download destination. */
 export function apkFileName(url: string, version: string): string {
-  const fallback = `T-link-${version || "update"}.apk`;
+  const fallback = `樱绊-${version || "update"}.apk`;
   try {
     const name = new URL(url).pathname.split("/").pop() || "";
     const safe = name.replace(/[^A-Za-z0-9._-]/g, "_");

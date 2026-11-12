@@ -219,7 +219,7 @@ public class TaskNotificationsPlugin extends Plugin {
     public void sendMessage(PluginCall call) {
         JSObject result = new JSObject();
         result.put("shown", postMessage(getContext(), call.getInt("id", 1),
-            call.getString("senderName", call.getString("title", "T-link")),
+            call.getString("senderName", call.getString("title", "樱绊")),
             call.getString("body"), call.getString("avatar"),
             call.getString("conversationTitle"), call.getString("conversationId")));
         call.resolve(result);
@@ -241,7 +241,7 @@ public class TaskNotificationsPlugin extends Plugin {
         try {
             ensureChannel(context);
             if (!enabled(context) || id <= 0) return false;
-            String senderName = text(name, "T-link", 80);
+            String senderName = text(name, "樱绊", 80);
             String body = text(content, "收到一条新消息", 1500);
             String conversationTitle = text(groupTitle, "", 80);
             String title = conversationTitle.isEmpty() ? senderName
@@ -261,7 +261,7 @@ public class TaskNotificationsPlugin extends Plugin {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             Notification publicVersion = new NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_stellatalk)
-                .setContentTitle("T-link").setContentText("收到一条新消息")
+                .setContentTitle("樱绊").setContentText("收到一条新消息")
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC).build();
             NotificationCompat.Builder notification = new NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_stellatalk)
@@ -303,7 +303,7 @@ public class TaskNotificationsPlugin extends Plugin {
             String detail = text(body, "请打开定时任务查看运行记录。", 1500);
             Notification publicVersion = new NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_stellatalk)
-                .setContentTitle("定时任务运行提醒").setContentText("打开T-link查看详情")
+                .setContentTitle("定时任务运行提醒").setContentText("打开樱绊查看详情")
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC).build();
             NotificationCompat.Builder notification = new NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_stellatalk)

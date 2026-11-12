@@ -1,6 +1,6 @@
 import { defineStore } from "pinia";
 import { ref, reactive, watch, onScopeDispose } from "vue";
-import { activateAccountDatabase } from "../data/db";
+import { activateAccountDatabase, activeAccountId } from "../data/db";
 import { repository } from "../data/repositories";
 import { credentials } from "../core/security/credentials";
 import { validateRecord } from "../data/repositories/validation";
@@ -68,6 +68,12 @@ export const useWorkspaceStore = defineStore("workspace", () => {
   let accountActivation: Promise<void> | undefined;
   let cloudOperation: Promise<void> | undefined;
   let cloudOperationAccount: ReturnType<typeof currentAccount>;
+  let refreshSequence = 0;
+  let conversationReadRevision = 0;
+  const conversationReads = new Map<
+    string,
+    { revision: number; readThrough: number; unreadRevision: number }
+  >();
 
   function currentAccount() {
     return authState.status === "authenticated" && authState.user?.id
@@ -99,6 +105,9 @@ export const useWorkspaceStore = defineStore("workspace", () => {
     }
   }
   function clearAccountView() {
+    refreshSequence++;
+    conversationReadRevision = 0;
+    conversationReads.clear();
     connections.value = [];
     personas.value = [];
     conversations.value = [];
@@ -252,6 +261,8 @@ export const useWorkspaceStore = defineStore("workspace", () => {
   }
   async function refresh() {
     const account = currentAccount();
+    const sequence = ++refreshSequence;
+    const readRevision = conversationReadRevision;
     try {
       const data = await repository.all();
       assertAccount(account);
@@ -261,6 +272,18 @@ export const useWorkspaceStore = defineStore("workspace", () => {
       assertAccount(account);
       const preferences = await repository.getSettings();
       assertAccount(account);
+      if (sequence !== refreshSequence) return;
+      // A refresh may have read its snapshot before the open chat was read.
+      for (const conversation of data.conversations) {
+        const receipt = conversationReads.get(conversation.id);
+        if (
+          receipt &&
+          receipt.revision > readRevision &&
+          (conversation.unreadRevision ?? 0) <= receipt.unreadRevision &&
+          conversation.lastMessageAt <= receipt.readThrough
+        )
+          conversation.unread = false;
+      }
       connections.value = data.connections;
       personas.value = data.personas;
       conversations.value = data.conversations.sort(
@@ -279,12 +302,44 @@ export const useWorkspaceStore = defineStore("workspace", () => {
       storageError.value = "";
     } catch (error) {
       assertAccount(account);
+      if (sequence !== refreshSequence) return;
       storageError.value =
         error instanceof Error
           ? error.message
           : "本地数据库暂时不可用，请检查浏览器存储权限。";
       throw error;
     }
+  }
+  async function markConversationRead(
+    id: string,
+    readThrough: number,
+    unreadRevision = 0,
+  ) {
+    const account = currentAccount();
+    const databaseAccount = activeAccountId();
+    const accepted = await repository.markConversationRead(
+      id,
+      readThrough,
+      unreadRevision,
+    );
+    assertAccount(account);
+    if (!accepted || databaseAccount !== activeAccountId()) return false;
+    conversationReads.set(id, {
+      revision: ++conversationReadRevision,
+      unreadRevision,
+      readThrough: Math.max(
+        readThrough,
+        conversationReads.get(id)?.readThrough ?? 0,
+      ),
+    });
+    const conversation = conversations.value.find((item) => item.id === id);
+    if (
+      conversation &&
+      (conversation.unreadRevision ?? 0) === unreadRevision &&
+      conversation.lastMessageAt <= readThrough
+    )
+      conversation.unread = false;
+    return true;
   }
   async function init() {
     const accountId = authState.user?.id;
@@ -411,6 +466,7 @@ export const useWorkspaceStore = defineStore("workspace", () => {
     toast,
     notify,
     refresh,
+    markConversationRead,
     init,
     activateAccount,
     setSettings,

@@ -1,3 +1,5 @@
+import type { ConversationPetId } from "../../core/pet/catalog";
+
 export type ProviderType = "openai" | "anthropic" | "gemini";
 export interface AiConnection {
   id: string;
@@ -81,8 +83,10 @@ export interface Conversation {
   summary?: string;
   chatBackground?: string;
   chatPetEnabled?: boolean;
+  chatPetId?: ConversationPetId;
   pinnedAt?: number;
   unread?: boolean;
+  unreadRevision?: number;
   lastMessageAt: number;
   createdAt: number;
 }

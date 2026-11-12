@@ -103,7 +103,7 @@ async function showUpdate(result: UpdateCheck, force = false) {
   const status = await readUpdaterStatus().catch(() => undefined);
   if (!disposed && status && !status.canInstall) {
     phase.value = "permission";
-    message.value = "系统需要先允许T-link安装应用，更新才能继续。";
+    message.value = "系统需要先允许樱绊安装应用，更新才能继续。";
   }
 }
 
@@ -151,7 +151,7 @@ async function startUpdate() {
     });
     if (result.state === "permissionRequired") {
       phase.value = "permission";
-      message.value = "请先允许T-link安装未知来源应用，然后返回继续更新。";
+      message.value = "请先允许樱绊安装未知来源应用，然后返回继续更新。";
     }
   } catch (cause) {
     phase.value = "error";
@@ -163,12 +163,12 @@ async function startUpdate() {
 async function openInstallSettings() {
   try {
     await openInstallPermissionSettings();
-    message.value = "已打开系统设置，请允许T-link安装应用后返回这里继续。";
+    message.value = "已打开系统设置，请允许樱绊安装应用后返回这里继续。";
   } catch (cause) {
     message.value =
       cause instanceof Error
         ? cause.message
-        : "无法打开系统设置，请手动前往「设置 → 应用 → T-link → 安装未知应用」。";
+        : "无法打开系统设置，请手动前往「设置 → 应用 → 樱绊 → 安装未知应用」。";
   }
 }
 
@@ -199,7 +199,7 @@ function close() {
           <Download :size="20" />
         </span>
         <div>
-          <strong>T-link {{ update.latestVersion }}</strong>
+          <strong>樱绊 {{ update.latestVersion }}</strong>
           <p>当前版本 {{ update.currentVersion }}，新版本已经可以安装。</p>
         </div>
       </div>

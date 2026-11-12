@@ -37,7 +37,7 @@ const component = defineAsyncComponent(
     "
     class="topbar"
   >
-    <span class="wordmark">T-link</span
+    <span class="wordmark">樱绊</span
     ><span>{{ previewRoute.meta.title }}</span>
   </header>
   <div class="swipe-preview-content"><component :is="component" /></div>

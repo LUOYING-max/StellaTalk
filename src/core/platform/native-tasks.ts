@@ -646,7 +646,10 @@ async function importResult(result: NativeTaskResult): Promise<boolean> {
           ...(messages.some(
             (item) => item.senderType === "assistant" && item.status === "sent",
           )
-            ? { unread: true }
+            ? {
+                unread: true,
+                unreadRevision: (conversation.unreadRevision ?? 0) + 1,
+              }
             : {}),
         });
       } else if (result.run.conversationId) {
