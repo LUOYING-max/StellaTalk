@@ -12,7 +12,9 @@ export async function loadChatBackground(
 ): Promise<HTMLImageElement> {
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type))
     throw new Error("聊天背景仅支持 JPEG、PNG 或 WebP 图片。");
-  const source = await prepareCover(file);
+  const source = await prepareCover(file, {
+    inputTypes: ["image/jpeg", "image/png", "image/webp"],
+  });
   return new Promise((resolve, reject) => {
     const image = new Image();
     image.onload = () => resolve(image);

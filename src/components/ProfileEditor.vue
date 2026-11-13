@@ -215,7 +215,7 @@ onBeforeUnmount(() => {
         <input
           ref="coverInput"
           type="file"
-          accept="image/jpeg,image/png,image/webp,image/gif"
+          accept="image/*"
           aria-label="我的主页封面文件"
           hidden
           @change="upload('cover', $event)"
