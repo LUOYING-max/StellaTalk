@@ -37,6 +37,8 @@ public class NativeTaskSchedulerPlugin extends Plugin {
         operations.execute(() -> {
             try {
                 synchronized (LOCK) {
+                    JSONArray legacy = NativeTaskStore.discardLegacy(getContext());
+                    if (legacy != null) cancelAlarms(getContext(), legacy);
                     if (!NativeTaskService.isRunning()) NativeTaskStore.recoverInterrupted(getContext());
                     reschedule(getContext());
                 }
@@ -202,6 +204,49 @@ public class NativeTaskSchedulerPlugin extends Plugin {
         return result;
     }
 
+    @PluginMethod public void setAccount(PluginCall call) {
+        final String accountId = call.getData().optString("accountId", null);
+        operations.execute(() -> {
+            if (disposed) { call.reject("应用页面已关闭。", "NATIVE_TASK_BRIDGE_DESTROYED"); return; }
+            try {
+                synchronized (LOCK) {
+                    Context context = getContext().getApplicationContext();
+                    JSONArray previous = NativeTaskStore.setAccount(context, accountId);
+                    if (previous != null) {
+                        // The owner reset is persisted before cancelling alarms. A late worker
+                        // can no longer finish, even if its HTTP request was already in flight.
+                        cancelAlarms(context, previous);
+                        armRecovery(context, 0);
+                    }
+                    JSObject result = new JSObject();
+                    result.put("accountId", accountId);
+                    result.put("changed", previous != null);
+                    call.resolve(result);
+                }
+            } catch (Exception ignored) { call.reject("无法确认系统任务所属账号。", "NATIVE_TASK_ACCOUNT"); }
+        });
+    }
+
+    @PluginMethod public void clearAccount(PluginCall call) {
+        final String accountId = call.getData().optString("accountId", null);
+        operations.execute(() -> {
+            if (disposed) { call.reject("应用页面已关闭。", "NATIVE_TASK_BRIDGE_DESTROYED"); return; }
+            try {
+                synchronized (LOCK) {
+                    Context context = getContext().getApplicationContext();
+                    JSONArray previous = NativeTaskStore.clearAccount(context, accountId);
+                    if (previous != null) {
+                        cancelAlarms(context, previous);
+                        armRecovery(context, 0);
+                    }
+                    JSObject result = new JSObject();
+                    result.put("cleared", previous != null);
+                    call.resolve(result);
+                }
+            } catch (Exception ignored) { call.reject("无法清理旧账号系统任务。", "NATIVE_TASK_STORAGE"); }
+        });
+    }
+
     @PluginMethod public void sync(PluginCall call) {
         final JSONObject input = call.getData();
         operations.execute(() -> {
@@ -225,6 +270,7 @@ public class NativeTaskSchedulerPlugin extends Plugin {
                 }
                 Context context = getContext().getApplicationContext();
                 synchronized (LOCK) {
+                    NativeTaskStore.assertAccount(context, input.optString("accountId", null));
                     JSONArray previous = NativeTaskStore.getTasks(context);
                     // Native serialization, rather than wall-clock order, owns revisions across restarts.
                     long durableRevision = Math.max(revision, NativeTaskStore.getRevision(context) + 1);
@@ -257,12 +303,14 @@ public class NativeTaskSchedulerPlugin extends Plugin {
     }
 
     @PluginMethod public void getStatus(PluginCall call) {
+        final String accountId = call.getData().optString("accountId", "");
         operations.execute(() -> {
             try {
                 synchronized (LOCK) {
+                    if (!accountId.isEmpty()) NativeTaskStore.assertAccount(getContext(), accountId);
                     // Permissions may be revoked and restored between JS polls. Re-register durable
                     // alarms even when the JS snapshot fingerprint is unchanged, without asking permission.
-                    if (!NativeTaskService.isRunning()) {
+                    if (!accountId.isEmpty() && !NativeTaskService.isRunning()) {
                         try { reschedule(getContext()); }
                         catch (Exception ignored) { recordError(getContext(), "RESCHEDULE_FAILED"); }
                     }
@@ -274,9 +322,11 @@ public class NativeTaskSchedulerPlugin extends Plugin {
     }
 
     @PluginMethod public void drainResults(PluginCall call) {
+        final String accountId = call.getData().optString("accountId", null);
         operations.execute(() -> {
             try {
                 synchronized (LOCK) {
+                    NativeTaskStore.assertAccount(getContext(), accountId);
                     JSObject result = new JSObject();
                     result.put("results", NativeTaskStore.drainResults(getContext()));
                     call.resolve(result);
@@ -286,11 +336,15 @@ public class NativeTaskSchedulerPlugin extends Plugin {
     }
 
     @PluginMethod public void ackResults(PluginCall call) {
+        final String accountId = call.getData().optString("accountId", null);
         JSONArray ids = call.getData().optJSONArray("ids");
         if (ids == null) { call.reject("确认记录无效。", "NATIVE_TASK_INVALID"); return; }
         operations.execute(() -> {
             try {
-                synchronized (LOCK) { NativeTaskStore.ackResults(getContext(), ids); }
+                synchronized (LOCK) {
+                    NativeTaskStore.assertAccount(getContext(), accountId);
+                    NativeTaskStore.ackResults(getContext(), ids);
+                }
                 call.resolve();
             } catch (Exception ignored) { call.reject("无法确认定时消息。", "NATIVE_TASK_STORAGE"); }
         });

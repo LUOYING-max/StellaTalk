@@ -3,8 +3,12 @@
 /* Shared surfaces and spacing, inspired by DSH Go's quiet, content-first UI. */
 :root {
   font-family:
-    "PingFang SC", "Microsoft YaHei", "Noto Sans SC", -apple-system,
-    BlinkMacSystemFont, sans-serif;
+    "PingFang SC",
+    "Microsoft YaHei",
+    "Noto Sans SC",
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
   color: var(--ink);
   background: var(--bg);
   color-scheme: light;
@@ -59,19 +63,20 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #1c2029;
-  --panel: #252b36;
-  --ink: #e6eaf2;
-  --muted: #a6afbf;
-  --accent: #b0c3ef;
-  --accent-hover: #cedbfa;
+  --bg: #151d2c;
+  --panel: #1e293b;
+  --ink: #edf0f9;
+  --muted: #adb9cc;
+  --accent: #d0d9f2;
+  --accent-hover: #e3e8fa;
   --on-accent: #202d46;
-  --soft: #303a4c;
-  --line: #394252;
+  --soft: #2a3850;
+  --line: #3b4960;
   --danger: #f29292;
-  --sidebar: #202630;
-  --list-bg: #202630;
-  --surface-hover: #303746;
+  --sidebar: #182132;
+  --list-bg: #192335;
+  --surface-hover: #2b3950;
+  --gold: #d8c9a3;
   --shadow: 0 8px 28px #00000018;
 }
 :root[data-theme="starry"] {
@@ -293,6 +298,10 @@ button svg {
   gap: calc(10px * var(--ui-space-scale, 1));
   min-width: 0;
   max-width: 800px;
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+  background: transparent;
 }
 .sidebar-profile {
   position: relative;
@@ -302,6 +311,10 @@ button svg {
   height: 42px;
   margin: 0 auto 5px;
   border-radius: 8px;
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+  background: transparent;
 }
 .sidebar-profile .user-avatar {
   border-radius: 50%;
@@ -347,22 +360,6 @@ button svg {
   gap: calc(6px * var(--ui-space-scale, 1));
   color: var(--danger);
   font-size: calc(12px * var(--ui-font-scale, 1));
-}
-.topbar-back {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  color: var(--ink);
-  background: var(--panel);
-  border: 0;
-  padding: 0;
-  cursor: pointer;
-}
-.topbar-section {
-  font-size: 13px;
-  font-weight: 500;
 }
 .desktop-nav {
   display: grid;
@@ -435,17 +432,6 @@ button svg {
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-}
-.topbar {
-  display: none;
-  align-items: center;
-  gap: calc(20px * var(--ui-space-scale, 1));
-  padding: 0 calc(28px * var(--ui-space-scale, 1));
-  height: 56px;
-  min-height: 56px;
-  border-bottom: 1px solid var(--line);
-  font-size: calc(12px * var(--ui-font-scale, 1));
-  color: var(--muted);
 }
 .wordmark {
   color: var(--ink);
@@ -538,6 +524,16 @@ button svg {
   position: relative;
   overflow: hidden;
 }
+:root[data-theme="dark"] .conversation-detail {
+  background-image:
+    radial-gradient(ellipse at 90% 3%, #b8c9ed0d, transparent 52%),
+    radial-gradient(ellipse at 4% 100%, #b5acd00a, transparent 50%);
+}
+:root[data-theme="dark"]
+  .conversation-detail
+  > .conversation:not(.has-chat-background) {
+  background: transparent;
+}
 :root[data-theme="starry"] .conversation-detail {
   background-image:
     radial-gradient(1px 1px at 12% 17%, #b9ceff80 98%, transparent),
@@ -602,7 +598,9 @@ button svg {
   background: #fafafa;
 }
 .theme-dot[data-preview="dark"] {
-  background: #262626;
+  background:
+    radial-gradient(circle at 66% 33%, #e0e5ef 0 18%, transparent 20%), #192335;
+  border-color: #93a1be;
 }
 .theme-dot[data-preview="starry"] {
   background: #17203c;
@@ -1248,15 +1246,6 @@ button svg {
   .in-chat .main-area {
     padding-bottom: 0;
   }
-  .topbar {
-    display: flex;
-    height: calc(54px + env(safe-area-inset-top));
-    min-height: calc(54px + env(safe-area-inset-top));
-    padding: max(0px, env(safe-area-inset-top)) 16px 0;
-    gap: 10px;
-    border-bottom: 0;
-    background: var(--surface-float);
-  }
   .offline-notice {
     display: flex;
   }
@@ -1329,6 +1318,20 @@ button svg {
   .bottom-nav .active {
     color: var(--accent);
     background: color-mix(in srgb, var(--accent) 10%, transparent);
+  }
+  .bottom-nav-icon {
+    display: inline-flex;
+    position: relative;
+  }
+  .moment-unread-dot {
+    position: absolute;
+    top: -2px;
+    right: -5px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 2px var(--surface-float);
   }
   .in-chat .bottom-nav {
     display: none;

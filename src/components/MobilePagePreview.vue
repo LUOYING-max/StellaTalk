@@ -23,22 +23,14 @@ const component = defineAsyncComponent(
       ? () => import("../views/chat/ConversationInfoView.vue")
       : previewRoute.path === "/settings/computer"
         ? () => import("../views/remote/DshHostsView.vue")
-        : () => import("../views/settings/DataView.vue"),
+        : previewRoute.path === "/moments"
+          ? () => import("../views/moments/MomentsView.vue")
+          : previewRoute.path === "/settings/data"
+            ? () => import("../views/settings/DataView.vue")
+            : () => import("../views/chat/ChatsView.vue"),
 );
 </script>
 
 <template>
-  <header
-    v-if="
-      !previewRoute.meta.conversationInfo &&
-      !['/chats', '/settings/computer', '/settings/data'].includes(
-        previewRoute.path,
-      )
-    "
-    class="topbar"
-  >
-    <span class="wordmark">樱绊</span
-    ><span>{{ previewRoute.meta.title }}</span>
-  </header>
   <div class="swipe-preview-content"><component :is="component" /></div>
 </template>

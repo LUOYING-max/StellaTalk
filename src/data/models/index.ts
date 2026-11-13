@@ -52,6 +52,8 @@ export interface Persona {
   id: string;
   name: string;
   avatar: string;
+  // A private inline bitmap; absent or empty keeps the default Moments cover.
+  cover?: string;
   description: string;
   systemPrompt: string;
   // 独立于会话历史的长期记忆，兼容尚未包含此字段的本地角色。
@@ -250,6 +252,7 @@ export interface GeneratedImage {
   // Base64 payload without the data: URI prefix.
   data: string;
   name?: string;
+  kind?: "image" | "sticker";
 }
 export interface ToolDefinition {
   name: string;
@@ -280,7 +283,7 @@ export interface CompletionChunk {
   content: string;
   usage?: TokenUsage;
   done?: boolean;
-  // Image parts returned by image-capable models (Gemini, OpenRouter, etc.).
+  // Image parts returned by models or successfully executed media tools.
   images?: GeneratedImage[];
   // Complete calls are emitted once, after the provider response ends.
   toolCalls?: ToolCall[];

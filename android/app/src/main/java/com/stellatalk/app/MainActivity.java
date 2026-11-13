@@ -14,6 +14,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(SecureCredentialsPlugin.class);
         registerPlugin(TaskNotificationsPlugin.class);
         registerPlugin(ProactiveInboxPlugin.class);
+        registerPlugin(MomentsInboxPlugin.class);
         registerPlugin(NativeTaskSchedulerPlugin.class);
         registerPlugin(BackgroundExecutionPlugin.class);
         registerPlugin(GlmHttpPlugin.class);
@@ -53,11 +54,13 @@ public class MainActivity extends BridgeActivity {
     public void onStart() {
         super.onStart();
         ProactiveInboxPlugin.foreground = true;
+        MomentsInboxPlugin.foreground = true;
     }
 
     @Override
     public void onStop() {
         ProactiveInboxPlugin.foreground = false;
+        MomentsInboxPlugin.foreground = false;
         super.onStop();
     }
 

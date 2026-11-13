@@ -26,6 +26,8 @@ export interface McpCallResult {
   isError: boolean;
 }
 const root = "/me/agent/mcp";
+let configurationVersion = 0;
+export const mcpConfigurationVersion = () => configurationVersion;
 function identifier(id: string) {
   if (!/^[a-zA-Z0-9_-]{1,100}$/.test(id))
     throw new AuthApiError("工具服务标识无效。", "VALIDATION");
@@ -45,7 +47,7 @@ async function request<T>(path: string, options: RequestInit): Promise<T> {
 export function listMcpServers(signal?: AbortSignal): Promise<McpServer[]> {
   return request("/servers", { method: "GET", signal });
 }
-export function saveMcpServer(
+export async function saveMcpServer(
   input: {
     id: string;
     name: string;
@@ -56,11 +58,13 @@ export function saveMcpServer(
   signal?: AbortSignal,
 ): Promise<McpServer> {
   const { id, ...body } = input;
-  return request(`/servers/${identifier(id)}`, {
+  const saved = await request<McpServer>(`/servers/${identifier(id)}`, {
     method: "PUT",
     body: JSON.stringify(body),
     signal,
   });
+  configurationVersion++;
+  return saved;
 }
 export async function deleteMcpServer(
   id: string,
@@ -72,6 +76,7 @@ export async function deleteMcpServer(
       ? AbortSignal.any([signal, AbortSignal.timeout(45_000)])
       : AbortSignal.timeout(45_000),
   });
+  configurationVersion++;
 }
 export function testMcpServer(
   id: string,
@@ -94,6 +99,18 @@ export function callMcpTool(
   return request("/call", {
     method: "POST",
     body: JSON.stringify({ serverId, toolName, arguments: args }),
+    signal,
+  });
+}
+
+/** The authenticated backend validates DNS, redirects, MIME and byte limits. */
+export function fetchMcpImage(
+  url: string,
+  signal: AbortSignal,
+): Promise<{ mimeType: string; data: string }> {
+  return request("/media", {
+    method: "POST",
+    body: JSON.stringify({ url }),
     signal,
   });
 }

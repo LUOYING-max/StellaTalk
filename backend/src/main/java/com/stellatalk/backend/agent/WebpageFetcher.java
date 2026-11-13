@@ -65,8 +65,14 @@ public class WebpageFetcher {
     }
 
     public Page fetch(String raw) {
-        long deadline = System.nanoTime() + TIMEOUT_NANOS;
+        return fetch(raw,false);
+    }
+    /** The media path shares IP binding and TLS validation, with HTTPS only and no redirects. */
+    public Page fetchMedia(String raw){return fetch(raw,true);}
+    private Page fetch(String raw,boolean imageOnly) {
+        long deadline = System.nanoTime() + (imageOnly?TimeUnit.SECONDS.toNanos(20):TIMEOUT_NANOS);
         URI url = WebpageEndpointPolicy.validate(raw);
+        if(imageOnly && (!"https".equals(url.getScheme()) || URI.create(raw).getRawFragment()!=null))throw WebpageEndpointPolicy.invalid();
         try {
             for (int hop = 0; hop <= 3; hop++) {
                 String host = url.getHost();
@@ -97,13 +103,14 @@ public class WebpageFetcher {
                             String path = url.getRawPath().isEmpty() ? "/" : url.getRawPath();
                             if (url.getRawQuery() != null) path += "?" + url.getRawQuery();
                             String request = "GET " + URI.create(path).toASCIIString() + " HTTP/1.1\r\nHost: " + url.getHost()
-                                    + "\r\nUser-Agent: StellaTalk-WebReader/1.0\r\nAccept: text/html, application/xhtml+xml, text/plain;q=0.9"
+                                    + (imageOnly?"\r\nUser-Agent: StellaTalk-MediaReader/1.0\r\nAccept: image/png,image/jpeg,image/webp,image/gif":"\r\nUser-Agent: StellaTalk-WebReader/1.0\r\nAccept: text/html, application/xhtml+xml, text/plain;q=0.9")
                                     + "\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n";
                             connected.getOutputStream().write(request.getBytes(StandardCharsets.US_ASCII));
                             connected.getOutputStream().flush();
                             InputStream input = connected.getInputStream();
                             Response response = headers(input);
                             if (List.of(301, 302, 303, 307, 308).contains(response.status())) {
+                                if(imageOnly)throw redirectFailure();
                                 if (hop == 3 || !response.headers().containsKey("location")) throw redirectFailure();
                                 try { url = WebpageEndpointPolicy.validate(url.resolve(response.headers().get("location")).toASCIIString()); }
                                 catch (IllegalArgumentException exception) { throw redirectFailure(); }
@@ -112,9 +119,10 @@ public class WebpageFetcher {
                             if (response.status() != 200) throw statusFailure(response.status());
                             String type = response.headers().getOrDefault("content-type", "");
                             String media = type.split(";", 2)[0].trim().toLowerCase(Locale.ROOT);
-                            if (!List.of("text/html", "application/xhtml+xml", "text/plain").contains(media))
+                            if (!(imageOnly?List.of("image/png","image/jpeg","image/webp","image/gif"):List.of("text/html", "application/xhtml+xml", "text/plain")).contains(media))
                                 throw new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "WEBPAGE_UNSUPPORTED_TYPE", "该链接不是可读取的 HTML 或纯文本网页。");
-                            InputStream body = new WireLimit(input);
+                            int maximum=imageOnly?(media.equals("image/gif")?5:2)*1024*1024:MAX_BODY;
+                            InputStream body = new WireLimit(input,imageOnly?maximum+65536:2*MAX_BODY);
                             String transfer = response.headers().get("transfer-encoding");
                             String length = response.headers().get("content-length");
                             if (transfer != null) {
@@ -122,16 +130,18 @@ public class WebpageFetcher {
                                 body = new Chunks(body);
                             } else if (length != null) {
                                 if (!length.matches("[0-9]{1,18}")) throw malformed();
+                                if(imageOnly && Long.parseLong(length)>maximum)throw mediaTooLarge();
                                 body = new FixedLength(body, Long.parseLong(length));
                             }
                             String encoding = response.headers().getOrDefault("content-encoding", "identity");
-                            if (encoding.equalsIgnoreCase("gzip")) body = new GZIPInputStream(body);
+                            if (!imageOnly && encoding.equalsIgnoreCase("gzip")) body = new GZIPInputStream(body);
                             else if (!encoding.equalsIgnoreCase("identity"))
                                 throw new ApiException(HttpStatus.BAD_GATEWAY, "WEBPAGE_UNSUPPORTED_ENCODING", "网页使用了当前不支持的压缩格式。");
-                            byte[] bytes = body.readNBytes(MAX_BODY + 1);
+                            byte[] bytes = body.readNBytes(maximum + 1);
                             remaining(deadline);
-                            boolean truncated = bytes.length > MAX_BODY;
-                            if (truncated) bytes = java.util.Arrays.copyOf(bytes, MAX_BODY);
+                            boolean truncated = bytes.length > maximum;
+                            if (truncated && imageOnly)throw mediaTooLarge();
+                            if (truncated) bytes = java.util.Arrays.copyOf(bytes, maximum);
                             return new Page(url, type, bytes, truncated);
                         }
                     } finally { expiry.cancel(false); }
@@ -207,14 +217,15 @@ public class WebpageFetcher {
 
     private static final class WireLimit extends FilterInputStream {
         int count;
-        WireLimit(InputStream input) { super(input); }
+        final int maximum;
+        WireLimit(InputStream input,int maximum) { super(input);this.maximum=maximum; }
         private void add(int length) {
-            if (length > 0 && (count += length) > 2 * MAX_BODY)
+            if (length > 0 && (count += length) > maximum)
                 throw new ApiException(HttpStatus.BAD_GATEWAY, "WEBPAGE_TOO_LARGE", "网页传输数据过大，请选择正文页面。");
         }
         @Override public int read() throws IOException { int value = in.read(); if (value >= 0) add(1); return value; }
         @Override public int read(byte[] bytes, int offset, int length) throws IOException {
-            int read = in.read(bytes, offset, Math.min(length, 2 * MAX_BODY - count + 1)); add(read); return read;
+            int read = in.read(bytes, offset, Math.min(length, maximum - count + 1)); add(read); return read;
         }
     }
 
@@ -266,6 +277,7 @@ public class WebpageFetcher {
     private static ApiException dnsFailure() { return new ApiException(HttpStatus.BAD_GATEWAY, "WEBPAGE_DNS_FAILED", "无法解析网页域名，请检查链接。"); }
     private static ApiException redirectFailure() { return new ApiException(HttpStatus.BAD_GATEWAY, "WEBPAGE_REDIRECT_ERROR", "网页重定向无效或次数过多。"); }
     private static ApiException malformed() { return new ApiException(HttpStatus.BAD_GATEWAY, "WEBPAGE_INVALID_RESPONSE", "网页服务器返回了无法读取的 HTTP 响应。"); }
+    private static ApiException mediaTooLarge(){return new ApiException(HttpStatus.PAYLOAD_TOO_LARGE,"MCP_MEDIA_TOO_LARGE","图片超过大小限制，请选择较小的图片。");}
     private static ApiException statusFailure(int status) {
         if (status == 401 || status == 403) return new ApiException(HttpStatus.BAD_GATEWAY, "WEBPAGE_ACCESS_DENIED",
                 "目标网站拒绝公开读取（HTTP " + status + "），可能要求登录或人机验证，尚未获取正文。可以粘贴网页正文继续。");

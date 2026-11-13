@@ -70,6 +70,11 @@ export const useWorkspaceStore = defineStore("workspace", () => {
   let cloudOperationAccount: ReturnType<typeof currentAccount>;
   let refreshSequence = 0;
   let conversationReadRevision = 0;
+  let conversationPetRevision = 0;
+  const conversationPetChanges = new Map<
+    string,
+    { revision: number; enabled: boolean }
+  >();
   const conversationReads = new Map<
     string,
     { revision: number; readThrough: number; unreadRevision: number }
@@ -108,6 +113,8 @@ export const useWorkspaceStore = defineStore("workspace", () => {
     refreshSequence++;
     conversationReadRevision = 0;
     conversationReads.clear();
+    conversationPetRevision = 0;
+    conversationPetChanges.clear();
     connections.value = [];
     personas.value = [];
     conversations.value = [];
@@ -263,6 +270,7 @@ export const useWorkspaceStore = defineStore("workspace", () => {
     const account = currentAccount();
     const sequence = ++refreshSequence;
     const readRevision = conversationReadRevision;
+    const petRevision = conversationPetRevision;
     try {
       const data = await repository.all();
       assertAccount(account);
@@ -275,6 +283,11 @@ export const useWorkspaceStore = defineStore("workspace", () => {
       if (sequence !== refreshSequence) return;
       // A refresh may have read its snapshot before the open chat was read.
       for (const conversation of data.conversations) {
+        // A background refresh can finish after the switch has been saved.
+        // Do not restore the old snapshot and bring a closed pet back.
+        const petChange = conversationPetChanges.get(conversation.id);
+        if (petChange && petChange.revision > petRevision)
+          conversation.chatPetEnabled = petChange.enabled;
         const receipt = conversationReads.get(conversation.id);
         if (
           receipt &&
@@ -309,6 +322,19 @@ export const useWorkspaceStore = defineStore("workspace", () => {
           : "本地数据库暂时不可用，请检查浏览器存储权限。";
       throw error;
     }
+  }
+  async function setConversationPetEnabled(id: string, enabled: boolean) {
+    const account = currentAccount();
+    const databaseAccount = activeAccountId();
+    await repository.setConversationPetEnabled(id, enabled);
+    assertAccount(account);
+    if (databaseAccount !== activeAccountId()) return;
+    conversationPetChanges.set(id, {
+      revision: ++conversationPetRevision,
+      enabled,
+    });
+    const conversation = conversations.value.find((item) => item.id === id);
+    if (conversation) conversation.chatPetEnabled = enabled;
   }
   async function markConversationRead(
     id: string,
@@ -466,6 +492,7 @@ export const useWorkspaceStore = defineStore("workspace", () => {
     toast,
     notify,
     refresh,
+    setConversationPetEnabled,
     markConversationRead,
     init,
     activateAccount,

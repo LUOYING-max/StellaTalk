@@ -37,6 +37,7 @@ public class TaskNotificationsPlugin extends Plugin {
     private static final String CHANNEL_ID = "stellatalk-task-results-v2";
     private static final String OPEN_ACTION = "com.stellatalk.app.TASK_MESSAGE_OPEN";
     private static final String CONVERSATION_EXTRA = "stellatalk.task.conversation";
+    private static final String MOMENT_EXTRA = "stellatalk.moment.id";
     private JSObject launchAction;
 
     @Override
@@ -65,7 +66,14 @@ public class TaskNotificationsPlugin extends Plugin {
         }
         if (!OPEN_ACTION.equals(intent.getAction())) return null;
         String conversation = intent.getStringExtra(CONVERSATION_EXTRA);
+        String moment = intent.getStringExtra(MOMENT_EXTRA);
         intent.removeExtra(CONVERSATION_EXTRA);
+        intent.removeExtra(MOMENT_EXTRA);
+        if (moment != null && !moment.isEmpty() && moment.length() <= 300) {
+            JSObject event = new JSObject();
+            event.put("momentId", moment);
+            return event;
+        }
         if (conversation == null || conversation.isEmpty() || conversation.length() > 300) return null;
         JSObject event = new JSObject();
         event.put("conversationId", conversation);
@@ -218,6 +226,13 @@ public class TaskNotificationsPlugin extends Plugin {
     @PluginMethod
     public void sendMessage(PluginCall call) {
         JSObject result = new JSObject();
+        String moment = call.getString("momentId");
+        if (moment != null) {
+            result.put("shown", MomentsInboxPlugin.postOnce(getContext(), call.getString("momentAccountId"),
+                moment, call.getString("senderName"), call.getString("body"), call.getString("avatar")));
+            call.resolve(result);
+            return;
+        }
         result.put("shown", postMessage(getContext(), call.getInt("id", 1),
             call.getString("senderName", call.getString("title", "樱绊")),
             call.getString("body"), call.getString("avatar"),
@@ -238,6 +253,18 @@ public class TaskNotificationsPlugin extends Plugin {
     /** Show the actual AI avatar in compact, expanded and heads-up message content. */
     static boolean postMessage(Context context, int id, String name, String content,
         String avatarData, String groupTitle, String conversationId) {
+        return postMessage(context, id, name, content, avatarData, groupTitle, conversationId, null);
+    }
+
+    /** A distinct card and deep link for every published post. */
+    static boolean postMoment(Context context, int id, String name, String content,
+        String avatarData, String momentId) {
+        if (momentId == null || momentId.isEmpty() || momentId.length() > 300) return false;
+        return postMessage(context, id, name, content, avatarData, "", null, momentId);
+    }
+
+    private static boolean postMessage(Context context, int id, String name, String content,
+        String avatarData, String groupTitle, String conversationId, String momentId) {
         try {
             ensureChannel(context);
             if (!enabled(context) || id <= 0) return false;
@@ -246,6 +273,7 @@ public class TaskNotificationsPlugin extends Plugin {
             String conversationTitle = text(groupTitle, "", 80);
             String title = conversationTitle.isEmpty() ? senderName
                 : senderName + " · " + conversationTitle;
+            if (momentId != null) title = senderName + " 发布了新动态";
             Bitmap avatar = avatar(avatarData, senderName);
             RemoteViews compact = messageView(context, R.layout.notification_ai_message,
                 title, body, avatar);
@@ -257,6 +285,7 @@ public class TaskNotificationsPlugin extends Plugin {
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
             if (conversationId != null && conversationId.length() <= 300)
                 intent.putExtra(CONVERSATION_EXTRA, conversationId);
+            if (momentId != null) intent.putExtra(MOMENT_EXTRA, momentId);
             PendingIntent tap = PendingIntent.getActivity(context, id, intent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             Notification publicVersion = new NotificationCompat.Builder(context, CHANNEL_ID)
@@ -279,6 +308,7 @@ public class TaskNotificationsPlugin extends Plugin {
                 .setContentIntent(tap);
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O)
                 notification.setDefaults(Notification.DEFAULT_ALL);
+            if (momentId != null) notification.setOnlyAlertOnce(true);
             NotificationManagerCompat.from(context).notify(id, notification.build());
             return true;
         } catch (Exception ignored) {

@@ -160,7 +160,14 @@ function dimensionsValid(width: number, height: number): boolean {
 export async function prepareImageAttachment(
   file: Blob,
   kind: "image" | "sticker" = "image",
+  options: { signal?: AbortSignal; current?: () => boolean } = {},
 ): Promise<MessageAttachment> {
+  const check = () => {
+    options.signal?.throwIfAborted();
+    if (options.current && !options.current())
+      throw new Error("图片处理已停止。");
+  };
+  check();
   if (
     !IMAGE_MIME_TYPES.includes(file.type as (typeof IMAGE_MIME_TYPES)[number])
   )
@@ -175,6 +182,7 @@ export async function prepareImageAttachment(
         : "图片不能为空或超过 20 MB。",
     );
   const bytes = await readBlobBytes(file);
+  check();
   if (!mediaHeaderMatches(file.type, bytes))
     throw new Error("文件内容与图片格式不符，请重新选择图片。");
   // Bound formats with fixed dimension headers before asking the browser to decode.
@@ -192,6 +200,7 @@ export async function prepareImageAttachment(
   const image = await decodeImage(
     `data:${file.type};base64,${bytesBase64(bytes)}`,
   );
+  check();
   const width = image.naturalWidth;
   const height = image.naturalHeight;
   if (!dimensionsValid(width, height))
@@ -222,6 +231,7 @@ export async function prepareImageAttachment(
         const candidate = await new Promise<Blob | null>((resolve) =>
           canvas.toBlob(resolve, "image/webp", quality),
         );
+        check();
         if (
           candidate &&
           candidate.size > 0 &&
@@ -246,10 +256,13 @@ export async function prepareImageAttachment(
       (output.type === "image/png" ? ".png" : ".webp");
   }
   const { repository } = await import("../../data/repositories");
+  check();
   return repository.saveMedia(output, {
     kind,
     name: name || "图片",
     width: outputWidth,
     height: outputHeight,
+    current: () =>
+      !options.signal?.aborted && (!options.current || options.current()),
   });
 }

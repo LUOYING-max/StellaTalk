@@ -5,11 +5,17 @@ import { ArrowLeft, Download, LoaderCircle, Share2 } from "lucide-vue-next";
 import type { MessageAttachment } from "../data/models";
 import { canShareMediaFile, exportMediaFile } from "../core/platform/files";
 
-const props = defineProps<{
-  attachment: MessageAttachment;
-  source: string;
-  blob: Blob;
-}>();
+const props = withDefaults(
+  defineProps<{
+    attachment: MessageAttachment;
+    source: string;
+    blob?: Blob;
+    loading?: boolean;
+    loadError?: string;
+    returnLabel?: string;
+  }>(),
+  { blob: undefined, loading: false, loadError: "", returnLabel: "返回聊天" },
+);
 const emit = defineEmits<{ close: [] }>();
 const panel = ref<HTMLElement>();
 const closeButton = ref<HTMLButtonElement>();
@@ -28,7 +34,7 @@ const filename = computed(() => {
   return `${name}.${extension === "jpeg" ? "jpg" : extension}`;
 });
 const shareAvailable = computed(() =>
-  canShareMediaFile(props.blob, filename.value),
+  props.blob ? canShareMediaFile(props.blob, filename.value) : false,
 );
 
 function onKey(event: KeyboardEvent) {
@@ -61,7 +67,7 @@ function onKey(event: KeyboardEvent) {
 }
 
 async function exportImage(action: "save" | "share") {
-  if (busy.value) return;
+  if (busy.value || !props.blob || props.loading) return;
   busy.value = true;
   error.value = "";
   status.value = "";
@@ -118,21 +124,29 @@ onUnmounted(() => {
         class="media-viewer-close"
         type="button"
         aria-label="关闭图片预览"
-        title="返回聊天"
+        :title="returnLabel"
         @click="emit('close')"
       >
         <ArrowLeft :size="24" :stroke-width="1.7" />
       </button>
       <div class="media-viewer-stage">
         <img
+          v-if="source"
           class="media-full-preview"
           :src="source"
           :alt="attachment.name || '聊天图片'"
           draggable="false"
         />
       </div>
-      <p v-if="error" class="media-viewer-status error" role="alert">
-        {{ error }}
+      <p
+        v-if="error || loadError"
+        class="media-viewer-status error"
+        role="alert"
+      >
+        {{ error || loadError }}
+      </p>
+      <p v-else-if="loading" class="media-viewer-status" role="status">
+        正在准备原图…
       </p>
       <p v-else-if="status" class="media-viewer-status" role="status">
         {{ status }}
@@ -142,7 +156,7 @@ onUnmounted(() => {
           type="button"
           :aria-label="native ? '保存或分享图片' : '保存图片'"
           :title="native ? '保存或分享图片' : '保存图片'"
-          :disabled="busy"
+          :disabled="busy || loading || !blob"
           @click="exportImage('save')"
         >
           <LoaderCircle v-if="busy" class="spin" :size="22" />
@@ -153,7 +167,7 @@ onUnmounted(() => {
           type="button"
           aria-label="分享图片"
           title="分享图片"
-          :disabled="busy"
+          :disabled="busy || loading || !blob"
           @click="exportImage('share')"
         >
           <Share2 :size="21" :stroke-width="1.7" />

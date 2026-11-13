@@ -3,12 +3,13 @@ package com.stellatalk.backend.vault;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.stellatalk.backend.common.ApiException;
 import com.stellatalk.backend.profile.AvatarValidator;
+import com.stellatalk.backend.profile.CoverValidator;
 import java.net.URI;
 import java.util.Set;
 import org.springframework.http.HttpStatus;
 
 final class VaultDataValidator {
-    private static final Set<String> PERSONA_FIELDS = Set.of("id", "name", "avatar", "description", "systemPrompt",
+    private static final Set<String> PERSONA_FIELDS = Set.of("id", "name", "avatar", "cover", "description", "systemPrompt",
             "memory", "connectionId", "model", "temperature", "maxOutputTokens", "memoryEnabled", "voice", "agent",
             "createdAt", "updatedAt");
     private static final Set<String> CONNECTION_FIELDS = Set.of("id", "providerType", "displayName", "baseUrl",
@@ -43,6 +44,10 @@ final class VaultDataValidator {
         if (data.path("name").textValue().isBlank()) throw invalid();
         text(data, "avatar", 0, AvatarValidator.MAX_DATA_URL_LENGTH);
         if (!AvatarValidator.isValid(data.path("avatar").textValue())) throw invalid();
+        if (data.has("cover")) {
+            text(data, "cover", 0, 512 * 1024);
+            if (!CoverValidator.isValid(data.path("cover").textValue())) throw invalid();
+        }
         text(data, "description", 0, 2000);
         text(data, "systemPrompt", 0, 100_000);
         if (data.has("memory")) text(data, "memory", 0, 100_000);
@@ -62,7 +67,7 @@ final class VaultDataValidator {
             Set<String> seen = new java.util.HashSet<>();
             for (JsonNode tool : tools) {
                 if (!tool.isTextual() || !seen.add(tool.textValue())
-                        || !tool.textValue().matches("read_memory|search_chat_history|create_reminder|read_webpage|mcp:[A-Za-z0-9_-]{1,100}"))
+                        || !tool.textValue().matches("read_memory|search_chat_history|create_reminder|read_webpage|manage_moments|mcp:[A-Za-z0-9_-]{1,100}"))
                     throw invalid();
             }
         }

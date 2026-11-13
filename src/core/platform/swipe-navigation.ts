@@ -4,19 +4,14 @@ const mainPages = [
   "/chats",
   "/chats?panel=contacts",
   "/settings/computer",
-  "/settings/data",
+  "/moments",
 ] as const;
 const ignore =
   "button:not(.contact-row),a:not(.recent-main),input,textarea,select,label,summary,[contenteditable],[role='slider'],pre,code,canvas,[data-swipe-ignore]";
-const settingsPages = [
-  "/settings/data",
-  "/settings/connections",
-  "/settings/personas",
-];
 function mainPageIndex(path: string, panel: unknown) {
   if (path === "/chats") return panel === "contacts" ? 1 : 0;
   if (path === "/settings/computer") return 2;
-  return settingsPages.includes(path) ? 3 : -1;
+  return path === "/moments" ? 3 : -1;
 }
 function sampleTime(event: PointerEvent) {
   return Number.isFinite(event.timeStamp) && event.timeStamp >= 0

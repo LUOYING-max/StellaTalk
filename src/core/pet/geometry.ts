@@ -15,13 +15,28 @@ const finite = (value: number) =>
   Number.isFinite(value) ? Math.max(0, value) : 0;
 
 /** Bounds belong to the message area, never the window or the composer. */
-export function petArea(width: number, height: number): PetArea {
+export function petArea(
+  width: number,
+  height: number,
+  profile: "compact" | "character" = "compact",
+): PetArea {
   width = finite(width);
   height = finite(height);
+  // Character artwork fills about 71% of its atlas cell. Aim for a visible
+  // height of 114–142 px, shrinking only when the message area needs the room.
+  const baseSize = width < 360 ? 56 : width >= 720 ? 72 : 64;
+  const characterSize = width < 360 ? 160 : width >= 720 ? 200 : 184;
   return {
     width,
     height,
-    size: width < 360 ? 56 : width >= 720 ? 72 : 64,
+    size:
+      profile === "character"
+        ? Math.min(
+            characterSize,
+            Math.max(0, width - 16),
+            Math.max(0, height - 16),
+          )
+        : baseSize,
     inset: 8,
     visible: width >= 160 && height >= 160,
   };

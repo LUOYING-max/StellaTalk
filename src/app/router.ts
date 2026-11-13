@@ -85,6 +85,20 @@ export const router = createRouter({
       meta: { title: "群聊" },
     },
     {
+      path: "/moments/:id?",
+      component: () => import("../views/moments/MomentsView.vue"),
+      meta: { title: "动态", ownHeader: true },
+    },
+    {
+      path: "/personas/:id",
+      component: () => import("../views/moments/PersonaProfileView.vue"),
+      meta: { title: "伙伴主页", ownHeader: true },
+    },
+    {
+      path: "/profile",
+      redirect: { path: "/chats", query: { profile: "1" } },
+    },
+    {
       path: "/spaces/:id/edit",
       component: () => import("../views/spaces/SpaceEditView.vue"),
       meta: { title: "编辑群聊" },

@@ -1,12 +1,16 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { ImagePlus, X } from "lucide-vue-next";
+import { ImagePlus, RotateCcw, X } from "lucide-vue-next";
 import {
   drawChatBackground,
   exportChatBackground,
   loadChatBackground,
 } from "../core/media/chat-background";
 
+const props = withDefaults(
+  defineProps<{ hasBackground?: boolean; saving?: boolean }>(),
+  { hasBackground: false, saving: false },
+);
 const emit = defineEmits<{ close: []; save: [background: string] }>();
 const canvas = ref<HTMLCanvasElement>();
 const panel = ref<HTMLElement>();
@@ -109,12 +113,28 @@ function endDrag() {
   drag = undefined;
 }
 function save() {
-  if (!canvas.value || !image.value || loading.value || error.value) return;
+  if (
+    !canvas.value ||
+    !image.value ||
+    loading.value ||
+    props.saving ||
+    error.value
+  )
+    return;
   try {
     emit("save", exportChatBackground(canvas.value));
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : "背景保存失败。";
   }
+}
+function reset() {
+  if (!props.hasBackground || props.saving) return;
+  sequence++;
+  drag = undefined;
+  image.value = undefined;
+  loading.value = false;
+  error.value = "";
+  emit("save", "");
 }
 function onKey(event: KeyboardEvent) {
   if (event.key === "Escape") {
@@ -174,7 +194,7 @@ onBeforeUnmount(() => {
             type="file"
             accept="image/jpeg,image/png,image/webp"
             aria-label="聊天背景图片"
-            :disabled="loading"
+            :disabled="loading || saving"
             @change="select"
         /></label>
         <div class="crop-preview">
@@ -220,10 +240,17 @@ onBeforeUnmount(() => {
         </div>
         <p v-if="error" class="crop-error" role="alert">{{ error }}</p>
         <footer>
+          <button
+            class="btn reset-background"
+            :disabled="!hasBackground || saving"
+            @click="reset"
+          >
+            <RotateCcw :size="15" />恢复默认背景
+          </button>
           <button class="btn" @click="emit('close')">取消</button
           ><button
             class="btn primary"
-            :disabled="!image || loading || !!error"
+            :disabled="!image || loading || saving || !!error"
             @click="save"
           >
             使用此背景
@@ -267,7 +294,13 @@ h2 {
 }
 footer {
   justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-top: 16px;
+}
+.reset-background {
+  margin-right: auto;
+  font-size: 12px;
 }
 .background-file {
   display: flex;
@@ -331,5 +364,11 @@ footer {
 .crop-error {
   font-size: 12px;
   color: var(--danger);
+}
+@media (max-width: 360px) {
+  .reset-background {
+    width: 100%;
+    margin-right: 0;
+  }
 }
 </style>

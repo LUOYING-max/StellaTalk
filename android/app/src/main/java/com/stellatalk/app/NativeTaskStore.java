@@ -52,7 +52,7 @@ public final class NativeTaskStore {
     }
 
     private static JSONObject empty() throws Exception {
-        return new JSONObject().put("version", 1).put("revision", 0)
+        return new JSONObject().put("version", 1).put("revision", 0).put("accountId", "")
             .put("tasks", new JSONArray()).put("claims", new JSONObject()).put("results", new JSONArray());
     }
 
@@ -106,6 +106,57 @@ public final class NativeTaskStore {
 
     private static JSONObject cloneObject(JSONObject value) throws Exception { return new JSONObject(value.toString()); }
     private static JSONArray cloneArray(JSONArray value) throws Exception { return new JSONArray(value.toString()); }
+
+    private static boolean bound(JSONObject state) { return !state.optString("accountId").isEmpty(); }
+
+    private static void validateAccount(String accountId) {
+        if (accountId == null || accountId.isEmpty() || accountId.length() > 200
+            || accountId.codePoints().anyMatch(c -> Character.isWhitespace(c) || Character.isISOControl(c)))
+            throw new IllegalArgumentException("invalid native task account");
+    }
+
+    /** The durable owner is checked on every bridge operation, not just in JS. */
+    public static void assertAccount(Context context, String accountId) throws Exception {
+        validateAccount(accountId);
+        synchronized (LOCK) {
+            if (!accountId.equals(read(context).optString("accountId")))
+                throw new IllegalStateException("native task account changed");
+        }
+    }
+
+    /** Null means same owner: preserve its offline replies, claims and execution cursors. */
+    public static JSONArray setAccount(Context context, String accountId) throws Exception {
+        validateAccount(accountId);
+        synchronized (LOCK) {
+            JSONObject state = read(context);
+            if (accountId.equals(state.optString("accountId"))) return null;
+            JSONArray previous = cloneArray(state.getJSONArray("tasks"));
+            write(context, empty().put("accountId", accountId).put("revision", state.optLong("revision") + 1));
+            return previous;
+        }
+    }
+
+    /** Old versions did not store an owner. Never infer one from task IDs. */
+    public static JSONArray discardLegacy(Context context) throws Exception {
+        synchronized (LOCK) {
+            JSONObject state = read(context);
+            if (state.has("accountId")) return null;
+            JSONArray previous = cloneArray(state.getJSONArray("tasks"));
+            write(context, empty().put("revision", state.optLong("revision") + 1));
+            return previous;
+        }
+    }
+
+    /** Logout/data replacement atomically revokes workers and clears the entire outbox. */
+    public static JSONArray clearAccount(Context context, String expectedAccountId) throws Exception {
+        synchronized (LOCK) {
+            JSONObject state = read(context);
+            if (bound(state) && !state.optString("accountId").equals(expectedAccountId)) return null;
+            JSONArray previous = cloneArray(state.getJSONArray("tasks"));
+            write(context, empty().put("revision", state.optLong("revision") + 1));
+            return previous;
+        }
+    }
     private static JSONObject find(JSONArray tasks, String id) {
         for (int i = 0; i < tasks.length(); i++) {
             JSONObject task = tasks.optJSONObject(i);
@@ -139,6 +190,7 @@ public final class NativeTaskStore {
     public static void sync(Context context, long revision, JSONArray snapshots) throws Exception {
         synchronized (LOCK) {
             JSONObject state = read(context);
+            if (!bound(state)) throw new IllegalStateException("native task account required");
             if (revision <= state.optLong("revision")) return;
             if (snapshots.length() > 500) throw new Exception("too many native tasks");
             JSONArray tasks = cloneArray(snapshots);
@@ -175,7 +227,10 @@ public final class NativeTaskStore {
     }
 
     public static JSONArray getTasks(Context context) throws Exception {
-        synchronized (LOCK) { return cloneArray(read(context).getJSONArray("tasks")); }
+        synchronized (LOCK) {
+            JSONObject state = read(context);
+            return bound(state) ? cloneArray(state.getJSONArray("tasks")) : new JSONArray();
+        }
     }
     public static long getRevision(Context context) throws Exception {
         synchronized (LOCK) { return read(context).optLong("revision"); }
@@ -185,6 +240,7 @@ public final class NativeTaskStore {
     public static Set<String> runningTaskIds(Context context) throws Exception {
         synchronized (LOCK) {
             JSONObject state = read(context);
+            if (!bound(state)) return new HashSet<>();
             JSONObject claims = state.getJSONObject("claims");
             JSONArray names = claims.names();
             Set<String> running = new HashSet<>();
@@ -204,7 +260,9 @@ public final class NativeTaskStore {
     /** A consumed alarm must not strand later occurrences if Android kills the worker process. */
     public static long recoveryAt(Context context, long executionLimitMs) throws Exception {
         synchronized (LOCK) {
-            JSONObject claims = read(context).getJSONObject("claims");
+            JSONObject state = read(context);
+            if (!bound(state)) return 0;
+            JSONObject claims = state.getJSONObject("claims");
             JSONArray names = claims.names();
             long earliest = Long.MAX_VALUE;
             if (names != null) for (int i = 0; i < names.length(); i++) {
@@ -225,6 +283,7 @@ public final class NativeTaskStore {
     public static JSONObject claim(Context context, String taskId, long occurrence, String runId, long deliveredAt) throws Exception {
         synchronized (LOCK) {
             JSONObject state = read(context);
+            if (!bound(state)) return null;
             JSONObject task = find(state.getJSONArray("tasks"), taskId);
             if (task == null || state.getJSONArray("results").length() >= 5000) return null;
             JSONObject schedule = task.getJSONObject("schedule");
@@ -255,6 +314,7 @@ public final class NativeTaskStore {
     }
 
     private static boolean complete(JSONObject state, String runId, JSONObject result) throws Exception {
+        if (!bound(state)) return false;
         JSONObject claims = state.getJSONObject("claims");
         JSONObject claim = claims.optJSONObject(runId);
         if (claim == null || !"running".equals(claim.optString("status"))) return false;
@@ -318,7 +378,9 @@ public final class NativeTaskStore {
     /** Non-destructive, bridge-bounded page; only explicit ACK removes results. */
     public static JSONArray drainResults(Context context) throws Exception {
         synchronized (LOCK) {
-            JSONArray results = read(context).getJSONArray("results");
+            JSONObject state = read(context);
+            if (!bound(state)) return new JSONArray();
+            JSONArray results = state.getJSONArray("results");
             JSONArray batch = new JSONArray();
             int bytes = new JSONObject().put("results", batch).toString().getBytes(StandardCharsets.UTF_8).length;
             for (int i = 0; i < results.length() && batch.length() < RESULT_BATCH_LIMIT; i++) {
@@ -365,6 +427,7 @@ public final class NativeTaskStore {
     public static void recoverInterrupted(Context context) throws Exception {
         synchronized (LOCK) {
             JSONObject state = read(context);
+            if (!bound(state)) return;
             JSONObject claims = state.getJSONObject("claims");
             JSONArray names = claims.names();
             boolean changed = false;

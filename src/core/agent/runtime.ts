@@ -5,6 +5,7 @@ import type {
   ToolDefinition,
   ToolExecution,
   TokenUsage,
+  GeneratedImage,
 } from "../../data/models";
 import { AppError } from "../error";
 
@@ -17,7 +18,11 @@ export interface RuntimeTool {
   execute: (
     args: Record<string, unknown>,
     signal: AbortSignal,
-  ) => Promise<{ content: string; isError?: boolean }>;
+  ) => Promise<{
+    content: string;
+    isError?: boolean;
+    images?: GeneratedImage[];
+  }>;
 }
 export interface AgentRunOptions {
   request: ChatRequest;
@@ -211,6 +216,8 @@ export async function* runAgent(
             result = cappedText(outcome.content, 24_000);
             execution.status = outcome.isError ? "error" : "success";
             execution.summary = cappedText(outcome.content, 1200);
+            if (!outcome.isError && outcome.images?.length)
+              yield { content: "", images: outcome.images.slice(0, 4) };
           } finally {
             clearTimeout(timer);
             signal.removeEventListener("abort", abort);

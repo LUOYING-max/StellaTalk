@@ -5,8 +5,12 @@ import {
   DEFAULT_USER_SIGNATURE,
 } from "../models";
 import { validateAvatar } from "../../core/media/avatar";
-import { validateCover } from "../../core/media/cover";
-import { isConversationPetId } from "../../core/pet/catalog";
+import { validateCover, validatePersonaCover } from "../../core/media/cover";
+import {
+  DEFAULT_CONVERSATION_PET_ID,
+  isConversationPetId,
+  isRetiredConversationPetId,
+} from "../../core/pet/catalog";
 import {
   mediaHeaderMatches,
   mediaSizeLimit,
@@ -121,6 +125,7 @@ export const shapes = {
     id,
     name: str(100, 1),
     avatar: { validate: validateAvatar },
+    cover: optional({ validate: validatePersonaCover }),
     description: str(2000),
     systemPrompt: str(100_000),
     memory: str(100_000),
@@ -142,7 +147,7 @@ export const shapes = {
               tools.every(
                 (tool) =>
                   typeof tool === "string" &&
-                  (/^(read_webpage|read_memory|search_chat_history|create_reminder)$/.test(
+                  (/^(read_webpage|read_memory|search_chat_history|create_reminder|manage_moments)$/.test(
                     tool,
                   ) ||
                     /^mcp:[a-zA-Z0-9_-]{1,100}$/.test(tool)),
@@ -379,7 +384,7 @@ export function validateRecord<T>(
   const result: Record<string, unknown> = {};
   for (const [key, rule] of Object.entries(shape)) {
     // 旧设置和 v2 备份的新字段使用默认值，其他必填校验保持严格。
-    const value =
+    let value =
       input[key] === undefined && name === "settings" && key === "layoutSize"
         ? DEFAULT_LAYOUT_SIZE
         : name === "conversations" &&
@@ -408,6 +413,12 @@ export function validateRecord<T>(
                       (name === "personas" && key === "memory"))
                   ? ""
                   : input[key];
+    if (
+      name === "conversations" &&
+      key === "chatPetId" &&
+      isRetiredConversationPetId(value)
+    )
+      value = DEFAULT_CONVERSATION_PET_ID;
     if (value === undefined && rule.optional) continue;
     if (!rule.validate(value)) invalid(`${name}.${key} 格式无效。`);
     result[key] = value;

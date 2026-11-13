@@ -5,6 +5,7 @@ export const BUILTIN_AGENT_TOOLS = [
   "read_memory",
   "search_chat_history",
   "create_reminder",
+  "manage_moments",
 ] as const;
 
 export function createDefaultAgentConfiguration(): AgentConfiguration {

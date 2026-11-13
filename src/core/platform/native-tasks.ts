@@ -1,6 +1,6 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { ElMessageBox } from "element-plus";
-import { db } from "../../data/db";
+import { activeAccountId, db, type StellaDatabase } from "../../data/db";
 import {
   uid,
   type AiConnection,
@@ -18,6 +18,7 @@ import {
   isScheduleSlotClaimed,
 } from "../../data/repositories/schedule-run-history";
 import { plain, validateRecord } from "../../data/repositories/validation";
+import { authState } from "../auth/session";
 import { credentials } from "../security/credentials";
 import { DATA_REPLACEMENT_KEY } from "../security/runtime";
 import {
@@ -69,13 +70,18 @@ interface NativeTaskResult {
 }
 
 interface NativeTasksPlugin {
-  getStatus(): Promise<NativeTaskStatus>;
+  setAccount(options: {
+    accountId: string;
+  }): Promise<{ accountId: string; changed: boolean }>;
+  clearAccount(options: { accountId?: string }): Promise<unknown>;
+  getStatus(options: { accountId?: string }): Promise<NativeTaskStatus>;
   sync(options: {
+    accountId: string;
     revision: number;
     tasks: NativeTaskSnapshot[];
   }): Promise<unknown>;
-  drainResults(): Promise<{ results: unknown[] }>;
-  ackResults(options: { ids: string[] }): Promise<unknown>;
+  drainResults(options: { accountId: string }): Promise<{ results: unknown[] }>;
+  ackResults(options: { accountId: string; ids: string[] }): Promise<unknown>;
   openAlarmSettings(): Promise<{ opened: boolean }>;
 }
 
@@ -89,6 +95,7 @@ let draining: Promise<number> | undefined;
 let lastSnapshot: string | undefined;
 let lastPermissionState: string | undefined;
 let clearing: Promise<void> | undefined;
+let snapshotAccountId: string | undefined;
 
 export function isNativeTaskPlatform(): boolean {
   return Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";
@@ -101,7 +108,12 @@ export async function getNativeTaskStatus(): Promise<NativeTaskStatus> {
       exactAlarmAllowed: false,
       notificationAllowed: false,
     };
-  const status = await NativeTasks.getStatus();
+  const scope = authenticatedResultScope();
+  if (scope) await prepareNativeTaskAccount(scope);
+  const status = await NativeTasks.getStatus(
+    scope ? { accountId: scope.accountId } : {},
+  );
+  if (scope) assertResultScope(scope);
   if (
     !plain(status) ||
     typeof status.supported !== "boolean" ||
@@ -332,11 +344,20 @@ async function isReplacingData(): Promise<boolean> {
   return typeof replacement === "number" && replacement > Date.now();
 }
 
-async function revokeUnsafeSnapshot(cause: unknown): Promise<never> {
+async function revokeUnsafeSnapshot(
+  cause: unknown,
+  scope: NativeResultScope,
+): Promise<never> {
+  assertResultScope(scope);
   lastSnapshot = undefined;
   lastPermissionState = undefined;
   try {
-    await NativeTasks.sync({ revision: ++revision, tasks: [] });
+    await NativeTasks.sync({
+      accountId: scope.accountId!,
+      revision: ++revision,
+      tasks: [],
+    });
+    assertResultScope(scope);
   } catch {
     throw new Error(
       "无法停止旧的系统任务，请关闭应用任务权限后检查配置并重试。",
@@ -348,7 +369,10 @@ async function revokeUnsafeSnapshot(cause: unknown): Promise<never> {
 /** Serialize snapshots; a change during a bridge call triggers one fresh pass. */
 export async function syncNativeTasks(): Promise<boolean> {
   if (!isNativeTaskPlatform()) return false;
+  const scope = authenticatedResultScope();
+  if (!scope) return false;
   if (await isReplacingData()) return false;
+  assertResultScope(scope);
   if (clearing) {
     await clearing;
     return false;
@@ -360,18 +384,25 @@ export async function syncNativeTasks(): Promise<boolean> {
   synchronizing = (async () => {
     do {
       syncAgain = false;
+      assertResultScope(scope);
       if (await isReplacingData()) return false;
+      assertResultScope(scope);
+      await prepareNativeTaskAccount(scope);
       await drainNativeTaskResults();
+      assertResultScope(scope);
       let tasks: NativeTaskSnapshot[];
       try {
         tasks = await snapshotTasks();
+        assertResultScope(scope);
       } catch (cause) {
-        return revokeUnsafeSnapshot(cause);
+        return revokeUnsafeSnapshot(cause, scope);
       }
       if (await isReplacingData()) return false;
+      assertResultScope(scope);
       // Native getStatus also idempotently rearms permitted stored alarms. This
       // covers a permission/settings round-trip even when content is unchanged.
       const status = await getNativeTaskStatus();
+      assertResultScope(scope);
       if (
         tasks.length &&
         (!status.supported ||
@@ -382,15 +413,22 @@ export async function syncNativeTasks(): Promise<boolean> {
           new Error(
             "系统定时任务权限已关闭，请允许通知和“闹钟和提醒”后重新启用。",
           ),
+          scope,
         );
       if (await isReplacingData()) return false;
+      assertResultScope(scope);
       const fingerprint = JSON.stringify(tasks);
       const permissionState = JSON.stringify(status);
       if (
         fingerprint !== lastSnapshot ||
         permissionState !== lastPermissionState
       ) {
-        await NativeTasks.sync({ revision: ++revision, tasks });
+        await NativeTasks.sync({
+          accountId: scope.accountId!,
+          revision: ++revision,
+          tasks,
+        });
+        assertResultScope(scope);
         lastSnapshot = fingerprint;
         lastPermissionState = permissionState;
       }
@@ -406,30 +444,15 @@ export async function syncNativeTasks(): Promise<boolean> {
 export async function clearNativeTasks(): Promise<void> {
   if (!isNativeTaskPlatform()) return;
   if (clearing) return clearing;
+  const accountId = snapshotAccountId ?? activeAccountId();
   clearing = (async () => {
     await synchronizing?.catch(() => undefined);
     await draining?.catch(() => undefined);
-    await NativeTasks.sync({ revision: ++revision, tasks: [] });
-    lastSnapshot = undefined;
-    lastPermissionState = undefined;
-    const acknowledged = new Set<string>();
-    for (;;) {
-      const page = await readNativeResultPage();
-      if (!page.length) break;
-      const ids = page.map((item) => {
-        if (
-          !plain(item) ||
-          typeof item.id !== "string" ||
-          !item.id ||
-          item.id.length > 200
-        )
-          throw new Error("系统任务结果标识无效。");
-        if (acknowledged.has(item.id))
-          throw new Error("系统任务结果确认未生效，请稍后重试。");
-        return item.id;
-      });
-      await NativeTasks.ackResults({ ids });
-      for (const id of ids) acknowledged.add(id);
+    await NativeTasks.clearAccount(accountId ? { accountId } : {});
+    if (snapshotAccountId === accountId) {
+      lastSnapshot = undefined;
+      lastPermissionState = undefined;
+      snapshotAccountId = undefined;
     }
   })().finally(() => {
     clearing = undefined;
@@ -437,8 +460,14 @@ export async function clearNativeTasks(): Promise<void> {
   return clearing;
 }
 
-async function readNativeResultPage(): Promise<unknown[]> {
-  const response = await NativeTasks.drainResults();
+async function readNativeResultPage(
+  scope: NativeResultScope,
+): Promise<unknown[]> {
+  assertResultScope(scope);
+  const response = await NativeTasks.drainResults({
+    accountId: scope.accountId!,
+  });
+  assertResultScope(scope);
   if (
     !plain(response) ||
     !Array.isArray(response.results) ||
@@ -518,7 +547,83 @@ function resultRecord(input: unknown): NativeTaskResult {
   } as NativeTaskResult;
 }
 
-async function importResult(result: NativeTaskResult): Promise<boolean> {
+interface NativeResultScope {
+  accountId: string | undefined;
+  userId: string | undefined;
+  status: typeof authState.status;
+  token: string | null;
+  database: StellaDatabase;
+}
+
+function authenticatedResultScope(): NativeResultScope | undefined {
+  if (authState.status !== "authenticated") return undefined;
+  return captureResultScope();
+}
+
+/** Native atomically preserves this owner's outbox or discards unowned/other-owner data. */
+async function prepareNativeTaskAccount(
+  scope: NativeResultScope,
+): Promise<void> {
+  assertResultScope(scope);
+  const result = await NativeTasks.setAccount({ accountId: scope.accountId! });
+  assertResultScope(scope);
+  if (
+    !plain(result) ||
+    result.accountId !== scope.accountId ||
+    typeof result.changed !== "boolean"
+  )
+    throw new Error("无法确认系统任务所属账号，请更新安装包后重试。");
+  if (result.changed || snapshotAccountId !== scope.accountId) {
+    lastSnapshot = undefined;
+    lastPermissionState = undefined;
+    snapshotAccountId = scope.accountId;
+  }
+}
+
+function captureResultScope(): NativeResultScope {
+  const scope = {
+    accountId: activeAccountId(),
+    userId: authState.user?.id,
+    status: authState.status,
+    token: authState.accessToken,
+    database: db.settings.db as StellaDatabase,
+  };
+  assertResultScope(scope);
+  return scope;
+}
+
+function currentResultScope(scope: NativeResultScope): boolean {
+  return (
+    activeAccountId() === scope.accountId &&
+    authState.user?.id === scope.userId &&
+    authState.status === scope.status &&
+    authState.accessToken === scope.token &&
+    db.settings.db === scope.database &&
+    (!scope.accountId ||
+      (scope.status === "authenticated" && scope.userId === scope.accountId)) &&
+    (scope.status !== "authenticated" ||
+      (!!scope.userId && !!scope.token && scope.userId === scope.accountId))
+  );
+}
+
+function assertResultScope(scope: NativeResultScope): void {
+  if (!currentResultScope(scope))
+    throw new Error("账号已切换，系统任务结果已保留，等待原账号重新同步。");
+}
+
+async function importResult(
+  result: NativeTaskResult,
+  scope: NativeResultScope,
+): Promise<boolean> {
+  assertResultScope(scope);
+  // Keep every table pinned to this database even if the exported proxy moves.
+  const db = scope.database;
+  const step = async <T>(operation: () => PromiseLike<T>): Promise<T> => {
+    assertResultScope(scope);
+    const value = await operation();
+    assertResultScope(scope);
+    return value;
+  };
   return db.transaction(
     "rw",
     [
@@ -532,19 +637,24 @@ async function importResult(result: NativeTaskResult): Promise<boolean> {
       db.settings,
     ],
     async () => {
-      const replacement = (await db.settings.get(DATA_REPLACEMENT_KEY))?.value;
+      assertResultScope(scope);
+      const replacement = (
+        await step(() => db.settings.get(DATA_REPLACEMENT_KEY))
+      )?.value;
       if (typeof replacement === "number" && replacement > Date.now())
         throw new Error("正在替换本地数据，请稍后同步任务结果。");
       const marker = `${RESULT_MARKER}${result.id}`;
-      if ((await db.settings.get(marker))?.value) return false;
+      if ((await step(() => db.settings.get(marker)))?.value) return false;
       if (
-        (await isScheduleRunDeleted(result.run.id)) ||
-        (await isScheduleSlotClaimed(result.scheduleId, result.scheduledFor))
+        (await step(() => isScheduleRunDeleted(result.run.id))) ||
+        (await step(() =>
+          isScheduleSlotClaimed(result.scheduleId, result.scheduledFor),
+        ))
       ) {
-        await db.settings.put({ key: marker, value: true });
+        await step(() => db.settings.put({ key: marker, value: true }));
         return false;
       }
-      const schedule = await db.schedules.get(result.scheduleId);
+      const schedule = await step(() => db.schedules.get(result.scheduleId));
       // Late native results must never revive a removed task or overwrite a user edit.
       if (
         !schedule ||
@@ -552,22 +662,24 @@ async function importResult(result: NativeTaskResult): Promise<boolean> {
         schedule.updatedAt !== result.scheduleUpdatedAt
       )
         return false;
-      const previous = await db.schedule_runs
-        .where("[scheduleId+scheduledFor]")
-        .equals([result.scheduleId, result.scheduledFor])
-        .first();
+      const previous = await step(() =>
+        db.schedule_runs
+          .where("[scheduleId+scheduledFor]")
+          .equals([result.scheduleId, result.scheduledFor])
+          .first(),
+      );
       if (previous) {
-        await db.settings.put({ key: marker, value: true });
+        await step(() => db.settings.put({ key: marker, value: true }));
         return false;
       }
-      if (await db.schedule_runs.get(result.run.id))
+      if (await step(() => db.schedule_runs.get(result.run.id)))
         throw new Error("系统任务运行标识冲突，结果尚未导入。");
       const importedRun = { ...result.run };
       if (importedRun.retryOf) {
         if (importedRun.retryOf === importedRun.id)
           throw new Error("系统任务重试来源无效。");
-        if (!(await db.schedule_runs.get(importedRun.retryOf))) {
-          if (await isScheduleRunDeleted(importedRun.retryOf))
+        if (!(await step(() => db.schedule_runs.get(importedRun.retryOf!)))) {
+          if (await step(() => isScheduleRunDeleted(importedRun.retryOf!)))
             delete importedRun.retryOf;
           else throw new Error("系统任务重试来源无效。");
         }
@@ -585,21 +697,26 @@ async function importResult(result: NativeTaskResult): Promise<boolean> {
               !source.personaId;
         if (!targetMatches) throw new Error("系统任务会话目标无效。");
         if (
-          !(await (
-            schedule.targetType === "persona" ? db.personas : db.spaces
-          ).get(schedule.targetId))
+          !(await step<Persona | Space | undefined>(() =>
+            (schedule.targetType === "persona" ? db.personas : db.spaces).get(
+              schedule.targetId,
+            ),
+          ))
         )
           return false;
-        conversation = await db.conversations
-          .where(schedule.targetType === "persona" ? "personaId" : "spaceId")
-          .equals(schedule.targetId)
-          .first();
+        conversation = await step(() =>
+          db.conversations
+            .where(schedule.targetType === "persona" ? "personaId" : "spaceId")
+            .equals(schedule.targetId)
+            .first(),
+        );
         if (!conversation) {
-          if (await db.conversations.get(source.id))
+          if (await step(() => db.conversations.get(source.id)))
             throw new Error("系统任务会话标识冲突，结果尚未导入。");
           conversation = source;
         }
-        const historyEnabled = (await repo.getSettings()).historyEnabled;
+        const historyEnabled = (await step(() => repo.getSettings()))
+          .historyEnabled;
         const messages = historyEnabled
           ? result.messages.map((item) => ({
               ...item,
@@ -611,7 +728,7 @@ async function importResult(result: NativeTaskResult): Promise<boolean> {
         for (const message of messages) {
           if (
             message.senderPersonaId &&
-            !(await db.personas.get(message.senderPersonaId))
+            !(await step(() => db.personas.get(message.senderPersonaId!)))
           )
             return false;
           if (
@@ -624,7 +741,7 @@ async function importResult(result: NativeTaskResult): Promise<boolean> {
           if (message.promptMessageId) {
             const prompt =
               messages.find((item) => item.id === message.promptMessageId) ??
-              (await db.messages.get(message.promptMessageId));
+              (await step(() => db.messages.get(message.promptMessageId!)));
             if (
               prompt &&
               (prompt.senderType !== "user" ||
@@ -632,45 +749,53 @@ async function importResult(result: NativeTaskResult): Promise<boolean> {
             )
               throw new Error("系统任务回复关联无效。");
           }
-          if (await db.messages.get(message.id))
+          if (await step(() => db.messages.get(message.id)))
             throw new Error("系统任务消息标识冲突，结果尚未导入。");
         }
-        if (messages.length) await db.messages.bulkAdd(messages);
+        if (messages.length) await step(() => db.messages.bulkAdd(messages));
         const latest = Math.max(
           conversation.lastMessageAt,
           ...messages.map((item) => item.createdAt),
         );
-        await db.conversations.put({
-          ...conversation,
-          lastMessageAt: latest,
-          ...(messages.some(
-            (item) => item.senderType === "assistant" && item.status === "sent",
-          )
-            ? {
-                unread: true,
-                unreadRevision: (conversation.unreadRevision ?? 0) + 1,
-              }
-            : {}),
-        });
+        const destination = conversation;
+        await step(() =>
+          db.conversations.put({
+            ...destination,
+            lastMessageAt: latest,
+            ...(messages.some(
+              (item) =>
+                item.senderType === "assistant" && item.status === "sent",
+            )
+              ? {
+                  unread: true,
+                  unreadRevision: (destination.unreadRevision ?? 0) + 1,
+                }
+              : {}),
+          }),
+        );
       } else if (result.run.conversationId) {
         throw new Error("系统任务结果缺少所属会话。");
       }
-      await db.schedule_runs.add({
-        ...importedRun,
-        ...(conversation ? { conversationId: conversation.id } : {}),
-      });
+      await step(() =>
+        db.schedule_runs.add({
+          ...importedRun,
+          ...(conversation ? { conversationId: conversation.id } : {}),
+        }),
+      );
       if (
         result.nextRunAt !== undefined &&
         result.nextRunAt >= schedule.nextRunAt
       )
-        await db.schedules.update(schedule.id, {
-          nextRunAt: result.nextRunAt,
-          // updatedAt is the configuration revision, not the execution cursor.
-          enabled: result.enabled ?? schedule.scheduleType !== "once",
-        });
+        await step(() =>
+          db.schedules.update(schedule.id, {
+            nextRunAt: result.nextRunAt,
+            // updatedAt is the configuration revision, not the execution cursor.
+            enabled: result.enabled ?? schedule.scheduleType !== "once",
+          }),
+        );
       else if (schedule.scheduleType === "once")
-        await db.schedules.update(schedule.id, { enabled: false });
-      await db.settings.put({ key: marker, value: true });
+        await step(() => db.schedules.update(schedule.id, { enabled: false }));
+      await step(() => db.settings.put({ key: marker, value: true }));
       return true;
     },
   );
@@ -679,27 +804,41 @@ async function importResult(result: NativeTaskResult): Promise<boolean> {
 /** Native keeps a durable outbox until the complete IndexedDB transaction commits. */
 export async function drainNativeTaskResults(): Promise<number> {
   if (!isNativeTaskPlatform()) return 0;
+  const scope = authenticatedResultScope();
+  if (!scope) return 0;
   if (draining) return draining;
   draining = (async () => {
     let imported = 0;
     const acknowledged = new Set<string>();
     try {
+      await prepareNativeTaskAccount(scope);
       for (;;) {
-        const page = await readNativeResultPage();
+        assertResultScope(scope);
+        const page = await readNativeResultPage(scope);
+        assertResultScope(scope);
         if (!page.length) break;
         for (const raw of page) {
           const result = resultRecord(raw);
           if (acknowledged.has(result.id))
             throw new Error("系统任务结果确认未生效，请稍后重试。");
-          if (await importResult(result)) imported++;
+          if (await importResult(result, scope)) imported++;
           // Never acknowledge first: a crash/rejection between these two steps is
           // recovered by the durable marker and the unique schedule/run slot.
-          await NativeTasks.ackResults({ ids: [result.id] });
+          assertResultScope(scope);
+          await NativeTasks.ackResults({
+            accountId: scope.accountId!,
+            ids: [result.id],
+          });
+          assertResultScope(scope);
           acknowledged.add(result.id);
         }
       }
     } finally {
-      if (imported && typeof window !== "undefined")
+      if (
+        imported &&
+        currentResultScope(scope) &&
+        typeof window !== "undefined"
+      )
         window.dispatchEvent(new Event("stellatalk:changed"));
     }
     return imported;
