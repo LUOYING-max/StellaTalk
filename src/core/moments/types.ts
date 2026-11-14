@@ -13,9 +13,15 @@ export interface MomentComment {
   content: string;
   createdAt: number;
   replyTo?: string | null;
+  targetPersonaId?: string | null;
   personaId?: string | null;
   senderName?: string;
   avatar?: string;
+}
+
+export interface MomentCommentReply {
+  replyTo?: string;
+  targetPersonaId?: string;
 }
 
 export interface MomentLike {

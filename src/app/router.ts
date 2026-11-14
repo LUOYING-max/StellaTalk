@@ -157,19 +157,22 @@ router.beforeEach(async (to) => {
   // Reading the full agreements must work without a session or account API.
   if (to.meta.public) return;
   const status = await initializeAuth();
+  const onboarding =
+    to.query.onboarding === "1" ? { query: { onboarding: "1" } } : {};
   if (to.path === "/login" && status === "authenticated")
     return {
       path: hasLegalConsent(authState.user?.id) ? "/chats" : "/legal/consent",
+      ...onboarding,
       replace: true,
     };
   if (to.path !== "/login" && status !== "authenticated")
-    return { path: "/login", replace: true };
+    return { path: "/login", ...onboarding, replace: true };
   if (
     status === "authenticated" &&
     to.path !== "/legal/consent" &&
     !hasLegalConsent(authState.user?.id)
   )
-    return { path: "/legal/consent", replace: true };
+    return { path: "/legal/consent", ...onboarding, replace: true };
 });
 
 router.afterEach((to) => {

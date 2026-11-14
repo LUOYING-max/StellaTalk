@@ -439,7 +439,7 @@ onBeforeUnmount(() => {
               <RouterLink to="/settings/agent-tools">MCP 商店</RouterLink>
               添加服务，再在
               <RouterLink
-                :to="`/settings/personas?edit=${encodeURIComponent(persona.id)}`"
+                :to="{ path: '/settings/personas', query: { edit: persona.id, returnTo: `/personas/${encodeURIComponent(persona.id)}` } }"
                 >伙伴能力</RouterLink
               >
               中授权；暂时会保留文字动态。

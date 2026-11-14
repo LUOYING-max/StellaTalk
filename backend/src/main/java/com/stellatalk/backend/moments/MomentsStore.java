@@ -140,10 +140,14 @@ public class MomentsStore {
         return jdbc.query("SELECT p.* "+LIVE+" AND p.id IN ("+String.join(",",java.util.Collections.nCopies(ids.size(),"?"))+")",this::post,args.toArray());
     }
     List<PostRow> feed(String owner,String persona,Long before,String beforeId,int limit) {
+        return feed(owner,persona,before,beforeId,null,null,limit);
+    }
+    List<PostRow> feed(String owner,String persona,Long before,String beforeId,Long after,String afterId,int limit) {
         StringBuilder sql = new StringBuilder("SELECT p.* ").append(LIVE);
         List<Object> args = new ArrayList<>(); args.add(owner);
         if (persona != null) { sql.append(" AND p.persona_id=?"); args.add(persona); }
         if (before != null) { sql.append(" AND (p.created_at<? OR (p.created_at=? AND p.id<?))"); args.add(before);args.add(before);args.add(beforeId); }
+        if (after != null) { sql.append(" AND (p.created_at>? OR (p.created_at=? AND p.id>?))"); args.add(after);args.add(after);args.add(afterId); }
         sql.append(" ORDER BY p.created_at DESC,p.id DESC LIMIT ?");args.add(limit);
         return jdbc.query(sql.toString(),this::post,args.toArray());
     }
@@ -215,6 +219,15 @@ public class MomentsStore {
     void enqueue(MomentsInteraction job){
         jdbc.update("INSERT IGNORE INTO moments_interactions(owner_id,id,post_id,persona_id,comment_id,kind,body_version,state,attempts,next_attempt_at,lease_id,lease_until,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 job.owner,job.id,job.postId,job.personaId,job.commentId,job.kind,job.bodyVersion,job.state,job.attempts,job.nextAttemptAt,job.leaseId,job.leaseUntil,job.createdAt);
+    }
+    int reactionCount(String owner,String persona,long since){
+        return jdbc.queryForObject("SELECT COUNT(*) FROM moments_interactions WHERE owner_id=? AND persona_id=? AND kind='reaction' AND created_at>=?",Integer.class,owner,persona,since);
+    }
+    boolean hasPendingInteraction(String owner,String post,String persona){
+        return jdbc.queryForObject("SELECT COUNT(*) FROM moments_interactions WHERE owner_id=? AND post_id=? AND persona_id=? AND state IN ('pending','running')",Integer.class,owner,post,persona)>0;
+    }
+    boolean hasRunningInteraction(String owner,String post,String persona,String except,long now){
+        return jdbc.queryForObject("SELECT COUNT(*) FROM moments_interactions WHERE owner_id=? AND post_id=? AND persona_id=? AND id<>? AND state='running' AND lease_until>?",Integer.class,owner,post,persona,except,now)>0;
     }
     Optional<MomentsInteraction> interaction(String owner,String id){
         return jdbc.query("SELECT * FROM moments_interactions WHERE owner_id=? AND id=?",this::interaction,owner,id).stream().findFirst();

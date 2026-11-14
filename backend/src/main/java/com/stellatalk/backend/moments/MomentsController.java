@@ -48,6 +48,14 @@ public class MomentsController {
     public ResponseEntity<ApiEnvelope<List<PostView>>> updates(Authentication auth,HttpServletRequest req,@RequestParam String ids,@RequestParam(required=false) String revisions){
         rate(req,"read",180);return response(service.updates(owner(auth),ids,revisions));
     }
+    @GetMapping("/posts/sync")
+    public ResponseEntity<ApiEnvelope<FeedSync>> syncFeed(Authentication auth,HttpServletRequest req,
+            @RequestParam(required=false) String personaId,@RequestParam(required=false) String after,
+            @RequestParam(required=false) String cursor,@RequestParam(required=false) String ids,
+            @RequestParam(required=false) String revisions,@RequestParam(defaultValue="20") Integer limit,
+            @RequestParam(defaultValue="false") boolean updatesOnly){
+        rate(req,"read",180);return response(service.syncFeed(owner(auth),personaId,after,cursor,ids,revisions,limit,updatesOnly));
+    }
     @PostMapping("/posts")
     public ResponseEntity<ApiEnvelope<PostView>> createUser(Authentication auth,HttpServletRequest req,@RequestBody PostRequest body){
         rate(req,"publish",30);return response(service.createUser(owner(auth),body));

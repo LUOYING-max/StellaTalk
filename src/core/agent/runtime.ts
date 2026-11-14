@@ -68,6 +68,7 @@ export async function* runAgent(
   const total: TokenUsage = { promptTokens: 0, completionTokens: 0 };
   let calls = 0;
   let userRejected = false;
+  let emittedImages = false;
   let outputRemaining = options.request.maxOutputTokens;
   for (let step = 0; step < maxModels; step++) {
     check(signal);
@@ -93,8 +94,10 @@ export async function* runAgent(
     let providerMetadata: Record<string, unknown> | undefined;
     let toolCalls: NonNullable<CompletionChunk["toolCalls"]> = [];
     let usage: TokenUsage | undefined;
+    try {
     for await (const chunk of options.stream(request, signal)) {
       check(signal);
+      emittedImages ||= Boolean(chunk.images?.length);
       text += chunk.content;
       reasoningContent += chunk.reasoningContent ?? "";
       if (chunk.providerMetadata)
@@ -114,6 +117,12 @@ export async function* runAgent(
             }
           : {}),
       };
+    }
+    } catch (error) {
+      // The reply is already useful when a tool sent an actual image. Providers
+      // may finish its follow-up with no text; transport/format failures still fail.
+      if (!(error instanceof AppError) || error.code !== "EMPTY_RESPONSE" || !emittedImages)
+        throw error;
     }
     check(signal);
     total.promptTokens += usage?.promptTokens ?? 0;
@@ -216,8 +225,10 @@ export async function* runAgent(
             result = cappedText(outcome.content, 24_000);
             execution.status = outcome.isError ? "error" : "success";
             execution.summary = cappedText(outcome.content, 1200);
-            if (!outcome.isError && outcome.images?.length)
+            if (!outcome.isError && outcome.images?.length) {
+              emittedImages = true;
               yield { content: "", images: outcome.images.slice(0, 4) };
+            }
           } finally {
             clearTimeout(timer);
             signal.removeEventListener("abort", abort);

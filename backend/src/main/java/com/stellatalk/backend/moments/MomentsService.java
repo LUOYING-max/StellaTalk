@@ -252,6 +252,7 @@ public class MomentsService {
             var row=new MomentsStore.PostRow(claim.owner,id,claim.personaId,1,encrypted,claim.date,claim.slot,
                     now,null,false,0,post.media().size(),false);
             store.insert(row);
+            enqueueReactions(row,post,"","reaction");
             state.lastPublishedAt=now;state.lastOutcome="generated";state.errorMessage="";state.mediaStatus=mediaResult.status();
             state.leaseId=null;state.leaseUntil=0;
             state.nextPublishAt=count(state,config)>=config.dailyLimit()?nextDay(state,config,now):
@@ -330,37 +331,40 @@ public class MomentsService {
             var last=page.getLast();
             next=Base64.getUrlEncoder().withoutPadding().encodeToString((last.createdAt()+":"+last.id()).getBytes(StandardCharsets.US_ASCII));
         }
-        return new Page(page.stream().map(this::view).toList(),next);
+        return new Page(views(page),next);
     }
     public PostView get(String owner,String id) { return view(post(owner,uuid(id))); }
     public ChatContextPage chatContext(String owner,String personaId) {
         MomentsRules.id(personaId);cipher.requireAvailable();
         if(!store.livePersonas(owner).contains(personaId))throw notFound();
         List<MomentsStore.PostRow> rows=store.chatContextRows(owner,personaId);
-        String ownerName=rows.stream().anyMatch(MomentsStore.PostRow::liked)?profile(owner).name():"我";
-        return new ChatContextPage(rows.stream().map(row->chatContextPost(row,ownerName))
+        Map<String,MomentsStore.Profile> identities=new HashMap<>();
+        return new ChatContextPage(rows.stream().map(row->chatContextPost(row,identities))
                 .sorted(java.util.Comparator.comparingLong(ChatContextPost::updatedAt)
                         .thenComparingLong(ChatContextPost::createdAt).thenComparing(ChatContextPost::id).reversed())
                 .limit(5).toList());
     }
-    private ChatContextPost chatContextPost(MomentsStore.PostRow row,String ownerName) {
-        PostPayload payload=postPayload(row);
+    private ChatContextPost chatContextPost(MomentsStore.PostRow row,Map<String,MomentsStore.Profile> identities) {
+        PostView post=view(row,identities);
         long activity=Math.max(row.createdAt(),Math.max(row.updatedAt(),
-                payload.comments().stream().mapToLong(Comment::createdAt).max().orElse(0)));
-        List<ChatContextComment> comments=payload.comments().stream()
-                .skip(Math.max(0,payload.comments().size()-20)).map(c->new ChatContextComment(c.id(),c.author(),c.content(),
-                        c.createdAt(),c.replyTo(),c.personaId()==null&&c.author().equals("ai")?row.personaId():c.personaId(),
-                        c.senderName()==null||c.senderName().isBlank()?c.author().equals("ai")?payload.senderName():"我":c.senderName())).toList();
-        List<ChatContextLike> likes=new ArrayList<>(payload.likes().stream()
+                post.comments().stream().mapToLong(CommentView::createdAt).max().orElse(0)));
+        List<ChatContextComment> comments=post.comments().stream()
+                .skip(Math.max(0,post.comments().size()-20)).map(c->new ChatContextComment(c.id(),c.author(),c.content(),
+                        c.createdAt(),c.replyTo(),c.personaId(),c.senderName())).toList();
+        List<ChatContextLike> likes=new ArrayList<>(post.likes().stream()
                 .map(l->new ChatContextLike(l.author(),l.personaId(),l.senderName())).toList());
-        if(row.liked())likes.add(new ChatContextLike("user",null,ownerName));
-        List<ChatContextMedia> descriptions=payload.media().stream()
+        List<ChatContextMedia> descriptions=post.media().stream()
                 .map(m->new ChatContextMedia(m.type(),m.mimeType(),m.alt())).toList();
-        return new ChatContextPost(row.id(),row.personaId(),row.author(),payload.senderName(),payload.content(),
-                row.createdAt(),activity,comments,payload.comments().size(),row.liked(),likes.size(),List.copyOf(likes),descriptions);
+        return new ChatContextPost(row.id(),row.personaId(),row.author(),post.senderName(),post.content(),
+                row.createdAt(),activity,comments,post.commentCount(),row.liked(),likes.size(),List.copyOf(likes),descriptions);
     }
     public List<PostView> updates(String owner,String submitted){return updates(owner,submitted,null);}
     public List<PostView> updates(String owner,String submitted,String revisions){
+        KnownPosts requested=knownPosts(submitted,revisions);
+        return views(store.posts(owner,requested.ids()).stream().filter(row->!java.util.Objects.equals(requested.revisions().get(row.id()),row.version())).toList());
+    }
+    private record KnownPosts(List<String> ids,Map<String,Long> revisions) { }
+    private KnownPosts knownPosts(String submitted,String revisions){
         if(submitted==null || submitted.isBlank() || submitted.length()>1900)throw MomentsRules.invalid();
         List<String> ids=java.util.Arrays.stream(submitted.split(",",-1)).map(this::uuid).toList();
         if(ids.size()>50 || new HashSet<>(ids).size()!=ids.size())throw MomentsRules.invalid();
@@ -373,7 +377,43 @@ public class MomentsService {
                 try{known.put(ids.get(index),Long.parseLong(values[index]));}catch(NumberFormatException failure){throw MomentsRules.invalid();}
             }
         }
-        return store.posts(owner,ids).stream().filter(row->!java.util.Objects.equals(known.get(row.id()),row.version())).map(this::view).toList();
+        return new KnownPosts(ids,known);
+    }
+    private record FeedPosition(long createdAt,String id) { }
+    private FeedPosition feedPosition(String cursor){
+        if(cursor==null)return null;
+        try{
+            if(cursor.isEmpty() || cursor.length()>160)throw MomentsRules.invalid();
+            String[] parts=new String(Base64.getUrlDecoder().decode(cursor),StandardCharsets.US_ASCII).split(":",-1);
+            if(parts.length!=2 || !parts[0].matches("0|[1-9][0-9]{0,18}"))throw MomentsRules.invalid();
+            return new FeedPosition(Long.parseLong(parts[0]),uuid(parts[1]));
+        }catch(IllegalArgumentException failure){throw MomentsRules.invalid();}
+    }
+    public FeedSync syncFeed(String owner,String persona,String after,String cursor,String submitted,String revisions,Integer requestedLimit){
+        return syncFeed(owner,persona,after,cursor,submitted,revisions,requestedLimit,false);
+    }
+    public FeedSync syncFeed(String owner,String persona,String after,String cursor,String submitted,String revisions,Integer requestedLimit,boolean updatesOnly){
+        cipher.requireAvailable();
+        if(persona!=null)MomentsRules.id(persona);
+        int limit=requestedLimit==null?20:requestedLimit;
+        if(limit<1 || limit>50)throw MomentsRules.invalid();
+        FeedPosition lower=feedPosition(after),upper=feedPosition(cursor);
+        KnownPosts known=submitted==null?new KnownPosts(List.of(),Map.of()):knownPosts(submitted,revisions);
+        if(submitted==null && revisions!=null)throw MomentsRules.invalid();
+        List<MomentsStore.PostRow> rows=updatesOnly?List.of():store.feed(owner,persona,upper==null?null:upper.createdAt(),
+                upper==null?null:upper.id(),lower==null?null:lower.createdAt(),lower==null?null:lower.id(),limit+1);
+        List<MomentsStore.PostRow> page=rows.subList(0,Math.min(limit,rows.size()));
+        String next=null;
+        if(rows.size()>limit){
+            var last=page.getLast();
+            next=Base64.getUrlEncoder().withoutPadding().encodeToString((last.createdAt()+":"+last.id()).getBytes(StandardCharsets.US_ASCII));
+        }
+        List<MomentsStore.PostRow> existing=known.ids().isEmpty()?List.of():store.posts(owner,known.ids()).stream()
+                .filter(row->persona==null || persona.equals(row.personaId())).toList();
+        var present=existing.stream().map(MomentsStore.PostRow::id).collect(java.util.stream.Collectors.toSet());
+        return new FeedSync(views(page),next,views(existing.stream()
+                .filter(row->!java.util.Objects.equals(known.revisions().get(row.id()),row.version())).toList()),
+                known.ids().stream().filter(id->!present.contains(id)).toList());
     }
     public PostView createUser(String owner,PostRequest request){return createDirect(owner,"",request);}
     public PostView createPersona(String owner,String persona,PostRequest request){MomentsRules.id(persona);return createDirect(owner,persona,request);}
@@ -406,7 +446,7 @@ public class MomentsService {
             var row=new MomentsStore.PostRow(owner,id,personaId,1,encrypted,date,store.nextSlotIndex(owner,personaId,date),now,
                     author.equals("user")?now:null,false,0,attachments.size(),false,author,author.equals("user")?"user":"chat",1,now);
             store.insert(row);rememberWrite(owner,requestId,id,operation,digest);
-            if(author.equals("user"))enqueueReactions(row,payload,"", "reaction");
+            enqueueReactions(row,payload,"","reaction");
             return view(row);
         });
     }
@@ -471,9 +511,11 @@ public class MomentsService {
     }
     public List<NotificationView> notifications(String owner) {
         cipher.requireAvailable();
+        Map<String,MomentsStore.Profile> identities=new HashMap<>();
         return store.notifications(owner).stream().map(row->{
             PostPayload payload=postPayload(row);
-            return new NotificationView(row.id(),row.id(),row.personaId(),payload.senderName(),payload.avatar(),
+            var author=identity(owner,row.personaId(),payload.senderName(),payload.avatar(),identities);
+            return new NotificationView(row.id(),row.id(),row.personaId(),author.name(),author.avatar(),
                     payload.content(),row.createdAt(),row.readAt(),true);
         }).toList();
     }
@@ -486,31 +528,54 @@ public class MomentsService {
         if(request==null || request.content()==null || request.content().strip().isEmpty()
                 || request.content().length()>1000 || request.content().indexOf('\0')>=0) throw MomentsRules.invalid();
         String requestId=uuid(request.clientRequestId());
+        String replyTo=request.replyTo()==null?null:uuid(request.replyTo());
+        String targetPersona=request.targetPersonaId();
+        if(targetPersona!=null)MomentsRules.id(targetPersona);
         return store.locked(owner,()->{
             var row=post(owner,id);PostPayload payload=postPayload(row);
             var previous=payload.comments().stream().filter(c->requestId.equals(c.requestId())).findFirst();
             if(previous.isPresent()){
-                if(!previous.get().content().equals(request.content().strip()))throw conflict();
+                if(!previous.get().content().equals(request.content().strip())
+                        || !java.util.Objects.equals(previous.get().replyTo(),replyTo)
+                        || !java.util.Objects.equals(previous.get().targetPersonaId(),targetPersona))throw conflict();
                 return view(row);
             }
+            if(replyTo!=null && payload.comments().stream().noneMatch(c->replyTo.equals(c.id())))throw notFound();
+            if(targetPersona!=null && store.vaultVersion(owner,"persona",targetPersona)==0)throw notFound();
             if(payload.comments().size()>=78) throw new ApiException(HttpStatus.CONFLICT,"MOMENTS_COMMENT_LIMIT","该动态的评论数量已达到上限。");
             List<Comment> comments=new ArrayList<>(payload.comments());
             var profile=profile(owner);
-            Comment comment=new Comment(UUID.randomUUID().toString(),"user",request.content().strip(),now(),null,requestId,null,profile.name(),profile.avatar());
+            Comment comment=new Comment(UUID.randomUUID().toString(),"user",request.content().strip(),now(),replyTo,requestId,null,profile.name(),profile.avatar(),targetPersona);
             comments.add(comment);
-            update(row,payload.comments(List.copyOf(comments),""));
-            enqueueReactions(row,payload,comment.id(),"reply");
+            PostPayload updated=payload.comments(List.copyOf(comments),"");
+            update(row,updated);
+            enqueueReactions(row,updated,comment.id(),"reply");
             return view(post(owner,id));
         });
     }
     private void enqueueReactions(MomentsStore.PostRow row,PostPayload payload,String commentId,String kind){
-        List<String> candidates=row.author().equals("ai")?List.of(row.personaId()):store.livePersonas(row.owner()).stream()
-                .sorted(java.util.Comparator.comparingInt(id->(row.id()+id).hashCode())).limit(3).toList();
+        Comment trigger=commentId.isEmpty()?null:payload.comments().stream().filter(c->commentId.equals(c.id())).findFirst().orElse(null);
+        // Explicit user replies target one owned partner; otherwise an AI post always answers as its author.
+        List<String> candidates=trigger!=null && trigger.targetPersonaId()!=null?List.of(trigger.targetPersonaId())
+                :kind.equals("reply") && row.author().equals("ai")?List.of(row.personaId())
+                :store.livePersonas(row.owner()).stream()
+                    .filter(persona->!persona.equals(row.personaId()))
+                    .sorted(java.util.Comparator.comparing(persona->UUID.nameUUIDFromBytes((row.id()+"\0"+persona).getBytes(StandardCharsets.UTF_8))))
+                    .limit(1+Math.floorMod(row.id().hashCode(),2)).toList();
         int index=0;
         for(String persona:candidates){
+            if(externalPartner(row,persona) && (partnerCommented(payload,persona)
+                    || store.hasPendingInteraction(row.owner(),row.id(),persona)))continue;
+            // Only post creation schedules ambient reactions. AI comments never schedule another round.
+            if(kind.equals("reaction") && store.reactionCount(row.owner(),persona,now()-86400000L)>=12)continue;
             String id=UUID.nameUUIDFromBytes((row.owner()+"\0"+row.id()+"\0"+persona+"\0"+kind+"\0"+commentId).getBytes(StandardCharsets.UTF_8)).toString();
             long delay=(kind.equals("reply")?5000:15000)+index++*25000L+Math.floorMod(id.hashCode(),10000);
-            store.enqueue(new MomentsInteraction(row.owner(),id,row.id(),persona,commentId,kind,row.bodyVersion(),now(),now()+delay));
+            long next=now()+delay;
+            if(kind.equals("reaction")){
+                PolicyPayload policy=store.find(row.owner(),persona).map(this::policy).orElse(null);
+                if(policy!=null)next=MomentsRules.nextAwake(policy.config(),next);
+            }
+            store.enqueue(new MomentsInteraction(row.owner(),id,row.id(),persona,commentId,kind,row.bodyVersion(),now(),next));
         }
     }
     List<MomentsStore.InteractionDue> dueInteractions(){return store.dueInteractions(now());}
@@ -522,11 +587,12 @@ public class MomentsService {
             ProactiveGenerator.MomentReaction result;
             if(claim.job.kind.equals("reply")){
                 List<ContextMessage> thread=claim.payload.comments().stream().skip(Math.max(0,claim.payload.comments().size()-20))
-                        .map(c->new ContextMessage(c.author().equals("ai")?"assistant":"user",c.content(),c.createdAt())).toList();
+                        .map(c->new ContextMessage(c.author().equals("ai") && claim.job.personaId.equals(c.personaId())?"assistant":"user",
+                                "【动态评论 · "+(c.senderName()==null || c.senderName().isBlank()?(c.author().equals("user")?"用户":"其他AI伙伴"):c.senderName())+"】"+c.content(),c.createdAt())).toList();
                 result=new ProactiveGenerator.MomentReaction(false,MomentsRules.content(generator.generateMomentReply(claim.source.persona(),claim.source.connection(),
                         claim.context,Instant.ofEpochMilli(now()),claim.timezone,claim.payload.content(),thread,claim.comment)));
             }else result=generator.generateMomentReaction(claim.source.persona(),claim.source.connection(),claim.context,Instant.ofEpochMilli(now()),
-                    claim.timezone,claim.payload.content(),claim.payload.media().stream().map(m->m.alt()==null?"图片附件":m.alt()).toList());
+                    claim.timezone,"【动态作者："+claim.payload.senderName()+"】\n"+claim.payload.content(),claim.payload.media().stream().map(m->m.alt()==null?"图片附件":m.alt()).toList());
             if(result==null || result.comment()==null || result.comment().length()>2000)throw MomentsRules.generationFailed();
             finishInteraction(claim,result);
         }catch(RuntimeException failure){
@@ -544,6 +610,8 @@ public class MomentsService {
         var row=store.post(owner,job.postId).orElse(null);
         if(row==null || row.bodyVersion()!=job.bodyVersion || store.vaultVersion(owner,"persona",job.personaId)==0){skip(job);return null;}
         PostPayload payload=postPayload(row);
+        if(externalPartner(row,job.personaId) && (partnerCommented(payload,job.personaId)
+                || store.hasRunningInteraction(owner,row.id(),job.personaId,id,now))){skip(job);return null;}
         String requestId="interaction:"+id;
         if(payload.comments().stream().anyMatch(c->requestId.equals(c.requestId()))){job.state="done";store.saveInteraction(job);return null;}
         Comment target=job.kind.equals("reply")?payload.comments().stream().filter(c->c.id().equals(job.commentId)&&c.author().equals("user")).findFirst().orElse(null):null;
@@ -564,6 +632,7 @@ public class MomentsService {
             var row=store.post(job.owner,job.postId).orElse(null);
             if(row==null || row.bodyVersion()!=job.bodyVersion){skip(job);return null;}
             PostPayload payload=postPayload(row);
+            if(externalPartner(row,job.personaId) && partnerCommented(payload,job.personaId)){skip(job);return null;}
             if(job.kind.equals("reply")&&payload.comments().stream().noneMatch(c->job.commentId.equals(c.id())&&c.author().equals("user"))){skip(job);return null;}
             if(!sameSource(job.owner,job.personaId,claim.source)){retry(job);return null;}
             List<Comment> comments=new ArrayList<>(payload.comments());List<LikeView> likes=new ArrayList<>(payload.likes());
@@ -584,6 +653,12 @@ public class MomentsService {
         store.saveInteraction(job);
     }
     private void skip(MomentsInteraction job){job.state="skipped";job.leaseId=null;job.leaseUntil=0;store.saveInteraction(job);}
+    private boolean externalPartner(MomentsStore.PostRow row,String persona){
+        return !row.author().equals("ai") || !persona.equals(row.personaId());
+    }
+    private boolean partnerCommented(PostPayload payload,String persona){
+        return payload.comments().stream().anyMatch(c->c.author().equals("ai") && persona.equals(c.personaId()));
+    }
     public PostView deleteComment(String owner,String id,String commentId) {
         uuid(id);uuid(commentId);
         return store.locked(owner,()->{
@@ -601,17 +676,39 @@ public class MomentsService {
         store.payload(row,row.version()+1,encrypted,payload.comments().size());
     }
     private MomentsStore.PostRow post(String owner,String id) { return store.post(owner,id).orElseThrow(this::notFound); }
-    private PostView view(MomentsStore.PostRow row) {
+    private List<PostView> views(List<MomentsStore.PostRow> rows){
+        Map<String,MomentsStore.Profile> identities=new HashMap<>();
+        return rows.stream().map(row->view(row,identities)).toList();
+    }
+    private MomentsStore.Profile identity(String owner,String persona,String name,String avatar,Map<String,MomentsStore.Profile> identities){
+        var fallback=new MomentsStore.Profile(name==null?"AI 伙伴":name,avatar==null?"":avatar);
+        if(persona==null || persona.isBlank())return fallback;
+        return identities.computeIfAbsent(owner+"\0"+persona,key->{
+            try{
+                JsonNode current=vault.readPrivateRecord(owner,"persona",persona);
+                return new MomentsStore.Profile(current.path("name").asText(fallback.name()),current.path("avatar").asText(fallback.avatar()));
+            }catch(RuntimeException unavailable){return fallback;}
+        });
+    }
+    private PostView view(MomentsStore.PostRow row) {return view(row,new HashMap<>());}
+    private PostView view(MomentsStore.PostRow row,Map<String,MomentsStore.Profile> identities) {
         PostPayload payload=postPayload(row);
-        List<LikeView> likes=new ArrayList<>(payload.likes());
-        if(row.liked()){var profile=profile(row.owner());likes.add(new LikeView("user",null,profile.name(),profile.avatar()));}
+        var author=row.author().equals("ai")?identity(row.owner(),row.personaId(),payload.senderName(),payload.avatar(),identities)
+                :new MomentsStore.Profile(payload.senderName(),payload.avatar());
+        List<LikeView> likes=new ArrayList<>(payload.likes().stream().map(l->{
+            var person=l.author().equals("ai")?identity(row.owner(),l.personaId(),l.senderName(),l.avatar(),identities)
+                    :new MomentsStore.Profile(l.senderName(),l.avatar());
+            return new LikeView(l.author(),l.personaId(),person.name(),person.avatar());
+        }).toList());
+        if(row.liked()){var profile=identities.computeIfAbsent(row.owner()+"\0user-profile",key->profile(row.owner()));likes.add(new LikeView("user",null,profile.name(),profile.avatar()));}
         List<CommentView> comments=payload.comments().stream().map(c->{
             String persona=c.personaId()==null&&c.author().equals("ai")?row.personaId():c.personaId();
             String name=c.senderName()==null||c.senderName().isBlank()?c.author().equals("ai")?payload.senderName():"我":c.senderName();
             String avatar=c.avatar()==null?"":c.avatar();
-            return new CommentView(c.id(),c.author(),c.content(),c.createdAt(),c.replyTo(),persona,name,avatar);
+            var person=c.author().equals("ai")?identity(row.owner(),persona,name,avatar,identities):new MomentsStore.Profile(name,avatar);
+            return new CommentView(c.id(),c.author(),c.content(),c.createdAt(),c.replyTo(),persona,person.name(),person.avatar(),c.targetPersonaId());
         }).toList();
-        return new PostView(row.id(),row.personaId(),payload.senderName(),payload.avatar(),payload.content(),payload.media(),row.createdAt(),
+        return new PostView(row.id(),row.personaId(),author.name(),author.avatar(),payload.content(),payload.media(),row.createdAt(),
                 row.liked(),likes.size(),comments,payload.comments().size(),row.readAt(),
                 payload.mediaStatus(),payload.mediaError(),"",row.author(),Math.max(1,row.bodyVersion()),row.updatedAt()>0?row.updatedAt():row.createdAt(),List.copyOf(likes),row.version());
     }

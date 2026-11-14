@@ -8,6 +8,13 @@ import { recordLegalConsent } from "../../core/legal/consent";
 
 const router = useRouter();
 const route = useRoute();
+const onboardingQuery = computed(() =>
+  route.query.onboarding === "1" ? { onboarding: "1" } : {},
+);
+const legalQuery = computed(() => ({
+  from: "consent",
+  ...onboardingQuery.value,
+}));
 const agreed = ref(false);
 const busy = ref(false);
 const error = ref("");
@@ -45,7 +52,8 @@ async function accept() {
   error.value = "";
   try {
     await recordLegalConsent(snapshot.id!);
-    if (current(snapshot)) await router.replace("/chats");
+    if (current(snapshot))
+      await router.replace({ path: "/chats", query: onboardingQuery.value });
   } catch (cause) {
     if (current(snapshot))
       error.value =
@@ -109,7 +117,7 @@ onBeforeUnmount(() => {
       </p>
       <nav class="consent-documents" aria-label="阅读协议全文">
         <RouterLink
-          :to="{ path: '/legal/terms', query: { from: 'consent' } }"
+          :to="{ path: '/legal/terms', query: legalQuery }"
           @click="agreed = false"
         >
           <FileText :size="22" /><span
@@ -118,7 +126,7 @@ onBeforeUnmount(() => {
           ><ArrowRight :size="18" />
         </RouterLink>
         <RouterLink
-          :to="{ path: '/legal/privacy', query: { from: 'consent' } }"
+          :to="{ path: '/legal/privacy', query: legalQuery }"
           @click="agreed = false"
         >
           <ShieldCheck :size="22" /><span

@@ -19,7 +19,7 @@ public class VaultEntryEntity {
     private String entryId;
     @Column(nullable = false) private long version;
     @Column(nullable = false) private boolean deleted;
-    @Column(columnDefinition = "MEDIUMTEXT") private String ciphertext;
+    @Column(columnDefinition = "LONGTEXT") private String ciphertext;
     @Column(name = "updated_at", nullable = false) private Instant updatedAt;
 
     protected VaultEntryEntity() { }

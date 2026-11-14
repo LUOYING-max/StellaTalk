@@ -6,6 +6,7 @@ export const BUILTIN_AGENT_TOOLS = [
   "search_chat_history",
   "create_reminder",
   "manage_moments",
+  "send_media",
 ] as const;
 
 export function createDefaultAgentConfiguration(): AgentConfiguration {
@@ -16,10 +17,25 @@ export function createDefaultAgentConfiguration(): AgentConfiguration {
 export function resolveAgentConfiguration(
   value?: AgentConfiguration,
 ): AgentConfiguration {
+  if (!value) return createDefaultAgentConfiguration();
+  const configuration =
+    !value.enabled && !value.tools.length && !value.explicitlyDisabled
+      ? {
+          ...createDefaultAgentConfiguration(),
+          ...(value.mediaExplicitlyDisabled !== undefined
+            ? { mediaExplicitlyDisabled: value.mediaExplicitlyDisabled }
+            : {}),
+        }
+      : value;
+  const tools = configuration.mediaExplicitlyDisabled
+    ? configuration.tools.filter((tool) => tool !== "send_media")
+    : [...configuration.tools];
+  // Saved tool lists predate send_media. Keep other permissions and limits intact.
   if (
-    !value ||
-    (!value.enabled && !value.tools.length && !value.explicitlyDisabled)
+    configuration.enabled &&
+    !configuration.mediaExplicitlyDisabled &&
+    !tools.includes("send_media")
   )
-    return createDefaultAgentConfiguration();
-  return { ...value, tools: [...value.tools] };
+    tools.push("send_media");
+  return { ...configuration, tools };
 }

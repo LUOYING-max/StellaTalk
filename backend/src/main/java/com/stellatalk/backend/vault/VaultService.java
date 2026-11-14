@@ -25,7 +25,7 @@ public class VaultService {
 
     public VaultService(VaultEntryRepository entries, UserRepository users, VaultCipher cipher, ObjectMapper mapper,
             Clock clock, @Value("${app.vault.max-entries:500}") int maximumEntries,
-            @Value("${app.vault.max-stored-bytes:33554432}") long maximumStoredBytes) {
+            @Value("${app.vault.max-stored-bytes:134217728}") long maximumStoredBytes) {
         this.entries = entries;
         this.users = users;
         this.cipher = cipher;

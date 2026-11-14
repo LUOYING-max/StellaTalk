@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.stellatalk.backend.agent.McpModels;
 import com.stellatalk.backend.agent.McpService;
+import com.stellatalk.backend.profile.PersonaMediaValidator;
 import java.io.ByteArrayInputStream;
 import java.net.InetAddress;
 import java.net.URI;
@@ -24,7 +25,7 @@ import javax.imageio.stream.MemoryCacheImageInputStream;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-/** Only previously configured, persona-authorized read-only MCP tools may supply moment media. */
+/** Uploaded partner libraries take priority; configured read-only MCP media remains available. */
 @Component
 public class MomentsMediaService {
     static final int MAX_MEDIA = 3;
@@ -93,6 +94,10 @@ public class MomentsMediaService {
         String policy = config == null || config.mediaPolicy() == null ? "mixed" : config.mediaPolicy();
         if ("text".equals(policy)) return new Result(List.of(), "text_only", "");
         if (!Set.of("mixed", "image", "sticker").contains(policy)) return unavailable();
+        if (persona != null && (config == null || text(config.mediaServerId()).isEmpty())) {
+            Result uploaded = uploadedMedia(persona, policy, publishedContent);
+            if (!uploaded.media().isEmpty()) return uploaded;
+        }
         if (persona == null || !persona.path("agent").path("enabled").asBoolean(false)
                 || persona.path("agent").path("explicitlyDisabled").asBoolean(false)) return notConfigured();
         Set<String> grants = new HashSet<>();
@@ -146,6 +151,38 @@ public class MomentsMediaService {
             return unavailable();
         }
         return attempted ? unavailable() : notConfigured();
+    }
+
+    private Result uploadedMedia(JsonNode persona, String policy, String content) {
+        JsonNode library = persona.path("mediaLibrary");
+        if (!PersonaMediaValidator.isStoredValid(library)) return notConfigured();
+        List<JsonNode> candidates = new ArrayList<>();
+        for (JsonNode item : library)
+            if ("mixed".equals(policy) || policy.equals(item.path("kind").asText())) candidates.add(item);
+        if (candidates.isEmpty()) return notConfigured();
+        String text = content == null ? "" : content.toLowerCase(Locale.ROOT);
+        int start = Math.floorMod(text.hashCode(), candidates.size());
+        java.util.Collections.rotate(candidates, -start);
+        candidates.sort(java.util.Comparator.comparingInt((JsonNode item) -> mediaScore(item.path("name").asText(), text)).reversed());
+        for (JsonNode item : candidates) {
+            try {
+                var media = validateSubmitted(List.of(new MomentsModels.Media(item.path("kind").asText(),
+                        item.path("url").asText(), "", item.path("name").asText())));
+                if (!media.isEmpty()) return new Result(media, "attached", "");
+            } catch (RuntimeException ignored) { /* Try another uploaded bitmap. */ }
+        }
+        return notConfigured();
+    }
+
+    private int mediaScore(String name, String content) {
+        String normalized = name.toLowerCase(Locale.ROOT);
+        Set<String> terms = new HashSet<>();
+        for (String word : normalized.split("[^a-z0-9]+")) if (word.length() >= 2) terms.add(word);
+        for (int index = 0; index + 1 < normalized.length(); index++)
+            if (Character.UnicodeScript.of(normalized.charAt(index)) == Character.UnicodeScript.HAN
+                    && Character.UnicodeScript.of(normalized.charAt(index + 1)) == Character.UnicodeScript.HAN)
+                terms.add(normalized.substring(index, index + 2));
+        return (int) terms.stream().filter(content::contains).count();
     }
 
     private boolean readOnly(McpModels.ToolDescriptor tool) {

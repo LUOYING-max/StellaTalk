@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, ref, watch } from "vue";
 import { useRoute } from "vue-router";
-import { ArrowLeft, ImagePlus, Settings2 } from "lucide-vue-next";
+import { ArrowLeft, ImagePlus } from "lucide-vue-next";
 import MomentFeed from "../../components/MomentFeed.vue";
 import MomentComposer from "../../components/MomentComposer.vue";
 import type { MomentPost } from "../../core/moments/types";
@@ -49,12 +49,6 @@ watch(
         />
         <div class="moments-space-topbar">
           <h1>动态</h1>
-          <RouterLink
-            to="/chats?profile=1"
-            class="moments-space-settings"
-            aria-label="编辑空间资料"
-            ><Settings2 :size="19"
-          /></RouterLink>
         </div>
       </div>
       <div class="moments-space-identity">
@@ -156,16 +150,6 @@ watch(
 .moments-space-cover.custom .moments-space-topbar {
   color: white;
   text-shadow: 0 1px 8px #0008;
-}
-.moments-space-settings {
-  display: grid;
-  place-items: center;
-  width: 37px;
-  height: 37px;
-  border-radius: 50%;
-  background: #ffffff38;
-  color: inherit;
-  backdrop-filter: blur(12px);
 }
 .moments-space-identity {
   position: relative;

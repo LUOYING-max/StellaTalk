@@ -1,5 +1,13 @@
 export type AdminRole = "admin" | "super_admin";
 
+export type {
+  FeedbackDetail as AdminFeedbackDetail,
+  FeedbackInput as AdminFeedbackInput,
+  FeedbackMessage as AdminFeedbackMessage,
+  FeedbackPage as AdminFeedbackPage,
+  FeedbackThread as AdminFeedbackThread,
+} from "../core/feedback/types";
+
 export interface AdminIdentity {
   id: string;
   username: string;

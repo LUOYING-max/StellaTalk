@@ -4,6 +4,7 @@ interface PersonaEditorDraft {
   form: Persona;
   originalMemory: string;
   existing: boolean;
+  returnPath?: string;
 }
 
 // Only the explicit trip from a partner editor to the MCP store uses this

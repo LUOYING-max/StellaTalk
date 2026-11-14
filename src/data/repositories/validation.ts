@@ -6,6 +6,7 @@ import {
 } from "../models";
 import { validateAvatar } from "../../core/media/avatar";
 import { validateCover, validatePersonaCover } from "../../core/media/cover";
+import { isStoredPersonaMediaLibrary } from "../../core/media/persona-library";
 import {
   DEFAULT_CONVERSATION_PET_ID,
   isConversationPetId,
@@ -126,6 +127,7 @@ export const shapes = {
     name: str(100, 1),
     avatar: { validate: validateAvatar },
     cover: optional({ validate: validatePersonaCover }),
+    mediaLibrary: optional({ validate: isStoredPersonaMediaLibrary }),
     description: str(2000),
     systemPrompt: str(100_000),
     memory: str(100_000),
@@ -139,15 +141,17 @@ export const shapes = {
         matchesShape(value, {
           enabled: bool,
           explicitlyDisabled: optional(bool),
+          mediaExplicitlyDisabled: optional(bool),
           tools: {
             validate: (tools) =>
               Array.isArray(tools) &&
-              tools.length <= 50 &&
+              tools.length <= 51 &&
+              tools.filter((tool) => tool !== "send_media").length <= 50 &&
               new Set(tools).size === tools.length &&
               tools.every(
                 (tool) =>
                   typeof tool === "string" &&
-                  (/^(read_webpage|read_memory|search_chat_history|create_reminder|manage_moments)$/.test(
+                  (/^(read_webpage|read_memory|search_chat_history|create_reminder|manage_moments|send_media)$/.test(
                     tool,
                   ) ||
                     /^mcp:[a-zA-Z0-9_-]{1,100}$/.test(tool)),
@@ -492,7 +496,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   cancelWhenHidden: false,
 };
 export const BACKUP_VERSION = 3;
-export const MAX_BACKUP_BYTES = 25 * 1024 * 1024;
+export const MAX_BACKUP_BYTES = 128 * 1024 * 1024;
 
 export function validateReferences(data: BackupData) {
   const ids = <T extends { id: string }>(values: T[], label: string) => {
@@ -619,7 +623,7 @@ export function parseBackup(
     text.length > MAX_BACKUP_BYTES ||
     new TextEncoder().encode(text).byteLength > MAX_BACKUP_BYTES
   )
-    invalid("备份文件超过 25 MB。");
+    invalid("备份文件超过 128 MB。");
   let document: unknown;
   try {
     document = JSON.parse(text);

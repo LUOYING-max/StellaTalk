@@ -20,6 +20,11 @@ export const adminRouter = createRouter({
       meta: { title: "公告" },
     },
     {
+      path: "/feedback",
+      component: () => import("./views/FeedbackView.vue"),
+      meta: { title: "反馈" },
+    },
+    {
       path: "/system",
       component: () => import("./views/SystemView.vue"),
       meta: { title: "系统" },

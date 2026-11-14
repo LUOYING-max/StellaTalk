@@ -1,7 +1,7 @@
 import { activeAccountId, db, type StellaDatabase } from "../../data/db";
 import { repository } from "../../data/repositories";
 import { validateRecord } from "../../data/repositories/validation";
-import { uid, type AiConnection, type Persona } from "../../data/models";
+import { uid, type AiConnection, type Persona, type PersonaMedia } from "../../data/models";
 import { credentials } from "../security/credentials";
 import {
   authState,
@@ -11,6 +11,7 @@ import {
 import { resolveAgentConfiguration } from "../agent/configuration";
 import { withRuntimeJob } from "../security/runtime";
 import { validatePersonaCover } from "../media/cover";
+import { isPersonaMediaLibrary } from "../media/persona-library";
 
 type Kind = "connection" | "persona";
 type Payload = Record<string, unknown>;
@@ -310,6 +311,40 @@ export function saveCloudPersonaCover(
     return Promise.reject(
       new AuthApiError("伙伴封面格式无效或超过大小限制。", "VALIDATION"),
     );
+  return saveCloudPersonaFields(id, () => ({ cover }), isCurrent);
+}
+
+export function saveCloudPersonaMediaLibrary(
+  id: string,
+  kind: PersonaMedia["kind"],
+  items: readonly PersonaMedia[],
+  isCurrent: () => boolean = () => true,
+): Promise<Persona> {
+  const draft = items.map((item) => ({ ...item }));
+  if (!isPersonaMediaLibrary(draft) || draft.some((item) => item.kind !== kind))
+    return Promise.reject(new AuthApiError("素材格式无效或超过大小限制。", "VALIDATION"));
+  return saveCloudPersonaFields(id, (current) => {
+    const mediaLibrary = [
+      ...(current.mediaLibrary ?? []).filter((item) => item.kind !== kind),
+      ...draft,
+    ];
+    if (!isPersonaMediaLibrary(mediaLibrary))
+      throw new AuthApiError("图片与表情合计最多 100 项，总大小不能超过 18.75 MiB，请移除部分素材。", "VALIDATION");
+    const agent = resolveAgentConfiguration(current.agent);
+    return {
+      mediaLibrary,
+      ...(agent.enabled && !agent.mediaExplicitlyDisabled && draft.length
+        ? { agent: { ...agent, tools: [...new Set([...agent.tools, "send_media"])] } }
+        : {}),
+    };
+  }, isCurrent);
+}
+
+function saveCloudPersonaFields(
+  id: string,
+  patch: (current: Persona) => Partial<Persona>,
+  isCurrent: () => boolean,
+): Promise<Persona> {
   const scope = captureAccount();
   const database = db.settings.db as StellaDatabase;
   const assertScope = () => {
@@ -333,7 +368,8 @@ export function saveCloudPersonaCover(
       if (!current)
         throw new AuthApiError("此伙伴已被删除，无法保存封面。", "NOT_FOUND");
       const updatedAt = Math.max(Date.now(), current.updatedAt + 1);
-      const data = personaPayload({ ...current, cover, updatedAt });
+      const fields = patch(current);
+      const data = personaPayload({ ...current, ...fields, updatedAt });
       const version = (await baseline("persona", id))?.version ?? 0;
       assertScope();
       if (!isCurrent())
@@ -365,14 +401,14 @@ export function saveCloudPersonaCover(
             "personas",
             {
               ...latest,
-              cover,
+              ...fields,
               updatedAt: Math.max(updatedAt, latest.updatedAt + 1),
             },
             false,
           );
           // update, rather than put, cannot resurrect a deleted partner.
           await database.personas.update(id, {
-            cover,
+            ...fields,
             updatedAt: saved.updatedAt,
           });
           assertScope();

@@ -4,12 +4,34 @@ import type {
   AdminAnnouncement,
   AdminAnnouncementInput,
   AdminAnnouncementsPage,
+  AdminFeedbackDetail,
+  AdminFeedbackInput,
+  AdminFeedbackMessage,
+  AdminFeedbackPage,
   AdminOverview,
   AdminUsersPage,
   AdminUsersQuery,
 } from "./types";
 
 export const adminApi = {
+  feedback(page = 0, size = 20, signal?: AbortSignal) {
+    return withAdminSession<AdminFeedbackPage>(
+      `/admin/feedback?page=${page}&size=${size}`,
+      { signal },
+    );
+  },
+  feedbackDetail(id: string, page = 0, signal?: AbortSignal) {
+    return withAdminSession<AdminFeedbackDetail>(
+      `/admin/feedback/${encodeURIComponent(id)}?page=${page}&size=50`,
+      { signal },
+    );
+  },
+  replyToFeedback(id: string, input: AdminFeedbackInput, signal?: AbortSignal) {
+    return withAdminSession<AdminFeedbackMessage>(
+      `/admin/feedback/${encodeURIComponent(id)}/messages`,
+      { method: "POST", body: JSON.stringify(input), signal },
+    );
+  },
   announcements(page = 0, size = 20, signal?: AbortSignal) {
     const params = new URLSearchParams({
       page: String(page),

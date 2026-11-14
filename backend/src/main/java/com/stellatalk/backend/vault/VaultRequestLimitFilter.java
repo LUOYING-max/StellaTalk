@@ -25,12 +25,14 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Component
 @Order(Ordered.LOWEST_PRECEDENCE - 100)
 public class VaultRequestLimitFilter extends OncePerRequestFilter {
+    public static final int MAX_PERSONA_REQUEST_BYTES = 40 * 1024 * 1024;
+    private static final int MAX_CONNECTION_REQUEST_BYTES = 2 * 1024 * 1024;
     private final int maximumBytes;
     private final ObjectMapper mapper;
 
-    public VaultRequestLimitFilter(@Value("${app.vault.max-request-bytes:2097152}") int maximumBytes,
+    public VaultRequestLimitFilter(@Value("${app.vault.max-request-bytes:41943040}") int maximumBytes,
             ObjectMapper mapper) {
-        this.maximumBytes = Math.max(1024, Math.min(maximumBytes, 4 * 1024 * 1024));
+        this.maximumBytes = Math.max(1024, Math.min(maximumBytes, MAX_PERSONA_REQUEST_BYTES));
         this.mapper = mapper;
     }
 
@@ -47,12 +49,15 @@ public class VaultRequestLimitFilter extends OncePerRequestFilter {
             chain.doFilter(request, response);
             return;
         }
-        if (request.getContentLengthLong() > maximumBytes) {
+        String path = request.getRequestURI().substring(request.getContextPath().length());
+        int requestMaximumBytes = path.startsWith("/api/v1/me/vault/persona/")
+                ? maximumBytes : Math.min(maximumBytes, MAX_CONNECTION_REQUEST_BYTES);
+        if (request.getContentLengthLong() > requestMaximumBytes) {
             reject(response);
             return;
         }
-        byte[] body = request.getInputStream().readNBytes(maximumBytes + 1);
-        if (body.length > maximumBytes) {
+        byte[] body = request.getInputStream().readNBytes(requestMaximumBytes + 1);
+        if (body.length > requestMaximumBytes) {
             reject(response);
             return;
         }

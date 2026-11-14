@@ -146,7 +146,9 @@ onBeforeUnmount(() => {
             @click="avatarInput?.click()"
           >
             <UserAvatar :avatar="form.avatar" :name="form.name" :size="62" />
-            <span><Camera :size="14" /></span>
+            <span class="my-avatar-badge" aria-hidden="true"
+              ><Camera :size="14"
+            /></span>
           </button>
           <div class="my-profile-avatar-actions">
             <button
@@ -265,7 +267,7 @@ onBeforeUnmount(() => {
   border: 0;
   background: none;
 }
-.my-avatar-button > span {
+.my-avatar-badge {
   position: absolute;
   display: grid;
   place-items: center;

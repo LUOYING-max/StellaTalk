@@ -29,7 +29,8 @@ public final class MomentsModels {
     }
     public record LikeView(String author,String personaId,String senderName,String avatar) { }
     public record CommentView(String id, String author, String content, long createdAt, String replyTo,
-            String personaId,String senderName,String avatar) {
+            String personaId,String senderName,String avatar,String targetPersonaId) {
+        public CommentView(String id,String author,String content,long createdAt,String replyTo,String personaId,String senderName,String avatar){this(id,author,content,createdAt,replyTo,personaId,senderName,avatar,null);}
         public CommentView(String id,String author,String content,long createdAt,String replyTo){this(id,author,content,createdAt,replyTo,null,"","");}
         @Override public String toString() { return "MomentComment[id=" + id + ", private=redacted]"; }
     }
@@ -45,6 +46,7 @@ public final class MomentsModels {
         @Override public String toString() { return "MomentPost[id=" + id + ", private=redacted]"; }
     }
     public record Page(List<PostView> items, String nextCursor) { }
+    public record FeedSync(List<PostView> items,String nextCursor,List<PostView> updated,List<String> deletedIds) { }
     public record ChatContextMedia(String type,String mimeType,String alt) {
         @Override public String toString(){return "MomentChatMedia[private=redacted]";}
     }
@@ -64,7 +66,8 @@ public final class MomentsModels {
     public record Stats(long postCount, long imageCount, long commentCount) { }
     public record PublishResult(ConfigView config, PostView post) { }
     public record LikeRequest(Boolean liked) { }
-    public record CommentRequest(String content, String clientRequestId) {
+    public record CommentRequest(String content, String clientRequestId, String replyTo, String targetPersonaId) {
+        public CommentRequest(String content,String clientRequestId){this(content,clientRequestId,null,null);}
         @Override public String toString() { return "MomentCommentRequest[private=redacted]"; }
     }
     public record PostRequest(String content,List<Media> media,String clientRequestId) {
@@ -81,9 +84,10 @@ public final class MomentsModels {
         @Override public String toString() { return "MomentPolicyPayload[private=redacted]"; }
     }
     record Comment(String id, String author, String content, long createdAt, String replyTo, String requestId,
-            String personaId,String senderName,String avatar) {
+            String personaId,String senderName,String avatar,String targetPersonaId) {
+        Comment(String id,String author,String content,long createdAt,String replyTo,String requestId,String personaId,String senderName,String avatar){this(id,author,content,createdAt,replyTo,requestId,personaId,senderName,avatar,null);}
         Comment(String id,String author,String content,long createdAt,String replyTo,String requestId){this(id,author,content,createdAt,replyTo,requestId,null,"","");}
-        CommentView view() { return new CommentView(id, author, content, createdAt, replyTo,personaId,senderName,avatar); }
+        CommentView view() { return new CommentView(id, author, content, createdAt, replyTo,personaId,senderName,avatar,targetPersonaId); }
         @Override public String toString() { return "StoredMomentComment[private=redacted]"; }
     }
     record PostPayload(String senderName, String avatar, String content, List<Media> media,

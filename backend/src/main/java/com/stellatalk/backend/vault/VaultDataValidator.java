@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.stellatalk.backend.common.ApiException;
 import com.stellatalk.backend.profile.AvatarValidator;
 import com.stellatalk.backend.profile.CoverValidator;
+import com.stellatalk.backend.profile.PersonaMediaValidator;
 import java.net.URI;
 import java.util.Set;
 import org.springframework.http.HttpStatus;
@@ -11,7 +12,7 @@ import org.springframework.http.HttpStatus;
 final class VaultDataValidator {
     private static final Set<String> PERSONA_FIELDS = Set.of("id", "name", "avatar", "cover", "description", "systemPrompt",
             "memory", "connectionId", "model", "temperature", "maxOutputTokens", "memoryEnabled", "voice", "agent",
-            "createdAt", "updatedAt");
+            "createdAt", "updatedAt", "mediaLibrary");
     private static final Set<String> CONNECTION_FIELDS = Set.of("id", "providerType", "displayName", "baseUrl",
             "defaultModel", "enabled", "requestTimeoutMs", "maxRetries", "allowLocalHttp", "supportsImages",
             "createdAt", "updatedAt", "apiKey");
@@ -49,6 +50,7 @@ final class VaultDataValidator {
             if (!CoverValidator.isValid(data.path("cover").textValue())) throw invalid();
         }
         text(data, "description", 0, 2000);
+        if (data.has("mediaLibrary") && !PersonaMediaValidator.isValid(data.get("mediaLibrary"))) throw invalid();
         text(data, "systemPrompt", 0, 100_000);
         if (data.has("memory")) text(data, "memory", 0, 100_000);
         text(data, "connectionId", 0, 200);
@@ -58,18 +60,22 @@ final class VaultDataValidator {
         bool(data, "memoryEnabled", false);
         if (data.has("agent")) {
             JsonNode agent = data.get("agent");
-            shape(agent, Set.of("enabled", "tools", "maxToolCalls", "explicitlyDisabled"));
+            shape(agent, Set.of("enabled", "tools", "maxToolCalls", "explicitlyDisabled", "mediaExplicitlyDisabled"));
             bool(agent, "enabled", false);
             bool(agent, "explicitlyDisabled", true);
+            bool(agent, "mediaExplicitlyDisabled", true);
             number(agent, "maxToolCalls", 1, 6, true);
             JsonNode tools = agent.path("tools");
-            if (!tools.isArray() || tools.size() > 50) throw invalid();
+            if (!tools.isArray() || tools.size() > 51) throw invalid();
             Set<String> seen = new java.util.HashSet<>();
             for (JsonNode tool : tools) {
                 if (!tool.isTextual() || !seen.add(tool.textValue())
-                        || !tool.textValue().matches("read_memory|search_chat_history|create_reminder|read_webpage|manage_moments|mcp:[A-Za-z0-9_-]{1,100}"))
+                        || !tool.textValue().matches("read_memory|search_chat_history|create_reminder|read_webpage|manage_moments|send_media|mcp:[A-Za-z0-9_-]{1,100}"))
                     throw invalid();
             }
+            // The default media capability must fit even when an older partner
+            // has already selected the original maximum of 50 tools.
+            if (seen.size() > 50 && !seen.contains("send_media")) throw invalid();
         }
         if (data.has("voice")) {
             JsonNode voice = data.get("voice");

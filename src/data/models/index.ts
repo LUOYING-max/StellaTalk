@@ -29,6 +29,8 @@ export interface AgentConfiguration {
   enabled: boolean;
   // Distinguishes a user choice from the old editor's automatic false/[] default.
   explicitlyDisabled?: boolean;
+  // Missing on older partners; only an explicit opt-out disables default media.
+  mediaExplicitlyDisabled?: boolean;
   tools: string[];
   maxToolCalls: number;
 }
@@ -54,6 +56,7 @@ export interface Persona {
   avatar: string;
   // A private inline bitmap; absent or empty keeps the default Moments cover.
   cover?: string;
+  mediaLibrary?: PersonaMedia[];
   description: string;
   systemPrompt: string;
   // 独立于会话历史的长期记忆，兼容尚未包含此字段的本地角色。
@@ -74,6 +77,13 @@ export interface Persona {
   };
   createdAt: number;
   updatedAt: number;
+}
+export interface PersonaMedia {
+  id: string;
+  kind: "image" | "sticker";
+  name: string;
+  url: string;
+  createdAt: number;
 }
 export type ConversationKind = "private" | "group";
 export interface Conversation {
