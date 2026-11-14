@@ -1,11 +1,4 @@
-import {
-  nextTick,
-  onBeforeUnmount,
-  onMounted,
-  ref,
-  watch,
-  type Ref,
-} from "vue";
+import { onBeforeUnmount, onMounted, ref, watch, type Ref } from "vue";
 import type { Message } from "../../data/models";
 
 /** Bubble actions share the same hold threshold as the conversation list. */
@@ -14,9 +7,10 @@ export function useMessageActions(
   disabled: Ref<boolean>,
 ) {
   const selectedId = ref("");
-  const menu = ref<HTMLElement>();
-  const position = ref({ left: "12px", top: "12px" });
-  let origin: HTMLElement | undefined;
+  const origin = ref<HTMLElement>();
+  const anchor = ref<HTMLElement>();
+  const selectedText = ref("");
+  const touchSelection = ref(false);
   let press:
     | {
         pointer: number;
@@ -47,68 +41,61 @@ export function useMessageActions(
     cancelPress();
     const wasOpen = !!selectedId.value;
     selectedId.value = "";
-    if (wasOpen && restoreFocus && origin?.isConnected)
-      origin.focus({ preventScroll: true });
+    selectedText.value = "";
+    if (wasOpen && restoreFocus && origin.value?.isConnected)
+      origin.value.focus({ preventScroll: true });
   }
   function open(
     message: Message,
     target: EventTarget | null,
-    x?: number,
-    y?: number,
+    pressedTarget: EventTarget | null = target,
   ) {
     cancelPress();
     if (disabled.value || message.conversationId !== conversationId.value)
       return;
-    origin = target instanceof HTMLElement ? target : undefined;
-    const bounds = origin?.getBoundingClientRect();
-    const left = x ?? (bounds?.left ?? 12) + 24;
-    const top = (y ?? bounds?.top ?? 72) - 60;
-    const viewport = window.visualViewport;
-    const minX = (viewport?.offsetLeft ?? 0) + 12;
-    const minY = (viewport?.offsetTop ?? 0) + 12;
-    const right =
-      (viewport?.offsetLeft ?? 0) + (viewport?.width ?? window.innerWidth) - 12;
-    const bottom =
-      (viewport?.offsetTop ?? 0) +
-      (viewport?.height ?? window.innerHeight) -
-      12;
-    position.value = {
-      left: `${Math.max(minX, Math.min(left, right - 140))}px`,
-      top: `${Math.max(minY, Math.min(top, bottom - 56))}px`,
-    };
+    origin.value = target instanceof HTMLElement ? target : undefined;
+    const bubble =
+      pressedTarget instanceof Element
+        ? pressedTarget.closest<HTMLElement>(".message-content,.message-reply")
+        : undefined;
+    anchor.value =
+      bubble && origin.value?.contains(bubble) ? bubble : origin.value;
+    // Moving focus into the action card can collapse a desktop text selection.
+    // Snapshot only a selection wholly inside this same logical message.
+    const selection = window.getSelection();
+    selectedText.value =
+      selection?.anchorNode &&
+      selection.focusNode &&
+      origin.value?.contains(selection.anchorNode) &&
+      origin.value.contains(selection.focusNode)
+        ? selection.toString().trim()
+        : "";
     selectedId.value = message.id;
-    void nextTick(() =>
-      menu.value
-        ?.querySelector<HTMLButtonElement>("button")
-        ?.focus({ preventScroll: true }),
-    );
   }
   function startPress(event: PointerEvent, message: Message) {
     cancelPress();
+    // Some Android WebViews advertise a fine pointer even for real touch.
+    // Apply the same local selection policy as soon as a touch starts.
+    touchSelection.value = ["touch", "pen"].includes(event.pointerType);
     if (
       !eligible(event, message) ||
       selectedId.value ||
       event.button !== 0 ||
       event.isPrimary === false ||
-      !["touch", "pen"].includes(event.pointerType) ||
-      window.getSelection()?.toString()
+      !touchSelection.value
     )
       return;
     const snapshot = conversationId.value;
     const target = event.currentTarget;
+    const pressedTarget = event.target;
     press = {
       pointer: event.pointerId,
       x: event.clientX,
       y: event.clientY,
       timer: setTimeout(() => {
-        if (
-          !press ||
-          snapshot !== conversationId.value ||
-          window.getSelection()?.toString()
-        )
-          return;
+        if (!press || snapshot !== conversationId.value) return;
         suppressClick = true;
-        open(message, target, event.clientX, event.clientY);
+        open(message, target, pressedTarget);
       }, 550),
     };
   }
@@ -124,11 +111,21 @@ export function useMessageActions(
     if (press?.pointer === event.pointerId) cancelPress();
   }
   function contextMenu(event: MouseEvent, message: Message) {
-    if (!eligible(event, message) || window.getSelection()?.toString()) return;
+    if (!eligible(event, message)) return;
     event.preventDefault();
     suppressClick ||=
       !!press || ["touch", "pen"].includes((event as PointerEvent).pointerType);
-    open(message, event.currentTarget, event.clientX, event.clientY);
+    open(message, event.currentTarget, event.target);
+  }
+  function guardSelection(event: Event) {
+    if (
+      touchSelection.value &&
+      !(
+        event.target instanceof Element &&
+        event.target.closest("input,textarea,select,[contenteditable]")
+      )
+    )
+      event.preventDefault();
   }
   function keydown(event: KeyboardEvent, message: Message) {
     if (
@@ -173,8 +170,10 @@ export function useMessageActions(
   });
   return {
     selectedId,
-    menu,
-    position,
+    origin,
+    anchor,
+    selectedText,
+    touchSelection,
     close,
     startPress,
     movePress,
@@ -182,5 +181,6 @@ export function useMessageActions(
     cancelPress,
     contextMenu,
     keydown,
+    guardSelection,
   };
 }
