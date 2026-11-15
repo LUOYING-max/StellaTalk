@@ -7,8 +7,9 @@ const props = withDefaults(
     dismissible?: boolean;
     zIndex?: number;
     compact?: boolean;
+    centered?: boolean;
   }>(),
-  { dismissible: true, zIndex: undefined, compact: false },
+  { dismissible: true, zIndex: undefined, compact: false, centered: false },
 );
 const emit = defineEmits<{ close: [] }>();
 const panel = ref<HTMLElement>();
@@ -56,7 +57,7 @@ onUnmounted(() => {
   <Teleport to="body"
     ><div
       class="dialog-backdrop"
-      :class="{ 'compact-backdrop': compact }"
+      :class="{ 'compact-backdrop': compact, 'centered-backdrop': centered }"
       :style="{ zIndex }"
       @click.self="dismissible && emit('close')"
     >
@@ -84,6 +85,9 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
+.centered-backdrop {
+  align-items: center;
+}
 .dialog-compact {
   width: 520px;
   max-height: min(88dvh, calc(var(--app-height, 100dvh) - 40px));

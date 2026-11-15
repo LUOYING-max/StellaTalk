@@ -15,6 +15,9 @@ export interface ApkUpdateRequest {
   url: string;
   version: string;
   fileName: string;
+  packageName?: string;
+  versionCode?: number;
+  sha256?: string;
 }
 
 export interface ApkUpdateStart {
@@ -50,8 +53,7 @@ export function isInAppUpdateSupported(): boolean {
 
 export async function readUpdaterStatus(): Promise<AppUpdaterStatus> {
   const payload = (await AppUpdater.getStatus()) as
-    | Partial<AppUpdaterStatus>
-    | undefined;
+    Partial<AppUpdaterStatus> | undefined;
   return {
     supported: payload?.supported !== false,
     canInstall: payload?.canInstall !== false,
@@ -70,7 +72,10 @@ export async function beginApkUpdate(
     throw new Error("更新下载地址不是 HTTPS，已停止更新。");
   const result = await AppUpdater.startUpdate(request);
   return {
-    state: result?.state === "permissionRequired" ? "permissionRequired" : "downloading",
+    state:
+      result?.state === "permissionRequired"
+        ? "permissionRequired"
+        : "downloading",
   };
 }
 

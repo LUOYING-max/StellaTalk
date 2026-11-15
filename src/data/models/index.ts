@@ -1,4 +1,7 @@
 import type { ConversationPetId } from "../../core/pet/catalog";
+import type { CustomTheme } from "../../core/themes";
+
+export type { CustomTheme } from "../../core/themes";
 
 export type ProviderType = "openai" | "anthropic" | "gemini";
 export interface AiConnection {
@@ -243,6 +246,8 @@ export function isAppLayoutSize(value: unknown): value is AppLayoutSize {
 }
 export interface AppSettings {
   theme: AppTheme;
+  customThemes?: CustomTheme[];
+  activeCustomThemeId?: string;
   layoutSize: AppLayoutSize;
   userAvatar: string;
   userCover: string;

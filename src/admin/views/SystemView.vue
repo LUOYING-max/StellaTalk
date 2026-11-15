@@ -14,6 +14,16 @@ import {
 import { adminApi } from "../api";
 import type { AdminOverview } from "../types";
 import AdminState from "../components/AdminState.vue";
+import {
+  ADMIN_VERSION,
+  adminUpdateChecking,
+  adminUpdateMessage,
+  requestAdminUpdateCheck,
+} from "../update";
+import { isInAppUpdateSupported } from "../../core/platform/app-updater";
+
+const adminApk =
+  import.meta.env.VITE_ADMIN_STANDALONE === "true" && isInAppUpdateSupported();
 
 const overview = ref<AdminOverview | null>(null);
 const loading = ref(false);
@@ -95,6 +105,31 @@ function duration(seconds: number) {
       :message="error"
       @retry="load"
     />
+    <section
+      v-if="adminApk"
+      class="admin-card"
+      aria-labelledby="admin-update-heading"
+    >
+      <header class="admin-card-heading">
+        <h2 id="admin-update-heading"><ShieldCheck :size="21" />管理端更新</h2>
+        <button
+          class="admin-button"
+          :disabled="adminUpdateChecking"
+          @click="requestAdminUpdateCheck"
+        >
+          <RefreshCw
+            :size="16"
+            :class="{ 'admin-spin': adminUpdateChecking }"
+          />{{ adminUpdateChecking ? "正在检查…" : "检查更新" }}
+        </button>
+      </header>
+      <p class="admin-muted">
+        当前管理端版本 {{ ADMIN_VERSION.version }}（{{
+          ADMIN_VERSION.versionCode
+        }}）
+      </p>
+      <p v-if="adminUpdateMessage" role="status">{{ adminUpdateMessage }}</p>
+    </section>
     <template v-if="overview">
       <div v-if="error" class="admin-alert" role="alert">
         <span>{{ error }} 当前显示上次加载的数据。</span

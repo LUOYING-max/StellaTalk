@@ -562,6 +562,8 @@ button svg {
   position: relative;
 }
 .theme-menu {
+  max-height: min(65dvh, 560px);
+  overflow-y: auto;
   position: absolute;
   left: 54px;
   bottom: 0;
@@ -585,12 +587,14 @@ button svg {
     calc(10px * var(--ui-space-scale, 1));
   font-size: calc(12px * var(--ui-font-scale, 1));
   text-align: left;
+  overflow-wrap: anywhere;
 }
 .theme-menu button:hover,
 .theme-menu button[aria-pressed="true"] {
   background: var(--soft);
 }
 .theme-dot {
+  flex-shrink: 0;
   width: 16px;
   height: 16px;
   border: 1px solid #8886;
@@ -612,6 +616,39 @@ button svg {
 }
 .theme-dot[data-preview="system"] {
   background: linear-gradient(90deg, #fafafa 50%, #262626 50%);
+}
+.theme-manage {
+  display: block;
+  padding: 9px 12px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+}
+/* The public theme contract maps to stable semantic variables. */
+:root[data-custom-theme][data-theme] .conversation {
+  --chat-canvas: var(--custom-chat-canvas);
+  --chat-message: var(--custom-chat-message);
+  --chat-self: var(--custom-chat-self);
+}
+:root[data-custom-theme][data-theme] .conversation-detail {
+  background-image: none;
+}
+:root[data-custom-theme][data-theme] .conversation:not(.has-chat-background) {
+  background: var(--chat-canvas);
+  background-image: var(--custom-theme-background);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+:root[data-custom-theme][data-theme] .conversation .message-content {
+  border-radius: var(--radius-message);
+}
+:root[data-custom-theme][data-theme] .profile-cover {
+  background-color: var(--soft);
+  background-image: linear-gradient(135deg, var(--soft), var(--panel));
+}
+:root[data-custom-theme] .ambient-edges {
+  display: none;
 }
 .page {
   width: min(960px, 100%);
@@ -1213,7 +1250,7 @@ button svg {
   .sidebar .nav-link.active {
     background: var(--soft);
   }
-  :root[data-theme="light"] .app-shell .ambient-backdrop {
+  :root[data-theme="light"]:not([data-custom-theme]) .app-shell .ambient-backdrop {
     display: none;
   }
 }

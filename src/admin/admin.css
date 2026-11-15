@@ -1818,6 +1818,30 @@
   background: #e9f1fd;
   color: var(--admin-blue);
 }
+.admin-update-summary {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: var(--admin-blue);
+}
+.admin-update-summary p {
+  font-size: 12px;
+  color: var(--admin-muted);
+}
+.admin-update-notes {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.admin-update-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.admin-update-progress progress {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--admin-blue);
+}
 .admin-issued-key {
   display: block;
   min-width: 0;

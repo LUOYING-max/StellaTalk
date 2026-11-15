@@ -52,6 +52,8 @@ export const useWorkspaceStore = defineStore("workspace", () => {
   });
   const settings = ref<AppSettings>({
     theme: "light",
+    customThemes: [],
+    activeCustomThemeId: "",
     layoutSize: DEFAULT_LAYOUT_SIZE,
     userAvatar: "",
     userCover: "",
@@ -397,9 +399,9 @@ export const useWorkspaceStore = defineStore("workspace", () => {
           Object.hasOwn(patch, field),
         );
         if (!account || !hasProfile) {
-          if (hasProfile) assertAccount(account);
+          assertAccount(account);
           await repository.setSettings(patch);
-          if (hasProfile) assertAccount(account);
+          assertAccount(account);
           settings.value = { ...settings.value, ...patch };
           applyAccountProfile();
           return;

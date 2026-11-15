@@ -7,6 +7,7 @@ import {
 import { validateAvatar } from "../../core/media/avatar";
 import { validateCover, validatePersonaCover } from "../../core/media/cover";
 import { isStoredPersonaMediaLibrary } from "../../core/media/persona-library";
+import { isCustomThemeList, type CustomTheme } from "../../core/themes";
 import {
   DEFAULT_CONVERSATION_PET_ID,
   isConversationPetId,
@@ -317,6 +318,8 @@ export const shapes = {
   },
   settings: {
     theme: one(...APP_THEMES),
+    customThemes: { validate: isCustomThemeList },
+    activeCustomThemeId: str(64),
     layoutSize: one(...APP_LAYOUT_SIZES),
     userAvatar: { validate: validateAvatar },
     userCover: { validate: validateCover },
@@ -417,6 +420,10 @@ export function validateRecord<T>(
                       (name === "personas" && key === "memory"))
                   ? ""
                   : input[key];
+    if (name === "settings" && value === undefined) {
+      if (key === "customThemes") value = [];
+      if (key === "activeCustomThemeId") value = "";
+    }
     if (
       name === "conversations" &&
       key === "chatPetId" &&
@@ -427,6 +434,14 @@ export function validateRecord<T>(
     if (!rule.validate(value)) invalid(`${name}.${key} 格式无效。`);
     result[key] = value;
   }
+  if (
+    name === "settings" &&
+    result.activeCustomThemeId &&
+    !(result.customThemes as CustomTheme[]).some(
+      (theme) => theme.id === result.activeCustomThemeId,
+    )
+  )
+    invalid("settings.activeCustomThemeId 引用的主题不存在。");
   if (name === "spaces") delete result.maxOutputTokens;
   if (name === "connections") {
     if (result.supportsImages === undefined) result.supportsImages = true;
@@ -486,6 +501,8 @@ export function validateRecord<T>(
 
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: "light",
+  customThemes: [],
+  activeCustomThemeId: "",
   layoutSize: DEFAULT_LAYOUT_SIZE,
   userAvatar: "",
   userCover: "",
