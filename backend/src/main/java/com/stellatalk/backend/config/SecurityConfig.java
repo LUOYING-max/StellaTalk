@@ -65,6 +65,13 @@ public class SecurityConfig {
         cors.setMaxAge(3600L);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", cors);
+        CorsConfiguration publicMedia = new CorsConfiguration();
+        publicMedia.setAllowedOrigins(List.of("*"));
+        publicMedia.setAllowedMethods(List.of("GET", "HEAD", "OPTIONS"));
+        publicMedia.setAllowedHeaders(List.of("Accept", "Content-Type"));
+        publicMedia.setAllowCredentials(false);
+        publicMedia.setMaxAge(3600L);
+        source.registerCorsConfiguration("/media-packs/**", publicMedia);
         return source;
     }
 
@@ -80,6 +87,8 @@ public class SecurityConfig {
                                 "/api/v1/auth/resend-verification", "/api/v1/auth/forgot-password",
                                 "/api/v1/auth/reset-password", "/api/v1/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/version").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/media-packs/**").permitAll()
+                        .requestMatchers(HttpMethod.HEAD, "/media-packs/**").permitAll()
                         // These routes authenticate an opaque, server-stored device credential instead of a Bearer.
                         .requestMatchers(HttpMethod.POST, "/api/v1/admin/resume", "/api/v1/admin/device-session/logout").permitAll()
                         .requestMatchers("/actuator/health").permitAll()

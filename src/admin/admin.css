@@ -1639,10 +1639,11 @@
     flex: 1;
     min-width: 0;
     min-height: 59px;
-    padding: 7px 10px;
+    padding: 7px 6px;
     border-radius: 999px;
     color: #666873 !important;
     font-size: 10px;
+    white-space: nowrap;
   }
   .admin-bottom-link > svg {
     width: 22px;

@@ -129,6 +129,11 @@ export const shapes = {
     avatar: { validate: validateAvatar },
     cover: optional({ validate: validatePersonaCover }),
     mediaLibrary: optional({ validate: isStoredPersonaMediaLibrary }),
+    mediaPackId: optional({ validate: (value) => isConversationPetId(value) && value.startsWith("character-") }),
+    mediaPackIds: optional({ validate: (value) => matchesShape(value, {
+      image: optional({ validate: (id) => isConversationPetId(id) && id.startsWith("character-") }),
+      sticker: optional({ validate: (id) => isConversationPetId(id) && id.startsWith("character-") }),
+    }) }),
     description: str(2000),
     systemPrompt: str(100_000),
     memory: str(100_000),

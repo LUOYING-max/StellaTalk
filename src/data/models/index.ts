@@ -60,6 +60,9 @@ export interface Persona {
   // A private inline bitmap; absent or empty keeps the default Moments cover.
   cover?: string;
   mediaLibrary?: PersonaMedia[];
+  // Per-device binding to a public character pack; never inferred from a name.
+  mediaPackId?: string;
+  mediaPackIds?: Partial<Record<"image" | "sticker", string>>;
   description: string;
   systemPrompt: string;
   // 独立于会话历史的长期记忆，兼容尚未包含此字段的本地角色。
@@ -85,6 +88,8 @@ export interface PersonaMedia {
   id: string;
   kind: "image" | "sticker";
   name: string;
+  tags?: string[];
+  category?: string;
   url: string;
   createdAt: number;
 }

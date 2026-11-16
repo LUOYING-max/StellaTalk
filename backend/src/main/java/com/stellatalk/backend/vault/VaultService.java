@@ -3,6 +3,7 @@ package com.stellatalk.backend.vault;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.stellatalk.backend.common.ApiException;
 import com.stellatalk.backend.user.UserRepository;
 import java.time.Clock;
@@ -57,10 +58,18 @@ public class VaultService {
     public EntryView upsert(String owner, String kind, String id, UpsertRequest request) {
         cipher.requireAvailable();
         if (request == null || request.version() == null || request.version() < 0) throw VaultDataValidator.invalid();
-        VaultDataValidator.validate(kind, id, request.data());
+        JsonNode data = request.data();
+        if ("persona".equals(kind) && data != null && data.isObject()) {
+            // Older clients may still submit device libraries. Never persist them
+            // again; legacy encrypted records remain readable for local migration.
+            ObjectNode metadata = data.deepCopy();
+            metadata.remove(List.of("mediaLibrary", "mediaPackId", "mediaPackIds"));
+            data = metadata;
+        }
+        VaultDataValidator.validate(kind, id, data);
         lockOwner(owner);
         VaultEntryEntity entry = existing(owner, kind, id, request.version());
-        String encrypted = cipher.encrypt(owner, kind, id, entry.getVersion() + 1, request.data().toString());
+        String encrypted = cipher.encrypt(owner, kind, id, entry.getVersion() + 1, data.toString());
         long previousSize = entry.getCiphertext() == null ? 0 : entry.getCiphertext().length();
         if (entries.storedBytes(owner) - previousSize + encrypted.length() > maximumStoredBytes) throw quota();
         entry.update(encrypted, false, Instant.now(clock));

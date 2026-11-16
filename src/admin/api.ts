@@ -8,12 +8,78 @@ import type {
   AdminFeedbackInput,
   AdminFeedbackMessage,
   AdminFeedbackPage,
+  AdminMedia,
+  AdminMediaInput,
+  AdminMediaPack,
+  AdminMediaPage,
+  AdminMediaQuery,
   AdminOverview,
   AdminUsersPage,
   AdminUsersQuery,
 } from "./types";
 
 export const adminApi = {
+  mediaPacks(signal?: AbortSignal) {
+    return withAdminSession<{ items: AdminMediaPack[] }>("/admin/media/packs", {
+      signal,
+    });
+  },
+  media(query: AdminMediaQuery = {}, signal?: AbortSignal) {
+    const params = new URLSearchParams({
+      packId: query.packId || "",
+      kind: query.kind || "",
+      status: query.status || "",
+      q: query.q || "",
+      page: String(query.page ?? 0),
+      size: String(query.size ?? 24),
+    });
+    return withAdminSession<AdminMediaPage>(`/admin/media?${params}`, {
+      signal,
+    });
+  },
+  mediaDetail(id: string, signal?: AbortSignal) {
+    return withAdminSession<AdminMedia>(
+      `/admin/media/${encodeURIComponent(id)}`,
+      { signal },
+    );
+  },
+  mediaContent(id: string, signal?: AbortSignal) {
+    return withAdminSession<{ dataUrl: string }>(
+      `/admin/media/${encodeURIComponent(id)}/content`,
+      { signal },
+    );
+  },
+  createMedia(input: AdminMediaInput, signal?: AbortSignal) {
+    return withAdminSession<AdminMedia>("/admin/media", {
+      method: "POST",
+      body: JSON.stringify(input),
+      signal,
+    });
+  },
+  updateMedia(id: string, input: AdminMediaInput, signal?: AbortSignal) {
+    return withAdminSession<AdminMedia>(
+      `/admin/media/${encodeURIComponent(id)}`,
+      { method: "PUT", body: JSON.stringify(input), signal },
+    );
+  },
+  publishMedia(id: string, revision: number, signal?: AbortSignal) {
+    return withAdminSession<AdminMedia>(
+      `/admin/media/${encodeURIComponent(id)}/publish`,
+      { method: "POST", body: JSON.stringify({ revision }), signal },
+    );
+  },
+  withdrawMedia(id: string, revision: number, signal?: AbortSignal) {
+    return withAdminSession<AdminMedia>(
+      `/admin/media/${encodeURIComponent(id)}/withdraw`,
+      { method: "POST", body: JSON.stringify({ revision }), signal },
+    );
+  },
+  deleteMedia(id: string, revision: number, signal?: AbortSignal) {
+    return withAdminSession<void>(
+      `/admin/media/${encodeURIComponent(id)}?revision=${revision}`,
+      { method: "DELETE", signal },
+    );
+  },
   feedback(page = 0, size = 20, signal?: AbortSignal) {
     return withAdminSession<AdminFeedbackPage>(
       `/admin/feedback?page=${page}&size=${size}`,

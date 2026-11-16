@@ -257,7 +257,15 @@ async function snapshotTasks(): Promise<NativeTaskSnapshot[]> {
               data.personas.find((item) => item.id === member.personaId),
             )
             .filter((item): item is Persona => Boolean(item))
-    ).map((item) => validateRecord<Persona>("personas", item, false));
+    ).map((item) => {
+      const persona = validateRecord<Persona>("personas", item, false);
+      // The native text-only runner does not use image libraries. Leaving up to
+      // 400 local bitmaps here would overflow the native task snapshot budget.
+      delete persona.mediaLibrary;
+      delete persona.mediaPackId;
+      delete persona.mediaPackIds;
+      return persona;
+    });
     if (
       !personas.length ||
       (schedule.targetType === "space" &&

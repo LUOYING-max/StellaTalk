@@ -25,6 +25,11 @@ export const adminRouter = createRouter({
       meta: { title: "反馈" },
     },
     {
+      path: "/media",
+      component: () => import("./views/MediaView.vue"),
+      meta: { title: "素材" },
+    },
+    {
       path: "/system",
       component: () => import("./views/SystemView.vue"),
       meta: { title: "系统" },

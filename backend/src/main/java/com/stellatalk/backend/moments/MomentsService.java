@@ -561,7 +561,10 @@ public class MomentsService {
                 :store.livePersonas(row.owner()).stream()
                     .filter(persona->!persona.equals(row.personaId()))
                     .sorted(java.util.Comparator.comparing(persona->UUID.nameUUIDFromBytes((row.id()+"\0"+persona).getBytes(StandardCharsets.UTF_8))))
-                    .limit(1+Math.floorMod(row.id().hashCode(),2)).toList();
+                    // Each owned partner gets an independent opportunity. Picking a random
+                    // one or two first could select only broken connections and suppress
+                    // every healthy partner. The post comment capacity remains the bound.
+                    .limit(Math.max(0,80-payload.comments().size())).toList();
         int index=0;
         for(String persona:candidates){
             if(externalPartner(row,persona) && (partnerCommented(payload,persona)
