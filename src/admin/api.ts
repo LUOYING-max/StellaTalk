@@ -92,6 +92,12 @@ export const adminApi = {
       { signal },
     );
   },
+  feedbackAttachment(id: string, signal?: AbortSignal) {
+    return withAdminSession<{ dataUrl: string; mimeType: string }>(
+      `/admin/feedback/attachments/${encodeURIComponent(id)}`,
+      { signal },
+    );
+  },
   replyToFeedback(id: string, input: AdminFeedbackInput, signal?: AbortSignal) {
     return withAdminSession<AdminFeedbackMessage>(
       `/admin/feedback/${encodeURIComponent(id)}/messages`,

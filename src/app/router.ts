@@ -60,6 +60,12 @@ export const router = createRouter({
       meta: { title: "聊天信息", conversationInfo: true },
     },
     {
+      path: "/chats/official-feedback",
+      name: "official-feedback",
+      component: () => import("../views/feedback/OfficialFeedbackView.vue"),
+      meta: { title: "联系官方", chatWorkspace: true },
+    },
+    {
       path: "/chats/:id",
       component: () => import("../views/chat/ConversationView.vue"),
       meta: { title: "对话" },

@@ -13,6 +13,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -23,7 +24,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class FeedbackService {
     private static final String THREAD_VIEW = """
             SELECT t.*, u.username, COALESCE(p.display_name, u.username) AS display_name,
-                m.body AS preview, m.sender_role AS last_sender_role,
+                CASE WHEN m.body = '' THEN '[图片]' ELSE m.body END AS preview,
+                m.sender_role AS last_sender_role,
                 (SELECT COUNT(*) FROM feedback_messages unread WHERE unread.thread_id = t.id
                     AND unread.sender_role = 'admin' AND unread.sequence_no > t.user_read_sequence) AS unread_count
             FROM feedback_threads t JOIN users u ON u.id = t.user_id
@@ -66,7 +68,7 @@ public class FeedbackService {
         List<String> existing = jdbc.query("SELECT id FROM feedback_threads WHERE user_id = ? AND client_request_id = ?",
                 (rs, row) -> rs.getString("id"), userId, valid.clientRequestId());
         if (!existing.isEmpty()) {
-            requireSameRequest(existingMessage(userId, valid.clientRequestId()), existing.getFirst(), "user", valid.body());
+            requireSameRequest(existingMessage(userId, valid.clientRequestId()), existing.getFirst(), "user", valid);
             return detail(ownedThread(userId, existing.getFirst()), 0, 50);
         }
         if (!existingMessage(userId, valid.clientRequestId()).isEmpty()) throw idempotencyConflict();
@@ -91,7 +93,7 @@ public class FeedbackService {
         lockActor(userId);
         LockedThread thread = lockThread(id, userId);
         List<StoredMessage> duplicate = existingMessage(userId, valid.clientRequestId());
-        if (!duplicate.isEmpty()) return requireSameRequest(duplicate, id, "user", valid.body());
+        if (!duplicate.isEmpty()) return requireSameRequest(duplicate, id, "user", valid);
         checkUserMessageRate(userId);
         return append(userId, thread, "user", valid);
     }
@@ -132,8 +134,64 @@ public class FeedbackService {
         lockActor(actorId);
         LockedThread thread = lockThread(id, null);
         List<StoredMessage> duplicate = existingMessage(actorId, valid.clientRequestId());
-        if (!duplicate.isEmpty()) return requireSameRequest(duplicate, id, "admin", valid.body());
+        if (!duplicate.isEmpty()) return requireSameRequest(duplicate, id, "admin", valid);
         return append(actorId, thread, "admin", valid);
+    }
+
+    /** One continuous timeline across every historical feedback thread. */
+    @Transactional(readOnly = true)
+    public FeedbackConversation conversation(String userId, int page, int size) {
+        validatePage(page, size);
+        long total = count("""
+                SELECT COUNT(*) FROM feedback_messages m JOIN feedback_threads t ON t.id = m.thread_id
+                WHERE t.user_id = ?
+                """, userId);
+        long unread = count("""
+                SELECT COUNT(*) FROM feedback_messages m JOIN feedback_threads t ON t.id = m.thread_id
+                WHERE t.user_id = ? AND m.sender_role = 'admin' AND m.sequence_no > t.user_read_sequence
+                """, userId);
+        List<FeedbackConversationMessage> items = jdbc.query("""
+                SELECT m.* FROM feedback_messages m JOIN feedback_threads t ON t.id = m.thread_id
+                WHERE t.user_id = ? ORDER BY m.created_at DESC, m.thread_id DESC, m.sequence_no DESC
+                LIMIT ? OFFSET ?
+                """, FeedbackService::conversationView, userId, size, (long) page * size);
+        Map<String, List<FeedbackAttachment>> attachments = attachmentsByMessage(
+                items.stream().map(FeedbackConversationMessage::id).toList());
+        items = items.stream().map(item -> new FeedbackConversationMessage(item.id(), item.sequence(),
+                item.threadId(), item.senderRole(), item.body(),
+                attachments.getOrDefault(item.id(), List.of()), item.createdAt())).toList();
+        // A null target tells the continuous conversation client to create a bounded new thread.
+        // Keep full threads in the timeline, but never strand the composer on their write limit.
+        List<String> latest = jdbc.query(
+                "SELECT id FROM feedback_threads WHERE user_id = ? AND last_message_sequence < 1000 "
+                        + "ORDER BY updated_at DESC, id DESC LIMIT 1",
+                (rs, row) -> rs.getString("id"), userId);
+        return new FeedbackConversation(items, total, page, size, totalPages(total, size),
+                latest.isEmpty() ? null : latest.getFirst(), unread);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, String> attachment(String userId, String attachmentId) {
+        validateId(attachmentId);
+        List<Map<String, String>> rows = jdbc.query("""
+                SELECT a.mime_type, a.content FROM feedback_message_attachments a
+                JOIN feedback_messages m ON m.id = a.message_id
+                JOIN feedback_threads t ON t.id = m.thread_id
+                WHERE a.id = ? AND t.user_id = ?
+                """, (rs, row) -> attachmentView(rs), attachmentId, userId);
+        if (rows.isEmpty()) throw notFound();
+        return rows.getFirst();
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, String> adminAttachment(String actorId, String attachmentId) {
+        requireAdministrator(actorId);
+        validateId(attachmentId);
+        List<Map<String, String>> rows = jdbc.query("""
+                SELECT a.mime_type, a.content FROM feedback_message_attachments a WHERE a.id = ?
+                """, (rs, row) -> attachmentView(rs), attachmentId);
+        if (rows.isEmpty()) throw notFound();
+        return rows.getFirst();
     }
 
     private FeedbackMessage append(String actorId, LockedThread thread, String role, MessageRequest request) {
@@ -153,14 +211,56 @@ public class FeedbackService {
                 INSERT INTO feedback_messages (id, thread_id, sequence_no, actor_id, client_request_id,
                     sender_role, body, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """, id, threadId, sequence, actorId, request.clientRequestId(), role, request.body(), now);
-        return new FeedbackMessage(id, sequence, role, request.body(), now.toInstant(ZoneOffset.UTC));
+        List<FeedbackAttachment> attachments = new java.util.ArrayList<>();
+        List<AttachmentRequest> inputs = request.attachments() == null ? List.of() : request.attachments();
+        for (int position = 0; position < inputs.size(); position++) {
+            FeedbackImages.Image image = FeedbackImages.parse(inputs.get(position).dataUrl());
+            String attachmentId = UUID.randomUUID().toString();
+            jdbc.update("""
+                    INSERT INTO feedback_message_attachments (id, message_id, position, mime_type, byte_size,
+                        width, height, sha256, content, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """, attachmentId, id, position, image.mime(), image.bytes().length, image.width(),
+                    image.height(), image.sha256(), image.bytes(), now);
+            attachments.add(new FeedbackAttachment(attachmentId, "image", image.mime(), image.bytes().length,
+                    image.width(), image.height(), image.sha256()));
+        }
+        return new FeedbackMessage(id, sequence, role, request.body(), attachments, now.toInstant(ZoneOffset.UTC));
     }
 
     private FeedbackDetail detail(FeedbackThread thread, int page, int size) {
         List<FeedbackMessage> messages = jdbc.query("""
                 SELECT * FROM feedback_messages WHERE thread_id = ? ORDER BY sequence_no ASC LIMIT ? OFFSET ?
                 """, FeedbackService::messageView, thread.id(), size, (long) page * size);
+        Map<String, List<FeedbackAttachment>> attachments = attachmentsByMessage(
+                messages.stream().map(FeedbackMessage::id).toList());
+        messages = messages.stream()
+                .map(message -> message.withAttachments(attachments.getOrDefault(message.id(), List.of())))
+                .toList();
         return new FeedbackDetail(thread, messages, thread.messageCount(), page, size, totalPages(thread.messageCount(), size));
+    }
+
+    private Map<String, List<FeedbackAttachment>> attachmentsByMessage(List<String> messageIds) {
+        if (messageIds.isEmpty()) return Map.of();
+        String placeholders = String.join(",", java.util.Collections.nCopies(messageIds.size(), "?"));
+        Map<String, List<FeedbackAttachment>> grouped = new java.util.LinkedHashMap<>();
+        jdbc.query("""
+                SELECT id, message_id, mime_type, byte_size, width, height, sha256
+                FROM feedback_message_attachments WHERE message_id IN (""" + placeholders + """
+                ) ORDER BY message_id, position
+                """, rs -> {
+            grouped.computeIfAbsent(rs.getString("message_id"), key -> new java.util.ArrayList<>())
+                    .add(new FeedbackAttachment(rs.getString("id"), "image", rs.getString("mime_type"),
+                            rs.getInt("byte_size"), rs.getInt("width"), rs.getInt("height"),
+                            rs.getString("sha256")));
+        }, messageIds.toArray());
+        return grouped;
+    }
+
+    private static Map<String, String> attachmentView(ResultSet rs) throws SQLException {
+        byte[] bytes = rs.getBytes("content");
+        return Map.of("mimeType", rs.getString("mime_type"),
+                "dataUrl", "data:" + rs.getString("mime_type") + ";base64,"
+                        + java.util.Base64.getEncoder().encodeToString(bytes));
     }
 
     private FeedbackThread ownedThread(String userId, String id) {
@@ -204,13 +304,25 @@ public class FeedbackService {
         // A locking current read also sees a concurrent retry committed after an admin membership lookup
         // established a MySQL REPEATABLE READ snapshot earlier in the transaction.
         return jdbc.query("SELECT * FROM feedback_messages WHERE actor_id = ? AND client_request_id = ? FOR UPDATE",
-                (rs, row) -> new StoredMessage(rs.getString("thread_id"), messageView(rs, row)), actorId, requestId);
+                (rs, row) -> new StoredMessage(rs.getString("thread_id"), messageView(rs, row)), actorId, requestId)
+                .stream()
+                .map(found -> {
+                    Map<String, List<FeedbackAttachment>> attachments = attachmentsByMessage(List.of(found.message().id()));
+                    return new StoredMessage(found.threadId(), found.message()
+                            .withAttachments(attachments.getOrDefault(found.message().id(), List.of())));
+                })
+                .toList();
     }
 
-    private static FeedbackMessage requireSameRequest(List<StoredMessage> messages, String threadId, String role, String body) {
+    private static FeedbackMessage requireSameRequest(List<StoredMessage> messages, String threadId, String role,
+            MessageRequest request) {
         if (messages.isEmpty()) throw idempotencyConflict();
         StoredMessage found = messages.getFirst();
-        if (!found.threadId().equalsIgnoreCase(threadId) || !found.message().senderRole().equals(role) || !found.message().body().equals(body))
+        List<String> wanted = request.attachments() == null ? List.of()
+                : request.attachments().stream().map(input -> FeedbackImages.parse(input.dataUrl()).sha256()).toList();
+        List<String> stored = found.message().attachments().stream().map(FeedbackAttachment::sha256).toList();
+        if (!found.threadId().equalsIgnoreCase(threadId) || !found.message().senderRole().equals(role)
+                || !found.message().body().equals(request.body()) || !stored.equals(wanted))
             throw idempotencyConflict();
         return found.message();
     }
@@ -222,12 +334,24 @@ public class FeedbackService {
 
     static MessageRequest validate(MessageRequest request) {
         if (request == null || !isUuid(request.clientRequestId())) throw invalid("请提供有效的请求标识。");
-        if (request.body() == null) throw invalid("请填写反馈内容。");
-        String body = request.body().replace("\r\n", "\n").replace('\r', '\n').strip();
-        if (body.isEmpty() || body.codePointCount(0, body.length()) > 4000
+        List<AttachmentRequest> attachments = request.attachments() == null ? List.of()
+                : request.attachments();
+        if (attachments.size() > FeedbackImages.MAX_ATTACHMENTS)
+            throw invalid("每条反馈最多添加 4 张图片。");
+        long attachmentBytes = 0;
+        for (AttachmentRequest attachment : attachments) {
+            if (attachment == null) throw FeedbackImages.invalid();
+            attachmentBytes += FeedbackImages.parse(attachment.dataUrl()).bytes().length;
+        }
+        if (attachmentBytes > (long) FeedbackImages.MAX_IMAGE_BYTES * FeedbackImages.MAX_ATTACHMENTS)
+            throw FeedbackImages.invalid();
+        String body = request.body() == null ? ""
+                : request.body().replace("\r\n", "\n").replace('\r', '\n').strip();
+        if ((body.isEmpty() && attachments.isEmpty()) || body.codePointCount(0, body.length()) > 4000
                 || body.codePoints().anyMatch(c -> Character.isISOControl(c) && c != '\n' && c != '\t'))
             throw invalid("反馈内容不能为空，且最多 4000 个字符。");
-        return new MessageRequest(request.clientRequestId().toLowerCase(java.util.Locale.ROOT), body);
+        return new MessageRequest(request.clientRequestId().toLowerCase(java.util.Locale.ROOT), body,
+                List.copyOf(attachments));
     }
 
     private static void validatePage(int page, int size) {
@@ -252,6 +376,11 @@ public class FeedbackService {
     private static FeedbackMessage messageView(ResultSet rs, int row) throws SQLException {
         return new FeedbackMessage(rs.getString("id"), rs.getLong("sequence_no"), rs.getString("sender_role"),
                 rs.getString("body"), instant(rs, "created_at"));
+    }
+    private static FeedbackConversationMessage conversationView(ResultSet rs, int row) throws SQLException {
+        return new FeedbackConversationMessage(rs.getString("id"), rs.getLong("sequence_no"),
+                rs.getString("thread_id"), rs.getString("sender_role"), rs.getString("body"), List.of(),
+                instant(rs, "created_at"));
     }
     private static FeedbackThread threadView(ResultSet rs, int row) throws SQLException {
         String role = rs.getString("last_sender_role");

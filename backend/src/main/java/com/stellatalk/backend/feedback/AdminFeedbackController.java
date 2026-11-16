@@ -9,6 +9,7 @@ import com.stellatalk.backend.common.ApiException;
 import com.stellatalk.backend.common.ApiExceptionHandler;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Duration;
+import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -40,6 +41,14 @@ public class AdminFeedbackController {
             @RequestParam(defaultValue = "50") int size, HttpServletRequest request) {
         limiter.check(request, "admin-feedback-read", 180, Duration.ofMinutes(1));
         return FeedbackController.response(service.adminGet(user.userId(), id, page, size));
+    }
+
+    @GetMapping("/attachments/{id}")
+    public ResponseEntity<ApiEnvelope<Map<String, String>>> attachment(
+            @AuthenticationPrincipal UserPrincipal user, @PathVariable String id,
+            HttpServletRequest request) {
+        limiter.check(request, "admin-feedback-read", 180, Duration.ofMinutes(1));
+        return FeedbackController.response(service.adminAttachment(user.userId(), id));
     }
 
     @PostMapping("/{id}/messages")

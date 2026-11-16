@@ -1,3 +1,5 @@
+import { createRequestSignal } from "../core/network/request-signal";
+
 const API_ROOT = (
   import.meta.env.VITE_ADMIN_API_BASE_URL ||
   import.meta.env.VITE_API_BASE_URL ||
@@ -43,50 +45,51 @@ export async function adminRequest<T>(
   if (options.body) headers.set("Content-Type", "application/json");
   if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
   if (grantToken) headers.set("X-Admin-Grant", grantToken);
-  const timeout = AbortSignal.timeout(15000);
-  const signal = options.signal
-    ? AbortSignal.any([options.signal, timeout])
-    : timeout;
-  let response: Response;
+  const request = createRequestSignal(15000, options.signal);
   try {
-    response = await fetch(`${API_ROOT}${path}`, {
-      ...options,
-      headers,
-      signal,
-      cache: "no-store",
-      credentials: "omit",
-      redirect: "error",
-      referrerPolicy: "no-referrer",
-    });
-  } catch (cause) {
-    if (options.signal?.aborted) throw cause;
-    throw new AdminApiError(
-      "无法连接后台服务，请稍后重试。",
-      "SERVICE_UNAVAILABLE",
-    );
+    let response: Response;
+    try {
+      response = await fetch(`${API_ROOT}${path}`, {
+        ...options,
+        headers,
+        signal: request.signal,
+        cache: "no-store",
+        credentials: "omit",
+        redirect: "error",
+        referrerPolicy: "no-referrer",
+      });
+    } catch (cause) {
+      if (options.signal?.aborted) throw cause;
+      throw new AdminApiError(
+        "无法连接后台服务，请稍后重试。",
+        "SERVICE_UNAVAILABLE",
+      );
+    }
+    if (response.status === 204) return undefined as T;
+    let payload: { data?: T; error?: { safeMessage?: string; code?: string } };
+    try {
+      payload = await response.json();
+    } catch {
+      throw new AdminApiError(
+        "后台服务返回了无法识别的响应。",
+        "INVALID_RESPONSE",
+        response.status,
+      );
+    }
+    if (!response.ok)
+      throw new AdminApiError(
+        payload.error?.safeMessage || "请求未能完成，请稍后重试。",
+        payload.error?.code || `HTTP_${response.status}`,
+        response.status,
+      );
+    if (payload.data === undefined || payload.data === null)
+      throw new AdminApiError(
+        "后台响应缺少数据。",
+        "INVALID_RESPONSE",
+        response.status,
+      );
+    return payload.data;
+  } finally {
+    request.dispose();
   }
-  if (response.status === 204) return undefined as T;
-  let payload: { data?: T; error?: { safeMessage?: string; code?: string } };
-  try {
-    payload = await response.json();
-  } catch {
-    throw new AdminApiError(
-      "后台服务返回了无法识别的响应。",
-      "INVALID_RESPONSE",
-      response.status,
-    );
-  }
-  if (!response.ok)
-    throw new AdminApiError(
-      payload.error?.safeMessage || "请求未能完成，请稍后重试。",
-      payload.error?.code || `HTTP_${response.status}`,
-      response.status,
-    );
-  if (payload.data === undefined || payload.data === null)
-    throw new AdminApiError(
-      "后台响应缺少数据。",
-      "INVALID_RESPONSE",
-      response.status,
-    );
-  return payload.data;
 }

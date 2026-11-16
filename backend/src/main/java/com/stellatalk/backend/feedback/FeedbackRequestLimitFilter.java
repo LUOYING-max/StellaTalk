@@ -25,6 +25,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Order(Ordered.LOWEST_PRECEDENCE - 100)
 public class FeedbackRequestLimitFilter extends OncePerRequestFilter {
     static final int MAXIMUM_BYTES = 64 * 1024;
+    /** Base64 images ride in the message JSON only; reads stay on the small limit. */
+    static final int MAXIMUM_IMAGE_BYTES = 4 * 1024 * 1024;
     private final ObjectMapper mapper;
 
     public FeedbackRequestLimitFilter(ObjectMapper mapper) { this.mapper = mapper; }
@@ -43,9 +45,14 @@ public class FeedbackRequestLimitFilter extends OncePerRequestFilter {
             chain.doFilter(request, response);
             return;
         }
-        if (request.getContentLengthLong() > MAXIMUM_BYTES) { reject(response); return; }
-        byte[] body = request.getInputStream().readNBytes(MAXIMUM_BYTES + 1);
-        if (body.length > MAXIMUM_BYTES) { reject(response); return; }
+        String path = request.getRequestURI().substring(request.getContextPath().length());
+        int maximum = path.endsWith("/messages") || path.equals("/api/v1/me/feedback")
+                || path.equals("/api/v1/admin/feedback")
+                ? MAXIMUM_IMAGE_BYTES
+                : MAXIMUM_BYTES;
+        if (request.getContentLengthLong() > maximum) { reject(response); return; }
+        byte[] body = request.getInputStream().readNBytes(maximum + 1);
+        if (body.length > maximum) { reject(response); return; }
         ByteArrayInputStream bytes = new ByteArrayInputStream(body);
         chain.doFilter(new HttpServletRequestWrapper(request) {
             @Override public ServletInputStream getInputStream() {

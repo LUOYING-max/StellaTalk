@@ -9,6 +9,7 @@ import com.stellatalk.backend.common.ApiException;
 import com.stellatalk.backend.common.ApiExceptionHandler;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Duration;
+import java.util.Map;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -33,6 +34,22 @@ public class FeedbackController {
             HttpServletRequest request) {
         limitRead(request);
         return response(service.list(user.userId(), page, size));
+    }
+
+    @GetMapping("/conversation")
+    public ResponseEntity<ApiEnvelope<FeedbackConversation>> conversation(
+            @AuthenticationPrincipal UserPrincipal user, @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "50") int size, HttpServletRequest request) {
+        limitRead(request);
+        return response(service.conversation(user.userId(), page, size));
+    }
+
+    @GetMapping("/attachments/{id}")
+    public ResponseEntity<ApiEnvelope<Map<String, String>>> attachment(
+            @AuthenticationPrincipal UserPrincipal user, @PathVariable String id,
+            HttpServletRequest request) {
+        limitRead(request);
+        return response(service.attachment(user.userId(), id));
     }
 
     @PostMapping
