@@ -132,7 +132,7 @@ export const shapes = {
     mediaLibrary: optional({ validate: isStoredPersonaMediaLibrary }),
     mediaPackId: optional({ validate: (value) => isConversationPetId(value) && value.startsWith("character-") }),
     mediaPackIds: optional({ validate: (value) => matchesShape(value, {
-      image: optional({ validate: (id) => isConversationPetId(id) && id.startsWith("character-") }),
+      image: optional({ validate: (id) => isPersonaMediaPackChoice(id, "image") }),
       sticker: optional({ validate: (id) => isPersonaMediaPackChoice(id, "sticker") }),
     }) }),
     description: str(2000),

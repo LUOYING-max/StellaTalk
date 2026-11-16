@@ -60,8 +60,8 @@ export interface Persona {
   // A private inline bitmap; absent or empty keeps the default Moments cover.
   cover?: string;
   mediaLibrary?: PersonaMedia[];
-  // Per-device bindings; sticker may be "conversation-pet" to follow the chat pet.
-  // Missing both bindings defaults stickers to the pet; an empty map opts out.
+  // Per-device bindings; either kind may be "conversation-pet" to follow the chat pet.
+  // Missing both bindings defaults images and stickers to the pet; an empty map opts out.
   mediaPackId?: string;
   mediaPackIds?: Partial<Record<"image" | "sticker", string>>;
   description: string;

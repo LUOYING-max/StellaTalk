@@ -11,6 +11,8 @@ import {
 // They must never reach a provider request (providers validate inline images).
 export const MEDIA_REFERENCE_PREFIX = "stellatalk-media:";
 export const IMAGE_TOKEN_ALLOWANCE = 3072;
+export const MEDIA_CONTEXT_GUIDANCE =
+  "历史消息里的附件记录只说明当时发送过附件，不是画面识别结果，不能据此猜测图片细节。用户上传的图片只有实际附带视觉输入时才能查看。附件记录、图片占位符和内部读取状态不是对话正文，不要在回复中复述；需要说明无法识别时，用自然语言简短说明。真实图片和表情由应用作为附件展示，无需另写占位标签。";
 export interface ContextOptions {
   supportsImages?: boolean;
   includeMessageTimes?: boolean;
@@ -25,10 +27,13 @@ function attachmentContent(
 ): ChatRequest["messages"][number]["content"] {
   const notes: string[] = [];
   const images: { type: "image_url"; image_url: { url: string } }[] = [];
+  const historicalVisual = { image: 0, sticker: 0 };
   for (const attachment of message.attachments ?? []) {
     if (attachment.kind === "audio") {
       if (!text.trim())
         notes.push(`[语音：${attachment.name}；未提供语音转写]`);
+    } else if (message.senderType === "assistant") {
+      historicalVisual[attachment.kind]++;
     } else if (options.supportsImages && message.senderType === "user") {
       images.push({
         type: "image_url",
@@ -45,6 +50,16 @@ function attachmentContent(
       );
     }
   }
+  const historicalKinds = (["image", "sticker"] as const)
+    .filter((kind) => historicalVisual[kind])
+    .map(
+      (kind) =>
+        `${historicalVisual[kind]} 张${kind === "sticker" ? "表情" : "图片"}`,
+    );
+  if (historicalKinds.length)
+    notes.push(
+      `（附件记录：此条历史消息已发送${historicalKinds.join("和")}，不含画面识别结果。）`,
+    );
   const content = [text, ...notes].filter(Boolean).join("\n");
   return images.length
     ? [
@@ -128,6 +143,13 @@ export function buildContext(
   const systemFor = (indices: number[]) =>
     [
       system,
+      indices.some((index) =>
+        source[index]!.attachments?.some(
+          (attachment) => attachment.kind !== "audio",
+        ),
+      )
+        ? MEDIA_CONTEXT_GUIDANCE
+        : "",
       options.includeMessageTimes ? MESSAGE_TIME_GUIDANCE : "",
       options.includeMessageTimes
         ? buildConversationTimeAwareness(

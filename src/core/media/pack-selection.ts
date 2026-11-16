@@ -10,7 +10,8 @@ export function isPersonaMediaPackChoice(
   kind: PersonaMedia["kind"],
 ): value is string {
   return (
-    (kind === "sticker" && value === CONVERSATION_PET_MEDIA_PACK_ID) ||
+    ((kind === "image" || kind === "sticker") &&
+      value === CONVERSATION_PET_MEDIA_PACK_ID) ||
     (isConversationPetId(value) && value.startsWith("character-"))
   );
 }
@@ -22,7 +23,7 @@ export function personaMediaPackChoice(
 ): string | undefined {
   if (persona.mediaPackIds) return persona.mediaPackIds[kind];
   if (persona.mediaPackId !== undefined) return persona.mediaPackId;
-  return kind === "sticker" ? CONVERSATION_PET_MEDIA_PACK_ID : undefined;
+  return CONVERSATION_PET_MEDIA_PACK_ID;
 }
 
 /** Resolve defaults per conversation without changing a shared persona's choices. */
@@ -33,13 +34,9 @@ export function personaMediaPackId(
 ): string | undefined {
   const choice = personaMediaPackChoice(persona, kind);
   if (choice !== CONVERSATION_PET_MEDIA_PACK_ID) return choice;
-  if (
-    kind !== "sticker" ||
-    conversation?.kind !== "private" ||
-    conversation.personaId !== persona.id
-  )
+  if (conversation?.kind !== "private" || conversation.personaId !== persona.id)
     return undefined;
-  // Pet visibility is independent of the selected character and its stickers.
+  // Pet visibility is independent of its selected images and stickers.
   const petId = conversation.chatPetId;
   return isConversationPetId(petId) && petId.startsWith("character-")
     ? petId
