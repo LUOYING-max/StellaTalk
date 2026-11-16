@@ -1,5 +1,9 @@
 import { nextTick } from "vue";
-import { loadRouteLocation, type Router } from "vue-router";
+import {
+  loadRouteLocation,
+  type RouteLocationNormalized,
+  type Router,
+} from "vue-router";
 
 /** Warm only the link being approached; importing a page never mounts it. */
 export function installRouteNavigation(
@@ -9,6 +13,13 @@ export function installRouteNavigation(
   const pending = new Map<string, Promise<void>>();
   const positions = new Map<string, { top: number; left: number }>();
   let disposed = false;
+  const sameScreen = (
+    to: RouteLocationNormalized,
+    from: RouteLocationNormalized,
+  ) =>
+    to.path === from.path &&
+    (to.path !== "/settings/data" ||
+      String(to.query.section ?? "") === String(from.query.section ?? ""));
 
   function warmLink(event: Event) {
     if (!(event.target instanceof Element)) return;
@@ -45,7 +56,7 @@ export function installRouteNavigation(
   }
 
   const removeBefore = router.beforeEach((to, from) => {
-    if (to.path === from.path) return;
+    if (sameScreen(to, from)) return;
     const element = content();
     if (!element) return;
     positions.delete(from.fullPath);
@@ -56,7 +67,7 @@ export function installRouteNavigation(
     if (positions.size > 40) positions.delete(positions.keys().next().value!);
   });
   const removeAfter = router.afterEach(async (to, from, failure) => {
-    if (failure || to.path === from.path) return;
+    if (failure || sameScreen(to, from)) return;
     await nextTick();
     if (disposed || router.currentRoute.value.fullPath !== to.fullPath) return;
     const element = content();

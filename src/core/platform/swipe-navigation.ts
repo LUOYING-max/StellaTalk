@@ -1,5 +1,7 @@
 ﻿import type { Router } from "vue-router";
 
+import { settingsParentPath } from "./settings-navigation";
+
 const mainPages = [
   "/chats",
   "/chats?panel=contacts",
@@ -66,6 +68,11 @@ export function createSwipeNavigation(options: Options) {
   function destination(dx: number): SwipeDestination | undefined {
     const route = options.router.currentRoute.value;
     const direction = dx < 0 ? "left" : "right";
+    const settingsParent = settingsParentPath(route);
+    if (settingsParent)
+      return direction === "right"
+        ? { direction, path: settingsParent }
+        : undefined;
     if (/^\/chats\/[^/]+$/.test(route.path))
       return direction === "right" ? { direction, path: "/chats" } : undefined;
     const index = mainPageIndex(route.path, route.query.panel);
@@ -95,7 +102,8 @@ export function createSwipeNavigation(options: Options) {
     const route = options.router.currentRoute.value;
     if (
       mainPageIndex(route.path, route.query.panel) < 0 &&
-      !/^\/chats\/[^/]+$/.test(route.path)
+      !/^\/chats\/[^/]+$/.test(route.path) &&
+      !settingsParentPath(route)
     )
       return;
     for (
@@ -224,7 +232,12 @@ export function createSwipeNavigation(options: Options) {
         operation.committing = options.router.resolve(
           start.destination!.path!,
         ).fullPath;
-        await options.router.push(start.destination!.path!);
+        if (
+          settingsParentPath(options.router.currentRoute.value) ===
+          start.destination!.path
+        )
+          await options.router.replace(start.destination!.path!);
+        else await options.router.push(start.destination!.path!);
         await options.navigated?.(start.destination!.direction);
       }
     } finally {
