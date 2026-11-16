@@ -13,6 +13,8 @@ export interface RuntimeTool {
   definition: ToolDefinition;
   label: string;
   requiresConfirmation?: boolean;
+  /** Revalidates returned media before a reply publishes its attachments. */
+  validateMedia?: (signal: AbortSignal) => Promise<void>;
   /** Validates arguments and returns the exact description shown before a write. */
   preview?: (args: Record<string, unknown>) => string;
   execute: (

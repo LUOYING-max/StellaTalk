@@ -7,6 +7,7 @@ import {
 import { validateAvatar } from "../../core/media/avatar";
 import { validateCover, validatePersonaCover } from "../../core/media/cover";
 import { isStoredPersonaMediaLibrary } from "../../core/media/persona-library";
+import { isPersonaMediaPackChoice } from "../../core/media/pack-selection";
 import { isCustomThemeList, type CustomTheme } from "../../core/themes";
 import {
   DEFAULT_CONVERSATION_PET_ID,
@@ -132,7 +133,7 @@ export const shapes = {
     mediaPackId: optional({ validate: (value) => isConversationPetId(value) && value.startsWith("character-") }),
     mediaPackIds: optional({ validate: (value) => matchesShape(value, {
       image: optional({ validate: (id) => isConversationPetId(id) && id.startsWith("character-") }),
-      sticker: optional({ validate: (id) => isConversationPetId(id) && id.startsWith("character-") }),
+      sticker: optional({ validate: (id) => isPersonaMediaPackChoice(id, "sticker") }),
     }) }),
     description: str(2000),
     systemPrompt: str(100_000),
