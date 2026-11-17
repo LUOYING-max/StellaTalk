@@ -1,6 +1,7 @@
 import type { GeneratedImage, PersonaMedia } from "../../data/models";
 import { blobDataUrl, IMAGE_MIME_TYPES, mediaHeaderMatches } from "./attachments";
 import { prepareCover } from "./cover";
+import { isMediaCharacterId } from "./characters";
 
 // Each local library has its own allowance; images never consume sticker slots.
 export const MAX_PERSONA_MEDIA_ITEMS = 200;
@@ -24,12 +25,13 @@ function validMediaLibrary(value: unknown): value is PersonaMedia[] {
   return value.every((item) => {
     if (
       !item || typeof item !== "object" ||
-      Object.keys(item).some((key) => !["id", "kind", "name", "url", "createdAt", "tags", "category"].includes(key)) ||
+      Object.keys(item).some((key) => !["id", "kind", "name", "url", "createdAt", "tags", "category", "characterId"].includes(key)) ||
       typeof item.id !== "string" || !item.id.trim() || item.id.length > 200 || ids.has(item.id) ||
       !["image", "sticker"].includes(item.kind) ||
       typeof item.name !== "string" || !item.name.trim() || item.name.length > 100 ||
       typeof item.url !== "string" || item.url.length > MAX_PERSONA_MEDIA_ITEM_LENGTH ||
       !Number.isSafeInteger(item.createdAt) || item.createdAt < 0 ||
+      (item.characterId !== undefined && !isMediaCharacterId(item.characterId)) ||
       (item.category !== undefined && (typeof item.category !== "string" || !item.category.trim() || item.category.length > 50)) ||
       (item.tags !== undefined && (!Array.isArray(item.tags) || item.tags.length > 24 ||
         new Set(item.tags).size !== item.tags.length || item.tags.some((tag: unknown) =>

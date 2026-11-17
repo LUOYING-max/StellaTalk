@@ -1,5 +1,6 @@
 import type { Conversation, Persona, PersonaMedia } from "../../data/models";
 import { isConversationPetId } from "../pet/catalog";
+import { isMediaCharacterId } from "./characters";
 
 export const CONVERSATION_PET_MEDIA_PACK_ID = "conversation-pet";
 
@@ -12,7 +13,7 @@ export function isPersonaMediaPackChoice(
   return (
     ((kind === "image" || kind === "sticker") &&
       value === CONVERSATION_PET_MEDIA_PACK_ID) ||
-    (isConversationPetId(value) && value.startsWith("character-"))
+    isMediaCharacterId(value)
   );
 }
 

@@ -16,10 +16,11 @@ export class AdminApiError extends Error {
     this.name = "AdminApiError";
   }
 }
+export type AdminRequestOptions = RequestInit & { timeoutMs?: number };
 
 export async function adminRequest<T>(
   path: string,
-  options: RequestInit = {},
+  options: AdminRequestOptions = {},
   accessToken?: string,
   grantToken?: string,
 ): Promise<T> {
@@ -42,15 +43,17 @@ export async function adminRequest<T>(
     );
   const headers = new Headers(options.headers);
   headers.set("Accept", "application/json");
-  if (options.body) headers.set("Content-Type", "application/json");
+  if (options.body && !headers.has("Content-Type"))
+    headers.set("Content-Type", "application/json");
   if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
   if (grantToken) headers.set("X-Admin-Grant", grantToken);
-  const request = createRequestSignal(15000, options.signal);
+  const { timeoutMs = 15000, ...fetchOptions } = options;
+  const request = createRequestSignal(timeoutMs, options.signal);
   try {
     let response: Response;
     try {
       response = await fetch(`${API_ROOT}${path}`, {
-        ...options,
+        ...fetchOptions,
         headers,
         signal: request.signal,
         cache: "no-store",

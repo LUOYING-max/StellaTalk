@@ -91,6 +91,8 @@ export interface PersonaMedia {
   name: string;
   tags?: string[];
   category?: string;
+  // Missing means general-purpose within this partner's library.
+  characterId?: string;
   url: string;
   createdAt: number;
 }

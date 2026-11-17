@@ -36,9 +36,7 @@ export interface ApiEnvelope<T> {
 
 type ApiResponse<T> = ApiEnvelope<T>;
 
-const API_ROOT = (
-  import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8080/api/v1"
-).replace(/\/+$/, "");
+import { ACCOUNT_API_ROOT as API_ROOT } from "./endpoint";
 const state = reactive<AuthState>({
   status: "checking",
   accessToken: null,
