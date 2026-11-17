@@ -1,12 +1,16 @@
 import { withAdminSession } from "./session";
 import { TUTORIAL_MAX_BYTES, type ApiTutorial } from "../core/app/tutorial";
 
-export function readTutorial(signal?: AbortSignal) {
-  return withAdminSession<ApiTutorial>("/admin/tutorials/api-configuration", {
+function endpoint(providerId: string) {
+  return `/admin/tutorials/api-configuration/providers/${encodeURIComponent(providerId)}`;
+}
+export function readTutorial(providerId: string, signal?: AbortSignal) {
+  return withAdminSession<ApiTutorial>(endpoint(providerId), {
     signal,
   });
 }
 export function saveTutorial(
+  providerId: string,
   input: {
     revision: number;
     title: string;
@@ -15,13 +19,14 @@ export function saveTutorial(
   },
   signal?: AbortSignal,
 ) {
-  return withAdminSession<ApiTutorial>("/admin/tutorials/api-configuration", {
+  return withAdminSession<ApiTutorial>(endpoint(providerId), {
     method: "PUT",
     body: JSON.stringify(input),
     signal,
   });
 }
 export function uploadTutorial(
+  providerId: string,
   file: File,
   revision: number,
   signal?: AbortSignal,
@@ -43,12 +48,25 @@ export function uploadTutorial(
   )
     throw new Error("仅支持 MP4 或 WebM 视频。");
   return withAdminSession<ApiTutorial>(
-    `/admin/tutorials/api-configuration/video?revision=${revision}`,
+    `${endpoint(providerId)}/video?revision=${revision}`,
     {
       method: "PUT",
       headers: { "Content-Type": mime },
       body: file,
       timeoutMs: 300000,
+      signal,
+    },
+  );
+}
+export function deleteTutorial(
+  providerId: string,
+  revision: number,
+  signal?: AbortSignal,
+) {
+  return withAdminSession<ApiTutorial>(
+    `${endpoint(providerId)}/video?revision=${revision}`,
+    {
+      method: "DELETE",
       signal,
     },
   );

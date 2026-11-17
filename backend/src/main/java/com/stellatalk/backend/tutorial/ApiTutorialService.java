@@ -15,7 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** One operator-owned tutorial. Videos stream to disk; uploads never allocate an entire video in memory. */
+/** Provider-specific tutorials. Videos stream to disk without buffering whole uploads. */
 @Service
 public class ApiTutorialService {
     public static final long MAX_BYTES = 100L * 1024 * 1024;
@@ -28,29 +28,40 @@ public class ApiTutorialService {
         this.jdbc = jdbc; this.tx = new TransactionTemplate(transactions); this.clock = clock;
         this.directory = Path.of(directory).toAbsolutePath().normalize();
     }
-    public record Tutorial(long revision, String title, String description, boolean enabled,
+    public record Tutorial(String providerId, long revision, String title, String description, boolean enabled,
             String videoUrl, String mimeType, long byteSize, Instant updatedAt) {}
     public record Settings(Long revision, String title, String description, boolean enabled) {}
     public record Video(Path path, String mimeType, long size, String filename) {}
 
-    public Tutorial admin() { return read(false); }
+    private static final Set<String> PROVIDERS = Set.of("general", "doubao", "glm", "kimi", "deepseek", "minimax", "qwen", "openai", "anthropic", "gemini", "grok");
+    public Tutorial admin() { return admin("general"); }
+    public Tutorial admin(String provider) { return read(provider, false); }
+    public List<Tutorial> publishedProviders() {
+        return jdbc.query("SELECT * FROM api_configuration_tutorial WHERE enabled=TRUE AND filename IS NOT NULL AND provider_id<>'general' ORDER BY id", this::map);
+    }
     public Tutorial published() {
         Tutorial value = admin();
         return value.enabled() && value.videoUrl() != null ? value : null;
     }
     public Tutorial save(String actor, Settings input) {
+        return save(actor, "general", input);
+    }
+    public Tutorial save(String actor, String provider, Settings input) {
         if (input == null || input.title() == null || input.title().isBlank() || input.title().strip().length() > 80
                 || input.description() == null || input.description().strip().length() > 1000) throw invalid("请填写 1–80 字的标题，说明最多 1000 字。");
         return tx.execute(status -> {
-            Tutorial current = read(true); revision(current, input.revision());
+            Tutorial current = read(provider, true); revision(current, input.revision());
             if (input.enabled() && current.videoUrl() == null) throw invalid("请先上传教程视频，再开启展示。");
-            jdbc.update("UPDATE api_configuration_tutorial SET title=?,description=?,enabled=?,revision=revision+1,updated_at=?,updated_by=? WHERE id=1",
-                    input.title().strip(), input.description().strip(), input.enabled(), Timestamp.from(clock.instant()), actor);
-            return read(false);
+            jdbc.update("UPDATE api_configuration_tutorial SET title=?,description=?,enabled=?,revision=revision+1,updated_at=?,updated_by=? WHERE provider_id=?",
+                    input.title().strip(), input.description().strip(), input.enabled(), Timestamp.from(clock.instant()), actor, provider);
+            return read(provider, false);
         });
     }
     public Tutorial upload(String actor, Long expected, String contentType, long declaredLength, InputStream input) {
-        revision(admin(), expected);
+        return upload(actor, "general", expected, contentType, declaredLength, input);
+    }
+    public Tutorial upload(String actor, String provider, Long expected, String contentType, long declaredLength, InputStream input) {
+        revision(admin(provider), expected);
         String mime = contentType == null ? "" : contentType.split(";", 2)[0].strip().toLowerCase(Locale.ROOT);
         if (!Set.of("video/mp4", "video/webm").contains(mime)) throw invalid("仅支持 MP4 或 WebM 视频。");
         if (declaredLength > MAX_BYTES) throw tooLarge();
@@ -77,10 +88,10 @@ public class ApiTutorialService {
             long bytes = size;
             // A failed/uncertain commit leaves only an unreferenced file, cleaned after 24h; never delete a possibly committed video.
             return tx.execute(status -> {
-                revision(read(true), expected);
-                jdbc.update("UPDATE api_configuration_tutorial SET filename=?,mime_type=?,byte_size=?,revision=revision+1,updated_at=?,updated_by=? WHERE id=1",
-                        filename, mime, bytes, Timestamp.from(clock.instant()), actor);
-                return read(false);
+                revision(read(provider, true), expected);
+                jdbc.update("UPDATE api_configuration_tutorial SET filename=?,mime_type=?,byte_size=?,revision=revision+1,updated_at=?,updated_by=? WHERE provider_id=?",
+                        filename, mime, bytes, Timestamp.from(clock.instant()), actor, provider);
+                return read(provider, false);
             });
         } catch (IOException failure) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "TUTORIAL_UPLOAD_FAILED", "视频上传未完成，请检查连接后重试；原视频保持可用。");
@@ -90,17 +101,30 @@ public class ApiTutorialService {
     }
     public Video video(String filename) {
         if (filename == null || !filename.matches("[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\\.(mp4|webm)")) throw missing();
-        Tutorial current = published();
-        if (current == null || !("/tutorial-videos/" + filename).equals(current.videoUrl())) throw missing();
+        List<Tutorial> matching = jdbc.query("SELECT * FROM api_configuration_tutorial WHERE enabled=TRUE AND filename=?", this::map, filename);
+        if (matching.isEmpty()) throw missing();
+        Tutorial current = matching.getFirst();
         Path path = directory.resolve(filename).normalize();
         if (!path.startsWith(directory) || Files.isSymbolicLink(path) || !Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) throw missing();
         return new Video(path, current.mimeType(), current.byteSize(), filename);
     }
-    private Tutorial read(boolean locked) {
-        return jdbc.queryForObject("SELECT * FROM api_configuration_tutorial WHERE id=1" + (locked ? " FOR UPDATE" : ""), (rs, n) ->
-                new Tutorial(rs.getLong("revision"), rs.getString("title"), rs.getString("description"), rs.getBoolean("enabled"),
+    public Tutorial delete(String actor, String provider, Long expected) {
+        // Revoke access atomically. Old files are removed by the orphan cleanup after the grace period.
+        return tx.execute(status -> {
+            revision(read(provider, true), expected);
+            jdbc.update("UPDATE api_configuration_tutorial SET filename=NULL,mime_type=NULL,byte_size=0,enabled=FALSE,revision=revision+1,updated_at=?,updated_by=? WHERE provider_id=?",
+                    Timestamp.from(clock.instant()), actor, provider);
+            return read(provider, false);
+        });
+    }
+    private Tutorial read(String provider, boolean locked) {
+        if (!PROVIDERS.contains(provider == null ? "" : provider)) throw invalid("请选择有效的教程分类。");
+        return jdbc.queryForObject("SELECT * FROM api_configuration_tutorial WHERE provider_id=?" + (locked ? " FOR UPDATE" : ""), this::map, provider);
+    }
+    private Tutorial map(java.sql.ResultSet rs, int n) throws java.sql.SQLException {
+        return new Tutorial(rs.getString("provider_id"), rs.getLong("revision"), rs.getString("title"), rs.getString("description"), rs.getBoolean("enabled"),
                         rs.getString("filename") == null ? null : "/tutorial-videos/" + rs.getString("filename"), rs.getString("mime_type"),
-                        rs.getLong("byte_size"), rs.getTimestamp("updated_at").toInstant()));
+                        rs.getLong("byte_size"), rs.getTimestamp("updated_at").toInstant());
     }
     private static void validateVideo(Path path, String mime) throws IOException {
         byte[] prefix;
@@ -111,13 +135,13 @@ public class ApiTutorialService {
         if (!(mime.equals("video/mp4") ? mp4 : webm)) throw invalid("文件内容与视频格式不符，请上传有效的 MP4 或 WebM 文件。");
     }
     private void cleanup() throws IOException {
-        String active = admin().videoUrl();
+        Set<String> active = new HashSet<>(jdbc.queryForList("SELECT filename FROM api_configuration_tutorial WHERE filename IS NOT NULL", String.class));
         long cutoff = clock.instant().minusSeconds(86400).toEpochMilli();
         try (var files = Files.list(directory)) {
             for (Path path : files.toList()) {
                 String name = path.getFileName().toString();
                 if (name.matches("([a-f0-9-]{36}\\.(mp4|webm)|upload-[a-zA-Z0-9-]+\\.part)")
-                        && !("/tutorial-videos/" + name).equals(active) && !Files.isSymbolicLink(path)
+                        && !active.contains(name) && !Files.isSymbolicLink(path)
                         && Files.isRegularFile(path) && Files.getLastModifiedTime(path).toMillis() < cutoff) {
                     try { Files.deleteIfExists(path); } catch (IOException ignored) { }
                 }
