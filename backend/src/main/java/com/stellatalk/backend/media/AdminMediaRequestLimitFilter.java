@@ -24,13 +24,16 @@ public class AdminMediaRequestLimitFilter extends OncePerRequestFilter {
     public AdminMediaRequestLimitFilter(ObjectMapper mapper){this.mapper=mapper;}
     @Override protected boolean shouldNotFilter(HttpServletRequest request){
         String path=request.getRequestURI().substring(request.getContextPath().length());
-        return !(path.equals("/api/v1/admin/media") || path.startsWith("/api/v1/admin/media/"))
+        return !(path.equals("/api/v1/admin/media") || path.startsWith("/api/v1/admin/media/")
+                || path.equals("/api/v1/admin/pets") || path.startsWith("/api/v1/admin/pets/"))
                 || !(request.getMethod().equals("POST") || request.getMethod().equals("PUT"));
     }
     @Override protected void doFilterInternal(HttpServletRequest request,HttpServletResponse response,FilterChain chain)throws ServletException,IOException{
-        if(request.getContentLengthLong()>MAX_BYTES){reject(response);return;}
-        byte[] body=request.getInputStream().readNBytes(MAX_BYTES+1);
-        if(body.length>MAX_BYTES){reject(response);return;}
+        boolean pet=request.getRequestURI().substring(request.getContextPath().length()).startsWith("/api/v1/admin/pets");
+        int limit=pet?3*1024*1024:MAX_BYTES;
+        if(request.getContentLengthLong()>limit){reject(response,pet);return;}
+        byte[] body=request.getInputStream().readNBytes(limit+1);
+        if(body.length>limit){reject(response,pet);return;}
         ByteArrayInputStream bytes=new ByteArrayInputStream(body);
         chain.doFilter(new HttpServletRequestWrapper(request){
             @Override public ServletInputStream getInputStream(){return new ServletInputStream(){
@@ -42,8 +45,8 @@ public class AdminMediaRequestLimitFilter extends OncePerRequestFilter {
             };}
         },response);
     }
-    private void reject(HttpServletResponse response)throws IOException{
+    private void reject(HttpServletResponse response,boolean pet)throws IOException{
         response.setStatus(413);response.setContentType(MediaType.APPLICATION_JSON_VALUE);response.setHeader("Cache-Control","no-store");
-        mapper.writeValue(response.getOutputStream(),new ApiErrorResponse(new ApiError("MEDIA_TOO_LARGE","素材请求过大，请先压缩图片（成品不超过 140 KiB）。",false,UUID.randomUUID().toString(),List.of())));
+        mapper.writeValue(response.getOutputStream(),new ApiErrorResponse(new ApiError("MEDIA_TOO_LARGE",pet?"宠物请求过大，图片不能超过 2 MiB。":"素材请求过大，请先压缩图片（成品不超过 140 KiB）。",false,UUID.randomUUID().toString(),List.of())));
     }
 }

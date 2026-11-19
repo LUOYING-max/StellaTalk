@@ -1,3 +1,5 @@
+import { avatarCropRect, type AvatarCrop } from "./avatar-crop";
+
 /** 头像仅保留内嵌位图或原有文字，不接受远程地址、磁盘路径或 SVG。 */
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 const MAX_AVATAR_LENGTH = 200 * 1024;
@@ -70,19 +72,27 @@ function decodeImage(source: string): Promise<HTMLImageElement> {
   });
 }
 
-/** 本地解码、居中裁剪并重编码为 256/128 方图；不请求网络或保存临时路径。 */
-export async function prepareAvatar(file: File): Promise<string> {
-  if (!IMAGE_TYPES.includes(file.type as (typeof IMAGE_TYPES)[number]))
-    throw new Error("头像仅支持 JPEG、PNG 或 WebP 图片。");
+/** 按真实文件头本地解码，确认裁剪后重编码；不请求网络或保存临时路径。 */
+export async function prepareAvatar(
+  file: File,
+  selectCrop?: (image: HTMLImageElement) => Promise<AvatarCrop>,
+): Promise<string> {
   if (!file.size || file.size > MAX_INPUT_BYTES)
     throw new Error("头像文件不能为空，且不能超过 5 MB。");
-  const source = await readFile(file);
+  const original = await readFile(file);
+  let source: string;
   try {
-    const payload = source.slice(source.indexOf(",") + 1);
-    if (!imageHeaderMatches(file.type, atob(payload)))
-      throw new Error("invalid image");
+    const payload = original.slice(original.indexOf(",") + 1);
+    const bytes = atob(payload);
+    const mime = IMAGE_TYPES.find((type) => imageHeaderMatches(type, bytes));
+    if (!mime) throw new Error("unsupported image");
+    // Some pickers and shared files omit or mislabel MIME. Trust the bitmap
+    // signature, then require successful decoding and normalize the output.
+    source = `data:${mime};base64,${payload}`;
   } catch {
-    throw new Error("头像文件内容与图片格式不符，请重新选择图片。");
+    throw new Error(
+      "无法识别头像文件内容，仅支持完整的 JPEG、PNG 或 WebP 图片。",
+    );
   }
   const image = await decodeImage(source);
   const width = image.naturalWidth;
@@ -95,19 +105,20 @@ export async function prepareAvatar(file: File): Promise<string> {
     width * height > 40_000_000
   )
     throw new Error("头像图片尺寸无效或过大，请先缩小图片。");
+  const crop = selectCrop ? await selectCrop(image) : undefined;
+  const area = avatarCropRect(width, height, crop);
   const canvas = document.createElement("canvas");
   const context = canvas.getContext("2d");
   if (!context) throw new Error("当前浏览器无法处理头像图片。");
-  const side = Math.min(width, height);
   try {
     for (const size of [256, 128]) {
       canvas.width = canvas.height = size;
       context.drawImage(
         image,
-        (width - side) / 2,
-        (height - side) / 2,
-        side,
-        side,
+        area.x,
+        area.y,
+        area.side,
+        area.side,
         0,
         0,
         size,

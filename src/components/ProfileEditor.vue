@@ -3,6 +3,11 @@ import { onBeforeUnmount, onMounted, reactive, ref, useId, watch } from "vue";
 import { Camera } from "lucide-vue-next";
 import AppDialog from "./AppDialog.vue";
 import UserAvatar from "./UserAvatar.vue";
+import AvatarCropper from "./AvatarCropper.vue";
+import {
+  isAvatarCropCancelled,
+  useAvatarCropper,
+} from "../composables/useAvatarCropper";
 import { prepareAvatar } from "../core/media/avatar";
 import { prepareCover } from "../core/media/cover";
 import { authState } from "../core/auth/session";
@@ -17,6 +22,12 @@ const avatarInput = ref<HTMLInputElement>();
 const coverInput = ref<HTMLInputElement>();
 const busy = ref("");
 const error = ref("");
+const {
+  avatarCropImage,
+  selectAvatarCrop,
+  cancelAvatarCrop,
+  confirmAvatarCrop,
+} = useAvatarCropper();
 const form = reactive({
   name: store.settings.userName,
   signature: store.settings.userSignature,
@@ -45,6 +56,7 @@ function current(operation = generation) {
 }
 function close(force = false) {
   if (!alive || (!force && busy.value === "save")) return;
+  cancelAvatarCrop();
   alive = false;
   generation++;
   emit("close");
@@ -66,10 +78,13 @@ async function upload(kind: "avatar" | "cover", event: Event) {
   error.value = "";
   try {
     const value = await (kind === "avatar"
-      ? prepareAvatar(file)
+      ? prepareAvatar(file, (image) =>
+          selectAvatarCrop(image, () => current(operation)),
+        )
       : prepareCover(file));
     if (current(operation)) form[kind] = value;
   } catch (cause) {
+    if (isAvatarCropCancelled(cause)) return;
     if (current(operation))
       error.value =
         cause instanceof Error ? cause.message : "图片处理失败，请重试。";
@@ -109,6 +124,7 @@ function containFocus(event: FocusEvent) {
   const dialog = formElement.value?.closest<HTMLElement>(".dialog");
   if (
     alive &&
+    !avatarCropImage.value &&
     dialog &&
     event.target instanceof Node &&
     !dialog.contains(event.target)
@@ -171,7 +187,7 @@ onBeforeUnmount(() => {
         <input
           ref="avatarInput"
           type="file"
-          accept="image/jpeg,image/png,image/webp"
+          accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
           aria-label="我的头像文件"
           hidden
           @change="upload('avatar', $event)"
@@ -239,6 +255,12 @@ onBeforeUnmount(() => {
       </button>
     </template>
   </AppDialog>
+  <AvatarCropper
+    v-if="avatarCropImage"
+    :image="avatarCropImage"
+    @close="cancelAvatarCrop"
+    @save="confirmAvatarCrop"
+  />
 </template>
 
 <style scoped>

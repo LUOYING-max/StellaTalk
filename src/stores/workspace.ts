@@ -62,6 +62,7 @@ export const useWorkspaceStore = defineStore("workspace", () => {
     historyEnabled: true,
     enterToSend: true,
     cancelWhenHidden: false,
+    replySpeed: "natural",
   });
   let toastTimer: ReturnType<typeof setTimeout>;
   let settingsMutation: Promise<void> = Promise.resolve();

@@ -73,6 +73,8 @@ export interface Persona {
   temperature: number;
   maxOutputTokens: number;
   memoryEnabled: boolean;
+  // Older partners default to direct dialogue without narration.
+  narrationEnabled?: boolean;
   // Missing configuration uses the partner's built-in capabilities.
   agent?: AgentConfiguration;
   voice?: {
@@ -107,6 +109,7 @@ export interface Conversation {
   chatBackground?: string;
   chatPetEnabled?: boolean;
   chatPetId?: ConversationPetId;
+  customChatPet?: import("../../core/pet/custom").CustomConversationPet;
   pinnedAt?: number;
   unread?: boolean;
   unreadRevision?: number;
@@ -169,6 +172,13 @@ export interface Sticker {
   name: string;
   createdAt: number;
   lastUsedAt?: number;
+  /** Downloaded packs own memberships, while media blobs may be shared. */
+  packId?: string;
+  packName?: string;
+  packRevision?: number;
+  packItemId?: string;
+  packInstalledAt?: number;
+  packItemCount?: number;
 }
 export interface Message {
   id: string;
@@ -264,6 +274,7 @@ export interface AppSettings {
   historyEnabled: boolean;
   enterToSend: boolean;
   cancelWhenHidden: boolean;
+  replySpeed?: import("../../core/network/reply-pacing").ReplySpeed;
 }
 export const DEFAULT_USER_SIGNATURE = "云间灵玉宇，千念筑一城";
 export interface TokenUsage {

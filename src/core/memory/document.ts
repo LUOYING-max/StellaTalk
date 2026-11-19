@@ -2,6 +2,7 @@ import type { Persona } from "../../data/models";
 
 export const MAX_MEMORY_LENGTH = 100_000;
 export const MAX_MEMORY_FILE_BYTES = 1024 * 1024;
+export const MAX_OFFICE_FILE_BYTES = 10 * 1024 * 1024;
 const FORMAT = "stellatalk.persona";
 
 export interface PersonaDocument {
@@ -59,13 +60,24 @@ function validateDocument(input: unknown): PersonaDocument {
   };
 }
 
+function documentExtension(filename: string, containers = false): string {
+  const extension = filename.split(".").pop()?.toLowerCase() || "";
+  const formats = ["md", "markdown", "txt", "json"];
+  if (containers) formats.push("pdf", "doc", "docx", "rtf");
+  if (!formats.includes(extension))
+    throw new Error(
+      containers
+        ? "请选择 PDF、Word（.docx、.doc）、RTF、Markdown、TXT 或本应用导出的角色 JSON 文档。"
+        : "请选择 Markdown、TXT 或本应用导出的角色 JSON；PDF、Word 请通过文件导入。",
+    );
+  return extension;
+}
+
 export function parseMemoryDocument(
   text: string,
   filename: string,
 ): MemoryImport {
-  const extension = filename.split(".").pop()?.toLowerCase();
-  if (!["md", "markdown", "txt", "json"].includes(extension || ""))
-    throw new Error("请选择 Markdown、TXT 或角色 JSON 文档。");
+  const extension = documentExtension(filename);
   if (new TextEncoder().encode(text).byteLength > MAX_MEMORY_FILE_BYTES)
     throw new Error("文档不能超过 1 MB。");
   const content = text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
@@ -83,14 +95,73 @@ export function parseMemoryDocument(
   return { kind: "persona", document: validateDocument(data) };
 }
 
-export async function readMemoryDocument(file: File): Promise<MemoryImport> {
-  if (file.size > MAX_MEMORY_FILE_BYTES) throw new Error("文档不能超过 1 MB。");
+export async function readMemoryDocument(
+  file: File,
+  signal?: AbortSignal,
+): Promise<MemoryImport> {
+  const container = /\.(?:pdf|docx?|rtf)$/i.test(file.name || "");
+  if (file.size > (container ? MAX_OFFICE_FILE_BYTES : MAX_MEMORY_FILE_BYTES))
+    throw new Error(
+      container ? "PDF、Word、RTF 文档不能超过 10 MB。" : "文档不能超过 1 MB。",
+    );
+  const extension = documentExtension(file.name, true);
+  signal?.throwIfAborted();
+  let buffer: ArrayBuffer;
+  try {
+    buffer = await file.arrayBuffer();
+  } catch {
+    throw new Error("无法读取文档，请重新选择文件。");
+  }
+  signal?.throwIfAborted();
+  if (container) {
+    const controller = new AbortController();
+    const abort = () => controller.abort(signal?.reason);
+    signal?.addEventListener("abort", abort, { once: true });
+    const timeout = setTimeout(
+      () =>
+        controller.abort(new Error("文档解析超时，请拆分或简化文档后重试。")),
+      45_000,
+    );
+    try {
+      let text: string;
+      const bytes = new Uint8Array(buffer);
+      if (extension === "pdf") {
+        if (
+          !new TextDecoder().decode(bytes.subarray(0, 1024)).includes("%PDF-")
+        )
+          throw new Error("PDF 文件内容与格式不符或已损坏。");
+        const { extractPdfText } = await import("./pdf-document");
+        controller.signal.throwIfAborted();
+        text = await extractPdfText(bytes, controller.signal);
+      } else {
+        const { extractDocxText, extractDocText, extractRtfDocText } =
+          await import("./word-document");
+        controller.signal.throwIfAborted();
+        text =
+          extension === "docx"
+            ? extractDocxText(bytes)
+            : extension === "rtf"
+              ? extractRtfDocText(bytes)
+              : extractDocText(bytes);
+      }
+      controller.signal.throwIfAborted();
+      if (!text.trim())
+        throw new Error(
+          "文档中没有可提取的文字，图片和扫描件请先进行 OCR 文字识别。",
+        );
+      return parseMemoryDocument(text, "extracted.txt");
+    } catch (cause) {
+      controller.signal.throwIfAborted();
+      throw cause;
+    } finally {
+      clearTimeout(timeout);
+      signal?.removeEventListener("abort", abort);
+    }
+  }
   let text: string;
   try {
     // 使用严格 UTF-8 解码，避免乱码覆盖可编辑的性格与记忆。
-    text = new TextDecoder("utf-8", { fatal: true }).decode(
-      await file.arrayBuffer(),
-    );
+    text = new TextDecoder("utf-8", { fatal: true }).decode(buffer);
   } catch {
     throw new Error("无法读取文档，请另存为 UTF-8 编码后重试。");
   }

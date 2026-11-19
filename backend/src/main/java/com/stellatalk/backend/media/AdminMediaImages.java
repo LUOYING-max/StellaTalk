@@ -23,18 +23,28 @@ final class AdminMediaImages {
     private AdminMediaImages() { }
 
     static Image parse(String dataUrl) {
-        if (dataUrl == null || dataUrl.length() > MAX_DATA_URL) throw invalid();
+        return parse(dataUrl, MAX_BYTES, 4096, 16_000_000);
+    }
+
+    static Image parsePet(String dataUrl) {
+        try { return parse(dataUrl, 2 * 1024 * 1024, 2048, 2048 * 2048); }
+        catch (ApiException failure) { throw new ApiException(HttpStatus.BAD_REQUEST,"MEDIA_INVALID_IMAGE",
+                "请选择有效的静态 PNG、JPEG 或 WebP 宠物图片（不超过 2 MiB、2048×2048 像素）。"); }
+    }
+
+    private static Image parse(String dataUrl, int maxBytes, int maxDimension, int maxPixels) {
+        if (dataUrl == null || dataUrl.length() > ((maxBytes + 2) / 3) * 4 + 32) throw invalid();
         var match = DATA.matcher(dataUrl);
         if (!match.matches() || match.group(2).length() % 4 != 0) throw invalid();
         byte[] bytes;
         try { bytes = Base64.getDecoder().decode(match.group(2)); }
         catch (IllegalArgumentException failure) { throw invalid(); }
-        if (bytes.length == 0 || bytes.length > MAX_BYTES
+        if (bytes.length == 0 || bytes.length > maxBytes
                 || !Base64.getEncoder().encodeToString(bytes).equals(match.group(2))) throw invalid();
         String mime = match.group(1);
         int[] dimensions = dimensions(mime, bytes);
         int width = dimensions[0], height = dimensions[1];
-        if (width < 1 || height < 1 || width > 4096 || height > 4096 || (long) width * height > 16_000_000)
+        if (width < 1 || height < 1 || width > maxDimension || height > maxDimension || (long) width * height > maxPixels)
             throw invalid();
         // ImageIO decodes PNG/JPEG to reject header-only and truncated payloads.
         // WebP's RIFF/bitstream dimensions are checked without an optional native codec.
@@ -55,7 +65,21 @@ final class AdminMediaImages {
             if (b.length < 33 || !java.util.Arrays.equals(java.util.Arrays.copyOf(b, 8),
                     new byte[] {(byte) 137,80,78,71,13,10,26,10}) || integer(b, 8) != 13
                     || !ascii(b,12,4).equals("IHDR")) throw invalid();
-            return new int[] {integer(b,16), integer(b,20)};
+            // APNG is animated even though an ImageIO PNG decoder may show only its first frame.
+            boolean imageData=false;
+            for (int at=8; at+12<=b.length;) {
+                long length=Integer.toUnsignedLong(integer(b,at));
+                if (length>b.length-at-12) throw invalid();
+                String chunk=ascii(b,at+4,4);
+                if (chunk.equals("acTL")) throw invalid();
+                if (chunk.equals("IDAT") && length>0) imageData=true;
+                if (chunk.equals("IEND")) {
+                    if(length!=0 || at+12!=b.length || !imageData)throw invalid();
+                    return new int[] {integer(b,16), integer(b,20)};
+                }
+                at+=(int)length+12;
+            }
+            throw invalid();
         }
         if (mime.equals("image/jpeg")) {
             if (b.length < 4 || (b[0]&255)!=255 || (b[1]&255)!=216

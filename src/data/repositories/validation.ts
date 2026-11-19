@@ -5,6 +5,11 @@ import {
   DEFAULT_USER_SIGNATURE,
 } from "../models";
 import { validateAvatar } from "../../core/media/avatar";
+import {
+  DEFAULT_REPLY_SPEED,
+  REPLY_SPEEDS,
+} from "../../core/network/reply-pacing";
+import { isCustomConversationPet } from "../../core/pet/custom";
 import { validateCover, validatePersonaCover } from "../../core/media/cover";
 import { isStoredPersonaMediaLibrary } from "../../core/media/persona-library";
 import { isPersonaMediaPackChoice } from "../../core/media/pack-selection";
@@ -130,11 +135,21 @@ export const shapes = {
     avatar: { validate: validateAvatar },
     cover: optional({ validate: validatePersonaCover }),
     mediaLibrary: optional({ validate: isStoredPersonaMediaLibrary }),
-    mediaPackId: optional({ validate: (value) => isConversationPetId(value) && value.startsWith("character-") }),
-    mediaPackIds: optional({ validate: (value) => matchesShape(value, {
-      image: optional({ validate: (id) => isPersonaMediaPackChoice(id, "image") }),
-      sticker: optional({ validate: (id) => isPersonaMediaPackChoice(id, "sticker") }),
-    }) }),
+    mediaPackId: optional({
+      validate: (value) =>
+        isConversationPetId(value) && value.startsWith("character-"),
+    }),
+    mediaPackIds: optional({
+      validate: (value) =>
+        matchesShape(value, {
+          image: optional({
+            validate: (id) => isPersonaMediaPackChoice(id, "image"),
+          }),
+          sticker: optional({
+            validate: (id) => isPersonaMediaPackChoice(id, "sticker"),
+          }),
+        }),
+    }),
     description: str(2000),
     systemPrompt: str(100_000),
     memory: str(100_000),
@@ -143,6 +158,7 @@ export const shapes = {
     temperature: number(0, 2, false),
     maxOutputTokens: number(1, 1_000_000),
     memoryEnabled: bool,
+    narrationEnabled: optional(bool),
     agent: optional({
       validate: (value) =>
         matchesShape(value, {
@@ -189,6 +205,7 @@ export const shapes = {
     chatBackground: optional({ validate: validateCover }),
     chatPetEnabled: optional(bool),
     chatPetId: optional({ validate: isConversationPetId }),
+    customChatPet: optional({ validate: isCustomConversationPet }),
     pinnedAt: optional(number()),
     unread: optional(bool),
     unreadRevision: optional(number(0, Number.MAX_SAFE_INTEGER)),
@@ -339,6 +356,7 @@ export const shapes = {
     historyEnabled: bool,
     enterToSend: bool,
     cancelWhenHidden: bool,
+    replySpeed: one(...REPLY_SPEEDS),
   },
   media: {
     id,
@@ -364,6 +382,18 @@ export const shapes = {
     name: str(255, 1),
     createdAt: number(),
     lastUsedAt: optional(number()),
+    packId: optional({
+      validate: (value) =>
+        typeof value === "string" && /^[a-z0-9][a-z0-9_-]{0,99}$/.test(value),
+    }),
+    packName: optional(str(100, 1)),
+    packRevision: optional(number(1, Number.MAX_SAFE_INTEGER)),
+    packItemId: optional({
+      validate: (value) =>
+        typeof value === "string" && /^[a-z0-9][a-z0-9_-]{0,99}$/.test(value),
+    }),
+    packInstalledAt: optional(number()),
+    packItemCount: optional(number(1, 200)),
   },
 } satisfies Record<string, Shape>;
 export type EntityName = keyof typeof shapes;
@@ -429,6 +459,7 @@ export function validateRecord<T>(
     if (name === "settings" && value === undefined) {
       if (key === "customThemes") value = [];
       if (key === "activeCustomThemeId") value = "";
+      if (key === "replySpeed") value = DEFAULT_REPLY_SPEED;
     }
     if (
       name === "conversations" &&
@@ -449,6 +480,26 @@ export function validateRecord<T>(
   )
     invalid("settings.activeCustomThemeId 引用的主题不存在。");
   if (name === "spaces") delete result.maxOutputTokens;
+  if (name === "stickers") {
+    const fields = [
+      "packId",
+      "packName",
+      "packRevision",
+      "packItemId",
+      "packInstalledAt",
+    ];
+    const count = fields.filter((key) => result[key] !== undefined).length;
+    if (count !== 0 && count !== fields.length)
+      invalid("表情包归属信息不完整。");
+    if (count === 0 && result.packItemCount !== undefined)
+      invalid("表情包归属信息不完整。");
+  }
+  if (
+    name === "conversations" &&
+    result.chatPetId !== undefined &&
+    result.customChatPet !== undefined
+  )
+    invalid("conversations.customChatPet 不能与内置宠物同时设置。");
   if (name === "connections") {
     if (result.supportsImages === undefined) result.supportsImages = true;
     let url: URL;
@@ -517,6 +568,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   historyEnabled: true,
   enterToSend: true,
   cancelWhenHidden: false,
+  replySpeed: DEFAULT_REPLY_SPEED,
 };
 export const BACKUP_VERSION = 3;
 export const MAX_BACKUP_BYTES = 128 * 1024 * 1024;
@@ -554,10 +606,35 @@ export function validateReferences(data: BackupData) {
     )
       invalid("角色语音引用了不存在的连接。");
   }
+  const packMemberships = new Map<
+    string,
+    { name: string; revision: number; installedAt: number; items: Set<string> }
+  >();
   for (const sticker of data.stickers ?? []) {
     const record = media.get(sticker.mediaId);
     if (!record || !record.mimeType.startsWith("image/"))
       invalid("表情引用的图片不存在。");
+    if (sticker.packId) {
+      let pack = packMemberships.get(sticker.packId);
+      if (!pack) {
+        pack = {
+          name: sticker.packName!,
+          revision: sticker.packRevision!,
+          installedAt: sticker.packInstalledAt!,
+          items: new Set(),
+        };
+        packMemberships.set(sticker.packId, pack);
+      }
+      if (
+        pack.name !== sticker.packName ||
+        pack.revision !== sticker.packRevision ||
+        pack.installedAt !== sticker.packInstalledAt ||
+        pack.items.has(sticker.packItemId!) ||
+        pack.items.size >= 200
+      )
+        invalid("表情包成员信息不一致或重复。");
+      pack.items.add(sticker.packItemId!);
+    }
   }
   for (const conversation of data.conversations) {
     if (conversation.personaId && !personas.has(conversation.personaId))

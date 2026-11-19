@@ -16,9 +16,128 @@ import type {
   AdminOverview,
   AdminUsersPage,
   AdminUsersQuery,
+  AdminBuiltinMedia,
+  AdminBuiltinMediaInput,
+  AdminBuiltinMediaPage,
+  AdminPet,
+  AdminPetPage,
+  AdminPetInput,
 } from "./types";
 
+function builtinPath(item: Pick<AdminBuiltinMedia, "packId" | "id">) {
+  return `/admin/media/builtins/${encodeURIComponent(item.packId)}/${encodeURIComponent(item.id)}`;
+}
 export const adminApi = {
+  listBuiltinMedia(
+    query: Pick<
+      AdminMediaQuery,
+      "packId" | "kind" | "q" | "page" | "size"
+    > = {},
+    signal?: AbortSignal,
+  ) {
+    const params = new URLSearchParams({
+      packId: query.packId || "",
+      kind: query.kind || "",
+      q: query.q || "",
+      page: String(query.page ?? 0),
+      size: String(query.size ?? 24),
+    });
+    return withAdminSession<AdminBuiltinMediaPage>(
+      `/admin/media/builtins?${params}`,
+      { signal },
+    );
+  },
+  updateBuiltinMedia(
+    item: Pick<AdminBuiltinMedia, "packId" | "id">,
+    input: AdminBuiltinMediaInput,
+    signal?: AbortSignal,
+  ) {
+    return withAdminSession<AdminBuiltinMedia>(builtinPath(item), {
+      method: "PUT",
+      body: JSON.stringify(input),
+      signal,
+    });
+  },
+  deleteBuiltinMedia(
+    item: Pick<AdminBuiltinMedia, "packId" | "id">,
+    revision: number,
+    signal?: AbortSignal,
+  ) {
+    return withAdminSession<void>(`${builtinPath(item)}?revision=${revision}`, {
+      method: "DELETE",
+      signal,
+    });
+  },
+  restoreBuiltinMedia(
+    item: Pick<AdminBuiltinMedia, "packId" | "id">,
+    revision: number,
+    signal?: AbortSignal,
+  ) {
+    return withAdminSession<AdminBuiltinMedia>(`${builtinPath(item)}/restore`, {
+      method: "POST",
+      body: JSON.stringify({ revision }),
+      signal,
+    });
+  },
+  getBuiltinMediaContent(
+    item: Pick<AdminBuiltinMedia, "packId" | "id">,
+    signal?: AbortSignal,
+  ) {
+    return withAdminSession<{ dataUrl: string }>(
+      `${builtinPath(item)}/content`,
+      { signal },
+    );
+  },
+  pets(
+    query: { q?: string; status?: string; page?: number; size?: number } = {},
+    signal?: AbortSignal,
+  ) {
+    const params = new URLSearchParams({
+      q: query.q || "",
+      status: query.status || "",
+      page: String(query.page ?? 0),
+      size: String(query.size ?? 24),
+    });
+    return withAdminSession<AdminPetPage>(`/admin/pets?${params}`, { signal });
+  },
+  createPet(input: AdminPetInput, signal?: AbortSignal) {
+    return withAdminSession<AdminPet>("/admin/pets", {
+      method: "POST",
+      body: JSON.stringify(input),
+      signal,
+    });
+  },
+  updatePet(id: string, input: AdminPetInput, signal?: AbortSignal) {
+    return withAdminSession<AdminPet>(`/admin/pets/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      body: JSON.stringify(input),
+      signal,
+    });
+  },
+  petContent(id: string, signal?: AbortSignal) {
+    return withAdminSession<{ dataUrl: string }>(
+      `/admin/pets/${encodeURIComponent(id)}/content`,
+      { signal },
+    );
+  },
+  publishPet(id: string, revision: number, signal?: AbortSignal) {
+    return withAdminSession<AdminPet>(
+      `/admin/pets/${encodeURIComponent(id)}/publish`,
+      { method: "POST", body: JSON.stringify({ revision }), signal },
+    );
+  },
+  withdrawPet(id: string, revision: number, signal?: AbortSignal) {
+    return withAdminSession<AdminPet>(
+      `/admin/pets/${encodeURIComponent(id)}/withdraw`,
+      { method: "POST", body: JSON.stringify({ revision }), signal },
+    );
+  },
+  deletePet(id: string, revision: number, signal?: AbortSignal) {
+    return withAdminSession<void>(
+      `/admin/pets/${encodeURIComponent(id)}?revision=${revision}`,
+      { method: "DELETE", signal },
+    );
+  },
   mediaPacks(signal?: AbortSignal) {
     return withAdminSession<{ items: AdminMediaPack[] }>("/admin/media/packs", {
       signal,

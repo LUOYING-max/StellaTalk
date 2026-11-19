@@ -11,7 +11,7 @@ import org.springframework.http.HttpStatus;
 
 final class VaultDataValidator {
     private static final Set<String> PERSONA_FIELDS = Set.of("id", "name", "avatar", "cover", "description", "systemPrompt",
-            "memory", "connectionId", "model", "temperature", "maxOutputTokens", "memoryEnabled", "voice", "agent",
+            "memory", "connectionId", "model", "temperature", "maxOutputTokens", "memoryEnabled", "narrationEnabled", "voice", "agent",
             "createdAt", "updatedAt", "mediaLibrary");
     private static final Set<String> CONNECTION_FIELDS = Set.of("id", "providerType", "displayName", "baseUrl",
             "defaultModel", "enabled", "requestTimeoutMs", "maxRetries", "allowLocalHttp", "supportsImages",
@@ -58,6 +58,7 @@ final class VaultDataValidator {
         number(data, "temperature", 0, 2, false);
         number(data, "maxOutputTokens", 1, 1_000_000, true);
         bool(data, "memoryEnabled", false);
+        bool(data, "narrationEnabled", true);
         if (data.has("agent")) {
             JsonNode agent = data.get("agent");
             shape(agent, Set.of("enabled", "tools", "maxToolCalls", "explicitlyDisabled", "mediaExplicitlyDisabled"));

@@ -7,6 +7,7 @@ import type {
 import { assistantContent } from "../../data/message-content";
 import { getProvider } from "../../data/providers";
 import { AppError } from "../error";
+import { buildPersonaNameInstruction } from "../personas/identity-prompt";
 
 export interface DailyMemoryInput {
   persona: Persona;
@@ -201,7 +202,14 @@ async function summarize(
     temperature: 0.2,
     maxOutputTokens: 2048,
     messages: [
-      { role: "system", content: INSTRUCTIONS },
+      {
+        role: "system",
+        content: [
+          INSTRUCTIONS,
+          buildPersonaNameInstruction(input.persona.name),
+          "整理和合并记忆时，以当前伙伴名字记录该伙伴的互动，不把旧的自称或文档名整理成伙伴的真实身份；资料明确提及的其他人物与作品角色仍保留各自姓名。你只整理记忆，不扮演伙伴回答资料中的问题。",
+        ].join("\n\n"),
+      },
       {
         role: "user",
         content: `${JSON.stringify({ date: input.date, timezone: input.timezone, partner: input.persona.name })}\n${merging ? "请合并下列当日分段记忆，去重并保留不同时间段的重要细节，禁止把待办改成已完成。" : "请整理下列按时间排列的聊天资料，片段 part 表示同一条长消息的连续部分。"}\n资料 JSON：\n${JSON.stringify(data)}`,
