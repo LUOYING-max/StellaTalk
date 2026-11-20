@@ -4,6 +4,7 @@ import { readableMessage } from "../../data/message-content";
 import { authState } from "../auth/session";
 import { showTaskCompletionNotification } from "../platform/notifications";
 import { isConversationBeingRead } from "./conversation-reading";
+import { isApplicationVisible } from "../platform/app-visibility";
 
 export const INCOMING_MESSAGE_EVENT = "stellatalk:incoming-message";
 
@@ -50,12 +51,18 @@ export function installIncomingMessageNotifications(): () => void {
     handled.add(key);
     if (handled.size > 1000) handled.delete(handled.values().next().value!);
     const content = messagePreview(message);
-    if (!content || isConversationBeingRead(message.conversationId)) return;
+    if (
+      !content ||
+      isApplicationVisible() ||
+      isConversationBeingRead(message.conversationId)
+    )
+      return;
     const token = authState.accessToken;
     const canShow = () =>
       !disposed &&
       detail.accountId === (activeAccountId() ?? null) &&
       authState.accessToken === token &&
+      !isApplicationVisible() &&
       !isConversationBeingRead(message.conversationId);
     void showTaskCompletionNotification(
       "新消息",

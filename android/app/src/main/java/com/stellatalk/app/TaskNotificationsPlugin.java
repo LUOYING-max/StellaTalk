@@ -226,6 +226,12 @@ public class TaskNotificationsPlugin extends Plugin {
     @PluginMethod
     public void sendMessage(PluginCall call) {
         JSObject result = new JSObject();
+        boolean testOnly = Boolean.TRUE.equals(call.getBoolean("testOnly"));
+        if (!testOnly && isApplicationVisible()) {
+            result.put("shown", false);
+            call.resolve(result);
+            return;
+        }
         String moment = call.getString("momentId");
         if (moment != null) {
             result.put("shown", MomentsInboxPlugin.postOnce(getContext(), call.getString("momentAccountId"),
@@ -236,7 +242,7 @@ public class TaskNotificationsPlugin extends Plugin {
         result.put("shown", postMessage(getContext(), call.getInt("id", 1),
             call.getString("senderName", call.getString("title", "樱绊")),
             call.getString("body"), call.getString("avatar"),
-            call.getString("conversationTitle"), call.getString("conversationId")));
+            call.getString("conversationTitle"), call.getString("conversationId"), null, testOnly));
         call.resolve(result);
     }
 
@@ -253,19 +259,24 @@ public class TaskNotificationsPlugin extends Plugin {
     /** Show the actual AI avatar in compact, expanded and heads-up message content. */
     static boolean postMessage(Context context, int id, String name, String content,
         String avatarData, String groupTitle, String conversationId) {
-        return postMessage(context, id, name, content, avatarData, groupTitle, conversationId, null);
+        return postMessage(context, id, name, content, avatarData, groupTitle, conversationId, null, false);
     }
 
     /** A distinct card and deep link for every published post. */
     static boolean postMoment(Context context, int id, String name, String content,
         String avatarData, String momentId) {
         if (momentId == null || momentId.isEmpty() || momentId.length() > 300) return false;
-        return postMessage(context, id, name, content, avatarData, "", null, momentId);
+        return postMessage(context, id, name, content, avatarData, "", null, momentId, false);
+    }
+
+    static boolean isApplicationVisible() {
+        return ProactiveInboxPlugin.foreground || MomentsInboxPlugin.foreground;
     }
 
     private static boolean postMessage(Context context, int id, String name, String content,
-        String avatarData, String groupTitle, String conversationId, String momentId) {
+        String avatarData, String groupTitle, String conversationId, String momentId, boolean testOnly) {
         try {
+            if (!testOnly && isApplicationVisible()) return false;
             ensureChannel(context);
             if (!enabled(context) || id <= 0) return false;
             String senderName = text(name, "樱绊", 80);
@@ -309,6 +320,8 @@ public class TaskNotificationsPlugin extends Plugin {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O)
                 notification.setDefaults(Notification.DEFAULT_ALL);
             if (momentId != null) notification.setOnlyAlertOnce(true);
+            // Bitmap decoding and bridge work may finish after the user has reopened the app.
+            if (!testOnly && isApplicationVisible()) return false;
             NotificationManagerCompat.from(context).notify(id, notification.build());
             return true;
         } catch (Exception ignored) {
@@ -320,6 +333,7 @@ public class TaskNotificationsPlugin extends Plugin {
     /** A failed/skipped task is a system status, never a fabricated AI reply. */
     static boolean postTaskStatus(Context context, int id, String title, String body, String conversationId) {
         try {
+            if (isApplicationVisible()) return false;
             ensureChannel(context);
             if (!enabled(context) || id <= 0) return false;
             Intent intent = new Intent(context, MainActivity.class)
@@ -345,6 +359,7 @@ public class TaskNotificationsPlugin extends Plugin {
                 .setPublicVersion(publicVersion).setAutoCancel(true).setContentIntent(tap);
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O)
                 notification.setDefaults(Notification.DEFAULT_ALL);
+            if (isApplicationVisible()) return false;
             NotificationManagerCompat.from(context).notify(id, notification.build());
             return true;
         } catch (Exception ignored) {

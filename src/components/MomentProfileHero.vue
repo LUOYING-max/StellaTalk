@@ -2,7 +2,8 @@
 import { computed, ref, watch } from "vue";
 import { Camera } from "lucide-vue-next";
 import UserAvatar from "./UserAvatar.vue";
-import { isCoverImage } from "../core/media/cover";
+import { isBackgroundMedia as isCoverImage } from "../core/media/background";
+import BackgroundMedia from "./BackgroundMedia.vue";
 
 const props = defineProps<{
   name: string;
@@ -30,9 +31,9 @@ watch(
 <template>
   <section class="moment-profile-hero" aria-label="主页资料">
     <div class="moment-profile-cover" :class="{ custom: coverVisible }">
-      <img
+      <BackgroundMedia
         v-if="coverVisible"
-        :src="cover"
+        :src="cover || ''"
         alt="个人主页封面"
         @error="coverFailed = true"
       />
@@ -102,7 +103,7 @@ watch(
     ),
     var(--soft);
 }
-.moment-profile-cover > img {
+.moment-profile-cover > :is(img, video) {
   width: 100%;
   height: 100%;
   object-fit: cover;

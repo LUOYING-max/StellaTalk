@@ -26,7 +26,8 @@ public class VersionController {
                 release.clientLatestVersion(),
                 release.androidDownloadUrl(),
                 release.releaseNotesUrl(),
-                release.channel()));
+                release.channel(),
+                release.releaseNotes()));
     }
 
     public record ReleaseInfo(
@@ -37,6 +38,7 @@ public class VersionController {
             String clientLatestVersion,
             String androidDownloadUrl,
             String releaseNotesUrl,
-            String channel) {
+            String channel,
+            String releaseNotes) {
     }
 }

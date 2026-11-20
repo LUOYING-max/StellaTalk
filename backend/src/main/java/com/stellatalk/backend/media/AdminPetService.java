@@ -46,7 +46,7 @@ public class AdminPetService {
     }
     @Transactional public Item update(String actor,String id,Input input){
         String name=name(input);lock();Item current=require(id,true);revision(current,input.revision());
-        if(current.status().equals("published"))throw published();
+        if(current.status().equals("published")&&input.dataUrl()!=null)throw published();
         var image=input.dataUrl()==null?null:AdminMediaImages.parsePet(input.dataUrl());
         jdbc.update("UPDATE administrator_pets SET name=?,revision=revision+1,updated_at=?,updated_by=? WHERE id=?",name,Timestamp.from(Instant.now(clock)),actor,id);
         if(image!=null)jdbc.update("UPDATE administrator_pets SET mime_type=?,byte_size=?,width=?,height=?,sha256=?,content=? WHERE id=?",image.mime(),image.bytes().length,image.width(),image.height(),image.sha256(),image.bytes(),id);

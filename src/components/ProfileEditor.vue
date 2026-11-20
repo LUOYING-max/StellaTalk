@@ -9,7 +9,8 @@ import {
   useAvatarCropper,
 } from "../composables/useAvatarCropper";
 import { prepareAvatar } from "../core/media/avatar";
-import { prepareCover } from "../core/media/cover";
+import { prepareBackground as prepareCover, BACKGROUND_ACCEPT } from "../core/media/background";
+import BackgroundMedia from "./BackgroundMedia.vue";
 import { authState } from "../core/auth/session";
 import { activeAccountId, db } from "../data/db";
 import { useWorkspaceStore } from "../stores/workspace";
@@ -224,7 +225,7 @@ onBeforeUnmount(() => {
             恢复默认
           </button>
         </div>
-        <img
+          <BackgroundMedia
           v-if="form.cover"
           :src="form.cover"
           class="my-profile-cover-preview"
@@ -233,7 +234,7 @@ onBeforeUnmount(() => {
         <input
           ref="coverInput"
           type="file"
-          accept="image/*"
+            :accept="BACKGROUND_ACCEPT"
           aria-label="我的主页封面文件"
           hidden
           @change="upload('cover', $event)"

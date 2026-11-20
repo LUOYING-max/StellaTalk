@@ -10,7 +10,7 @@ import {
   REPLY_SPEEDS,
 } from "../../core/network/reply-pacing";
 import { isCustomConversationPet } from "../../core/pet/custom";
-import { validateCover, validatePersonaCover } from "../../core/media/cover";
+import { validateBackground as validateCover, validatePersonaBackground as validatePersonaCover } from "../../core/media/background";
 import { isStoredPersonaMediaLibrary } from "../../core/media/persona-library";
 import { isPersonaMediaPackChoice } from "../../core/media/pack-selection";
 import { isCustomThemeList, type CustomTheme } from "../../core/themes";

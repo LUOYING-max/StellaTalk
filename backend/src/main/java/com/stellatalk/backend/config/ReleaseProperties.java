@@ -15,7 +15,8 @@ public record ReleaseProperties(
         String clientLatestVersion,
         String androidDownloadUrl,
         String releaseNotesUrl,
-        String channel) {
+        String channel,
+        String releaseNotes) {
     public ReleaseProperties {
         version = value(version, "0.0.0");
         apiVersion = value(apiVersion, "v1");
@@ -24,6 +25,7 @@ public record ReleaseProperties(
         androidDownloadUrl = value(androidDownloadUrl, "");
         releaseNotesUrl = value(releaseNotesUrl, "");
         channel = value(channel, "stable");
+        releaseNotes = value(releaseNotes, "");
     }
 
     private static String value(String candidate, String fallback) {

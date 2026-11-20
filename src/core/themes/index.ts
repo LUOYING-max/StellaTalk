@@ -1,4 +1,4 @@
-import { validateCover } from "../media/cover";
+import { validateBackground as validateCover, isVideoBackground } from "../media/background";
 
 export const THEME_FILE_MAX_BYTES = 2 * 1024 * 1024;
 export const MAX_CUSTOM_THEMES = 20;
@@ -256,7 +256,7 @@ export function getThemeVariables(theme: CustomTheme): Record<string, string> {
     "--radius-control": `${Math.round(radius * 0.7)}px`,
     "--radius-message": `${radius}px`,
     "--el-border-radius-base": `${Math.round(radius * 0.7)}px`,
-    "--custom-theme-background": theme.background
+    "--custom-theme-background": theme.background && !isVideoBackground(theme.background)
       ? `url("${theme.background}")`
       : "none",
   };

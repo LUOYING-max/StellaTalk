@@ -48,13 +48,12 @@ export class ReplyBatch<T> {
         ) - Date.now();
       if (remaining <= 0) break;
       await new Promise<void>((resolve) => {
-        const timer = setTimeout(done, remaining);
-        const self = this;
-        function done() {
+        const done = () => {
           clearTimeout(timer);
-          if (self.wake === done) self.wake = undefined;
+          if (this.wake === done) this.wake = undefined;
           resolve();
-        }
+        };
+        const timer = setTimeout(done, remaining);
         this.wake = done;
       });
     }

@@ -13,6 +13,7 @@ export interface ReleaseInfo {
   androidDownloadUrl: string;
   releaseNotesUrl: string;
   channel: string;
+  releaseNotes?: string;
 }
 
 export interface UpdateCheck {
@@ -22,6 +23,7 @@ export interface UpdateCheck {
   updateAvailable: boolean;
   downloadUrl: string;
   releaseNotesUrl: string;
+  releaseNotes: string;
 }
 
 export async function checkForUpdate(
@@ -62,5 +64,9 @@ export async function checkForUpdate(
     updateAvailable: compareVersions(latestVersion, APP_VERSION) > 0,
     downloadUrl: release.androidDownloadUrl || "",
     releaseNotesUrl: release.releaseNotesUrl || "",
+    releaseNotes:
+      typeof release.releaseNotes === "string"
+        ? release.releaseNotes.slice(0, 4000)
+        : "",
   };
 }

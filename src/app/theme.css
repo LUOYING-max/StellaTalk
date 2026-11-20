@@ -1057,6 +1057,27 @@ button svg {
   background: var(--accent);
   transition: width 0.25s ease;
 }
+.app-update-changelog {
+  padding: calc(10px * var(--ui-space-scale, 1))
+    calc(12px * var(--ui-space-scale, 1));
+  border-radius: 10px;
+  background: var(--soft);
+  color: var(--text);
+  font-size: calc(12px * var(--ui-font-scale, 1));
+  line-height: 1.65;
+}
+.app-update-changelog strong {
+  display: block;
+  margin-bottom: calc(4px * var(--ui-space-scale, 1));
+  font-size: calc(12px * var(--ui-font-scale, 1));
+}
+.app-update-changelog ul {
+  margin: 0;
+  padding-left: 1.25em;
+}
+.app-update-changelog li + li {
+  margin-top: calc(2px * var(--ui-space-scale, 1));
+}
 .app-update-notes a {
   color: var(--gold);
   font-size: calc(12px * var(--ui-font-scale, 1));

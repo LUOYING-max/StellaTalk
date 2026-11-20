@@ -6,7 +6,8 @@ import MomentFeed from "../../components/MomentFeed.vue";
 import MomentComposer from "../../components/MomentComposer.vue";
 import type { MomentPost } from "../../core/moments/types";
 import UserAvatar from "../../components/UserAvatar.vue";
-import { isCoverImage } from "../../core/media/cover";
+import { isBackgroundMedia as isCoverImage } from "../../core/media/background";
+import BackgroundMedia from "../../components/BackgroundMedia.vue";
 import { useWorkspaceStore } from "../../stores/workspace";
 const store = useWorkspaceStore();
 const route = useRoute();
@@ -41,7 +42,7 @@ watch(
   <section class="page moments-page">
     <header v-if="!postId" class="moments-space" aria-label="我的动态空间">
       <div class="moments-space-cover" :class="{ custom: coverVisible }">
-        <img
+        <BackgroundMedia
           v-if="coverVisible"
           :src="store.settings.userCover"
           alt="我的空间封面"
@@ -117,7 +118,7 @@ watch(
     radial-gradient(ellipse at 88% 45%, #e8ccd0 0%, transparent 58%),
     linear-gradient(145deg, #a1b9ca, #d5d9db 65%, var(--bg));
 }
-.moments-space-cover > img {
+.moments-space-cover > :is(img, video) {
   width: 100%;
   height: 100%;
   object-fit: cover;

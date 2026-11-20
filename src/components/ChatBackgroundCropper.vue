@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { ImagePlus, RotateCcw, X } from "lucide-vue-next";
+import BackgroundMedia from "./BackgroundMedia.vue";
+import { BACKGROUND_ACCEPT, isDynamicBackground, prepareBackground } from "../core/media/background";
 import {
   drawChatBackground,
   exportChatBackground,
@@ -15,6 +17,7 @@ const emit = defineEmits<{ close: []; save: [background: string] }>();
 const canvas = ref<HTMLCanvasElement>();
 const panel = ref<HTMLElement>();
 const image = ref<HTMLImageElement>();
+const dynamic = ref("");
 const loading = ref(false);
 const error = ref("");
 const zoom = ref(1);
@@ -48,7 +51,14 @@ async function select(event: Event) {
   const current = ++sequence;
   loading.value = true;
   error.value = "";
+  dynamic.value = "";
+  image.value = undefined;
   try {
+    if (await isDynamicBackground(file)) {
+      const source = await prepareBackground(file);
+      if (current === sequence) dynamic.value = source;
+      return;
+    }
     const decoded = await loadChatBackground(file);
     if (current !== sequence) return;
     image.value = decoded;
@@ -113,6 +123,7 @@ function endDrag() {
   drag = undefined;
 }
 function save() {
+  if (dynamic.value && !loading.value && !props.saving && !error.value) { emit("save", dynamic.value); return; }
   if (
     !canvas.value ||
     !image.value ||
@@ -132,6 +143,7 @@ function reset() {
   sequence++;
   drag = undefined;
   image.value = undefined;
+  dynamic.value = "";
   loading.value = false;
   error.value = "";
   emit("save", "");
@@ -192,14 +204,15 @@ onBeforeUnmount(() => {
           }}</span
           ><input
             type="file"
-            accept="image/jpeg,image/png,image/webp"
+            :accept="BACKGROUND_ACCEPT"
             aria-label="聊天背景图片"
             :disabled="loading || saving"
             @change="select"
         /></label>
         <div class="crop-preview">
+          <BackgroundMedia v-if="dynamic" :src="dynamic" class="dynamic-background-preview" alt="动态背景预览" />
           <canvas
-            v-if="image"
+            v-else-if="image"
             ref="canvas"
             aria-label="背景裁剪预览"
             @pointerdown="beginDrag"
@@ -207,7 +220,7 @@ onBeforeUnmount(() => {
             @pointerup="endDrag"
             @pointercancel="endDrag"
           />
-          <p v-else>JPEG / PNG / WebP · 最大 10 MB</p>
+          <p v-else>选择背景</p>
         </div>
         <div v-if="image" class="crop-controls">
           <label
@@ -250,7 +263,7 @@ onBeforeUnmount(() => {
           <button class="btn" @click="emit('close')">取消</button
           ><button
             class="btn primary"
-            :disabled="!image || loading || saving || !!error"
+            :disabled="(!image && !dynamic) || loading || saving || !!error"
             @click="save"
           >
             使用此背景
@@ -341,6 +354,7 @@ footer {
   touch-action: none;
   cursor: grab;
 }
+.dynamic-background-preview { display: block; width: min(100%, 240px, 28.5dvh); aspect-ratio: 3 / 4; object-fit: cover; }
 .crop-preview p {
   font-size: 12px;
   color: var(--muted);

@@ -1,10 +1,11 @@
-import { isCoverImage, prepareCover } from "./cover";
+import { prepareCover } from "./cover";
+import { isBackgroundMedia } from "./background";
 
 export const CHAT_BACKGROUND_WIDTH = 900;
 export const CHAT_BACKGROUND_HEIGHT = 1200;
 
 export function isChatBackground(value: unknown): value is string {
-  return isCoverImage(value);
+  return isBackgroundMedia(value);
 }
 
 export async function loadChatBackground(

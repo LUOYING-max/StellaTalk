@@ -47,7 +47,7 @@ public class ProfileService {
         }
         if (!AvatarValidator.isValid(avatar)) throw invalid("avatar", "头像格式无效或图片超过 200 KiB。");
         if (avatar != null && avatar.isBlank()) avatar = null;
-        if (!CoverValidator.isValid(cover)) throw invalid("cover", "封面须为不超过 2 MiB 的 JPEG、PNG 或 WebP 图片。");
+        if (!CoverValidator.isValid(cover)) throw invalid("cover", "封面须为不超过 2 MiB 的静态图、GIF、APNG、动态 WebP、MP4 或 WebM 背景，动画单轮或视频时长不能超过 10 秒。");
         if (cover != null && cover.isEmpty()) cover = null;
         if (bio.length() > 500) throw invalid("bio", "个人简介不能超过 500 个字符。");
         if (!locale.matches("[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*")) {
