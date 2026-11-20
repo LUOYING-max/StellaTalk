@@ -8,6 +8,7 @@ import BackgroundMedia from "./BackgroundMedia.vue";
 const props = defineProps<{
   name: string;
   avatar: string;
+  personaId?: string;
   signature?: string;
   emptySignature?: string;
   cover?: string;
@@ -49,7 +50,12 @@ watch(
     </div>
     <div class="moment-profile-content">
       <div class="moment-profile-top">
-        <UserAvatar :avatar="avatar" :name="name" :size="76" />
+        <UserAvatar
+          :avatar="avatar"
+          :name="name"
+          :size="76"
+          :moment-persona-id="personaId"
+        />
         <div class="moment-profile-actions"><slot name="actions" /></div>
       </div>
       <h1>{{ name }}</h1>

@@ -1,5 +1,7 @@
 import { resolveBuiltinMediaRoot } from "../media/builtin-origin";
 import { prepareCover } from "../media/cover";
+import { isConversationPetId, setBuiltinPetNames } from "./catalog";
+import { isPetAtlasSize, preparePetAtlas } from "./atlas";
 import {
   MAX_CUSTOM_PET_IMAGE_LENGTH,
   type CustomConversationPet,
@@ -12,12 +14,37 @@ export interface SharedPet {
   width: number;
   height: number;
   updatedAt: string;
+  layout?: "single" | "atlas";
 }
 const root = resolveBuiltinMediaRoot(
   import.meta.env.VITE_MEDIA_PACK_BASE_URL,
   import.meta.env.VITE_API_BASE_URL,
 );
-const catalogPath = "/media-packs/pets/manifest.json";
+const catalogPath = "/media-packs/pets/manifest.json?includeAtlas=true";
+
+function builtinNames(value: unknown): Record<string, string> {
+  const builtins = (value as { builtins?: unknown } | undefined)?.builtins;
+  if (builtins === undefined) return {};
+  if (!Array.isArray(builtins) || builtins.length > 100)
+    throw new Error("内置宠物目录格式无效。");
+  const names: Record<string, string> = {};
+  const ids = new Set<string>();
+  for (const pet of builtins) {
+    if (
+      !pet ||
+      typeof pet.id !== "string" ||
+      ids.has(pet.id) ||
+      typeof pet.name !== "string" ||
+      !pet.name.trim() ||
+      pet.name.length > 60 ||
+      pet.layout !== "atlas"
+    )
+      throw new Error("内置宠物目录条目无效。");
+    ids.add(pet.id);
+    if (isConversationPetId(pet.id)) names[pet.id] = pet.name;
+  }
+  return names;
+}
 
 export function validateSharedPetCatalog(value: unknown): SharedPet[] {
   const data = value as { version?: number; items?: SharedPet[] } | undefined;
@@ -27,6 +54,7 @@ export function validateSharedPetCatalog(value: unknown): SharedPet[] {
     data.items.length > 500
   )
     throw new Error("宠物目录格式无效。");
+  builtinNames(value);
   const ids = new Set<string>();
   for (const pet of data.items) {
     if (
@@ -47,6 +75,8 @@ export function validateSharedPetCatalog(value: unknown): SharedPet[] {
       !Number.isSafeInteger(pet.height) ||
       pet.height < 1 ||
       pet.height > 2048 ||
+      (pet.layout !== undefined && !["single", "atlas"].includes(pet.layout)) ||
+      (pet.layout === "atlas" && !isPetAtlasSize(pet.width, pet.height)) ||
       typeof pet.updatedAt !== "string" ||
       !Number.isFinite(Date.parse(pet.updatedAt))
     )
@@ -70,7 +100,10 @@ export async function loadSharedPetCatalog(
     throw new Error("公共宠物目录暂时不可用，仍可选择内置或自定义宠物。");
   const text = await response.text();
   if (text.length > 512 * 1024) throw new Error("宠物目录过大。");
-  return validateSharedPetCatalog(JSON.parse(text));
+  const document: unknown = JSON.parse(text);
+  const items = validateSharedPetCatalog(document);
+  setBuiltinPetNames(builtinNames(document));
+  return items;
 }
 export async function snapshotSharedPet(
   pet: SharedPet,
@@ -143,19 +176,20 @@ export async function snapshotSharedPet(
     signal?.addEventListener("abort", abort, { once: true });
     bitmap.src = source;
   });
-  const image = await prepareCover(
-    new File([blob], "pet", { type: blob.type }),
-    {
-      maxLength: MAX_CUSTOM_PET_IMAGE_LENGTH,
-      inputTypes: ["image/png", "image/jpeg", "image/webp"],
-    },
-  );
+  const file = new File([bytes], "pet", { type: blob.type });
+  const image =
+    pet.layout === "atlas"
+      ? await preparePetAtlas(file, MAX_CUSTOM_PET_IMAGE_LENGTH)
+      : await prepareCover(file, {
+          maxLength: MAX_CUSTOM_PET_IMAGE_LENGTH,
+          inputTypes: ["image/png", "image/jpeg", "image/webp"],
+        });
   signal?.throwIfAborted();
   return {
     name: pet.name,
     image,
     source: "shared",
     catalogId: pet.id,
-    layout: "single",
+    layout: pet.layout || "single",
   };
 }

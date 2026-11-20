@@ -1,5 +1,6 @@
 export interface AdminStickerPack {
   id: string;
+  source?: "builtin" | "uploaded";
   name: string;
   description: string;
   status: "draft" | "published" | "withdrawn";

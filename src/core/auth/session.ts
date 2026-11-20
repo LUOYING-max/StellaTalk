@@ -4,6 +4,11 @@ import {
   readStoredAccessToken,
   storeAccessToken,
 } from "./token-store";
+import {
+  clearVerifiedSession,
+  readVerifiedSession,
+  storeVerifiedSession,
+} from "./verified-session";
 
 export interface AccountUser {
   id: string;
@@ -27,6 +32,7 @@ interface AuthState {
   accessToken: string | null;
   user: AccountUser | null;
   bootstrapError: string;
+  locallyRestored: boolean;
 }
 
 export interface ApiEnvelope<T> {
@@ -42,7 +48,10 @@ const state = reactive<AuthState>({
   accessToken: null,
   user: null,
   bootstrapError: "",
+  locallyRestored: false,
 });
+let sessionEpoch = 0;
+let sessionExpiresAt: number | undefined;
 
 export const authState = readonly(state);
 
@@ -63,13 +72,21 @@ async function request<T>(
 ): Promise<T> {
   const endpoint = new URL(API_ROOT);
   if (
-    endpoint.username || endpoint.password || endpoint.search || endpoint.hash ||
-    (endpoint.protocol !== "https:" && !(
-      import.meta.env.DEV && endpoint.protocol === "http:" &&
-      ["localhost", "127.0.0.1", "[::1]"].includes(endpoint.hostname)
-    ))
+    endpoint.username ||
+    endpoint.password ||
+    endpoint.search ||
+    endpoint.hash ||
+    (endpoint.protocol !== "https:" &&
+      !(
+        import.meta.env.DEV &&
+        endpoint.protocol === "http:" &&
+        ["localhost", "127.0.0.1", "[::1]"].includes(endpoint.hostname)
+      ))
   )
-    throw new AuthApiError("账号服务必须使用 HTTPS 安全连接。", "INSECURE_TRANSPORT");
+    throw new AuthApiError(
+      "账号服务必须使用 HTTPS 安全连接。",
+      "INSECURE_TRANSPORT",
+    );
   const headers = new Headers(options.headers);
   headers.set("Accept", "application/json");
   if (options.body) headers.set("Content-Type", "application/json");
@@ -87,16 +104,30 @@ async function request<T>(
       signal: options.signal ?? AbortSignal.timeout(15000),
     });
   } catch {
-    throw new AuthApiError("无法连接账号服务，请检查服务是否已启动。", "SERVICE_UNAVAILABLE");
+    throw new AuthApiError(
+      "无法连接账号服务，请检查服务是否已启动。",
+      "SERVICE_UNAVAILABLE",
+    );
   }
 
   if (response.status === 204) return undefined as T;
+
+  if (
+    accessToken &&
+    (response.status === 401 || (path === "/me" && response.status === 403))
+  ) {
+    expireSession(accessToken);
+    throw new AuthApiError("登录状态已过期，请重新登录。", "SESSION_EXPIRED");
+  }
 
   let payload: ApiResponse<T>;
   try {
     payload = (await response.json()) as ApiResponse<T>;
   } catch {
-    throw new AuthApiError("账号服务返回了无法识别的响应。", "INVALID_RESPONSE");
+    throw new AuthApiError(
+      "账号服务返回了无法识别的响应。",
+      "INVALID_RESPONSE",
+    );
   }
 
   if (!response.ok) {
@@ -116,26 +147,41 @@ async function request<T>(
 
 function expireSession(accessToken: string) {
   if (state.accessToken !== accessToken) return;
+  sessionEpoch++;
   state.accessToken = null;
   state.user = null;
+  state.locallyRestored = false;
+  sessionExpiresAt = undefined;
   state.status = "anonymous";
   state.bootstrapError = "登录状态已过期，请重新登录。";
   void clearStoredAccessToken();
+  void clearVerifiedSession();
 }
 
 async function clearPersistedToken() {
+  sessionEpoch++;
   state.accessToken = null;
   state.user = null;
-  await clearStoredAccessToken();
+  state.locallyRestored = false;
+  sessionExpiresAt = undefined;
+  await Promise.all([clearStoredAccessToken(), clearVerifiedSession()]);
 }
 
-async function persistSession(accessToken: string, user: AccountUser) {
+async function persistSession(
+  accessToken: string,
+  user: AccountUser,
+  expiresAt?: string,
+) {
+  sessionEpoch++;
   state.accessToken = accessToken;
   state.user = user;
+  state.locallyRestored = false;
+  sessionExpiresAt = expiresAt ? Date.parse(expiresAt) : undefined;
   state.status = "authenticated";
   state.bootstrapError = "";
   try {
     await storeAccessToken(accessToken);
+    await storeVerifiedSession(accessToken, user, sessionExpiresAt);
   } catch {
     // The session stays active in memory even if persistence is unavailable.
   }
@@ -143,7 +189,8 @@ async function persistSession(accessToken: string, user: AccountUser) {
 
 let bootstrapRequest: Promise<AuthStatus> | undefined;
 
-export function initializeAuth(): Promise<AuthStatus> {
+export function initializeAuth(retry = false): Promise<AuthStatus> {
+  if (retry && state.status === "unavailable") state.status = "checking";
   if (
     state.status === "authenticated" ||
     state.status === "anonymous" ||
@@ -153,7 +200,9 @@ export function initializeAuth(): Promise<AuthStatus> {
   if (bootstrapRequest) return bootstrapRequest;
 
   bootstrapRequest = (async () => {
+    const epoch = ++sessionEpoch;
     const token = await readStoredAccessToken();
+    if (epoch !== sessionEpoch) return state.status;
 
     if (!token) {
       state.status = "anonymous";
@@ -162,33 +211,63 @@ export function initializeAuth(): Promise<AuthStatus> {
 
     state.accessToken = token;
     state.status = "checking";
-    try {
-      const result = await request<ApiResponse<AccountUser>>(
-        "/me",
-        { method: "GET" },
-        token,
-      );
-      if (!result.data) throw new AuthApiError("账号资料为空。", "INVALID_RESPONSE");
-      state.user = result.data;
-      state.status = "authenticated";
+    const cached = await readVerifiedSession(token, true);
+    if (epoch !== sessionEpoch || state.accessToken !== token)
+      return state.status;
+    sessionExpiresAt = cached?.credentialExpiresAt;
+    if (cached && cached.expiresAt > Date.now()) {
+      state.user = { ...cached.user, avatar: null, bio: "" };
+      state.locallyRestored = true;
       state.bootstrapError = "";
-    } catch (error) {
-      if (error instanceof AuthApiError && error.code === "SESSION_EXPIRED") {
-        await clearPersistedToken();
-        state.status = "anonymous";
-        state.bootstrapError = "登录状态已过期，请重新登录。";
-      } else {
-        state.status = "unavailable";
-        state.bootstrapError =
-          error instanceof Error ? error.message : "无法验证登录状态。";
-      }
+      state.status = "authenticated";
+      void verifySession(token, epoch, cached.user.id);
+      return state.status;
     }
-    return state.status;
+    return verifySession(token, epoch);
   })().finally(() => {
     bootstrapRequest = undefined;
   });
 
   return bootstrapRequest;
+}
+
+async function verifySession(
+  token: string,
+  epoch: number,
+  cachedUserId?: string,
+): Promise<AuthStatus> {
+  const current = () => epoch === sessionEpoch && state.accessToken === token;
+  try {
+    const result = await request<ApiResponse<AccountUser>>(
+      "/me",
+      { method: "GET", signal: AbortSignal.timeout(6000) },
+      token,
+    );
+    if (!current()) return state.status;
+    if (!result.data)
+      throw new AuthApiError("账号资料为空。", "INVALID_RESPONSE");
+    if (cachedUserId && result.data.id !== cachedUserId) {
+      expireSession(token);
+      return state.status;
+    }
+    state.user = result.data;
+    state.locallyRestored = false;
+    state.status = "authenticated";
+    state.bootstrapError = "";
+    await storeVerifiedSession(token, result.data, sessionExpiresAt);
+  } catch (error) {
+    if (!current()) return state.status;
+    if (error instanceof AuthApiError && error.code === "SESSION_EXPIRED") {
+      await clearPersistedToken();
+      state.status = "anonymous";
+      state.bootstrapError = "登录状态已过期，请重新登录。";
+    } else {
+      if (!cachedUserId) state.status = "unavailable";
+      state.bootstrapError =
+        error instanceof Error ? error.message : "无法验证登录状态。";
+    }
+  }
+  return state.status;
 }
 
 export async function registerAccount(input: {
@@ -211,10 +290,13 @@ export async function verifyAccountEmail(email: string, code: string) {
 }
 
 export async function resendVerificationCode(email: string) {
-  return request<ApiResponse<{ message: string }>>("/auth/resend-verification", {
-    method: "POST",
-    body: JSON.stringify({ email }),
-  });
+  return request<ApiResponse<{ message: string }>>(
+    "/auth/resend-verification",
+    {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    },
+  );
 }
 
 export async function loginAccount(identifier: string, password: string) {
@@ -231,7 +313,11 @@ export async function loginAccount(identifier: string, password: string) {
   });
   if (!result.data?.accessToken || !result.data.user)
     throw new AuthApiError("登录响应缺少账号会话信息。", "INVALID_RESPONSE");
-  await persistSession(result.data.accessToken, result.data.user);
+  await persistSession(
+    result.data.accessToken,
+    result.data.user,
+    result.data.expiresAt,
+  );
   return result.data.user;
 }
 
@@ -262,11 +348,12 @@ export async function updateAccountProfile(input: {
   locale?: string;
   timeZone?: string;
 }) {
-  const result = await authenticatedAccountRequest<AccountUser>(
-    "/me",
-    { method: "PATCH", body: JSON.stringify(input) },
-  );
-  if (!result.data) throw new AuthApiError("账号资料为空。", "INVALID_RESPONSE");
+  const result = await authenticatedAccountRequest<AccountUser>("/me", {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+  if (!result.data)
+    throw new AuthApiError("账号资料为空。", "INVALID_RESPONSE");
   state.user = result.data;
   return result.data;
 }
@@ -286,7 +373,10 @@ export async function authenticatedAccountRequest<T>(
     state.accessToken !== token ||
     state.user?.id !== userId
   )
-    throw new AuthApiError("账号已切换，请在当前账号重新操作。", "SESSION_CHANGED");
+    throw new AuthApiError(
+      "账号已切换，请在当前账号重新操作。",
+      "SESSION_CHANGED",
+    );
   return result;
 }
 

@@ -8,8 +8,15 @@ const props = withDefaults(
     zIndex?: number;
     compact?: boolean;
     centered?: boolean;
+    variant?: "default" | "settings";
   }>(),
-  { dismissible: true, zIndex: undefined, compact: false, centered: false },
+  {
+    dismissible: true,
+    zIndex: undefined,
+    compact: false,
+    centered: false,
+    variant: "default",
+  },
 );
 const emit = defineEmits<{ close: [] }>();
 const panel = ref<HTMLElement>();
@@ -57,14 +64,21 @@ onUnmounted(() => {
   <Teleport to="body"
     ><div
       class="dialog-backdrop"
-      :class="{ 'compact-backdrop': compact, 'centered-backdrop': centered }"
+      :class="{
+        'compact-backdrop': compact,
+        'centered-backdrop': centered,
+        'settings-backdrop': variant === 'settings',
+      }"
       :style="{ zIndex }"
       @click.self="dismissible && emit('close')"
     >
       <section
         ref="panel"
         class="dialog"
-        :class="{ 'dialog-compact': compact }"
+        :class="{
+          'dialog-compact': compact,
+          'dialog-settings': variant === 'settings',
+        }"
         tabindex="-1"
         role="dialog"
         aria-modal="true"
@@ -166,6 +180,27 @@ onUnmounted(() => {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
+.dialog-settings {
+  width: 500px;
+  border-radius: 20px;
+}
+.dialog-settings .dialog-header {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.dialog-settings .dialog-header h2 {
+  font-size: calc(17px * var(--ui-font-scale, 1));
+}
+.dialog-settings .dialog-body {
+  padding: 16px;
+  background: color-mix(in srgb, var(--soft) 70%, var(--panel));
+}
+.dialog-settings .dialog-footer {
+  gap: 12px;
+}
+.dialog-settings .dialog-footer :deep(.btn) {
+  border-radius: 10px;
+}
 @media (max-width: 720px) {
   .compact-backdrop {
     padding: 8px;
@@ -181,6 +216,26 @@ onUnmounted(() => {
     padding: 0 16px 16px;
   }
   .dialog-compact .dialog-footer {
+    padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+  }
+  .settings-backdrop {
+    padding: 0;
+  }
+  .dialog-settings {
+    width: 100%;
+    height: var(--app-height, 100dvh);
+    max-height: var(--app-height, 100dvh);
+    border: 0;
+    border-radius: 0;
+  }
+  .dialog-settings .dialog-header {
+    padding: max(6px, env(safe-area-inset-top)) 12px 6px 18px;
+  }
+  .dialog-settings .dialog-body {
+    flex: 1;
+    padding: 14px 12px;
+  }
+  .dialog-settings .dialog-footer {
     padding: 12px 16px max(12px, env(safe-area-inset-bottom));
   }
 }

@@ -17,6 +17,7 @@ import {
   ACCOUNT_PROFILE_FIELDS,
   accountProfileSettings,
   cacheAccountProfile,
+  readCachedAccountProfile,
 } from "../core/auth/profile";
 import {
   uid,
@@ -99,7 +100,11 @@ export const useWorkspaceStore = defineStore("workspace", () => {
   function applyAccountProfile() {
     const user = authState.user;
     if (authState.status === "authenticated" && user?.id) {
-      settings.value = { ...settings.value, ...accountProfileSettings(user) };
+      if (authState.locallyRestored) {
+        settings.value = { ...settings.value, userName: user.displayName || user.username };
+      } else {
+        settings.value = { ...settings.value, ...accountProfileSettings(user) };
+      }
       displayedAccountId = user.id;
     } else if (displayedAccountId) {
       settings.value = {
@@ -166,8 +171,8 @@ export const useWorkspaceStore = defineStore("workspace", () => {
   }
 
   watch(
-    () => [authState.status, authState.user?.id],
-    ([status, accountId]) => {
+    () => [authState.status, authState.user?.id, authState.locallyRestored],
+    ([status, accountId, locallyRestored], previous) => {
       applyAccountProfile();
       if (status !== "authenticated") {
         cloudSyncError.value = "";
@@ -176,6 +181,9 @@ export const useWorkspaceStore = defineStore("workspace", () => {
       }
       if (status === "authenticated" && typeof accountId === "string")
         void activateAccount(accountId).catch(() => undefined);
+      if (previous?.[2] === true && locallyRestored === false && ready.value &&
+        status === "authenticated" && activeAccountId() === accountId)
+        void syncAccountProfile().catch(() => undefined);
     },
     { immediate: true, flush: "sync" },
   );
@@ -183,7 +191,7 @@ export const useWorkspaceStore = defineStore("workspace", () => {
   async function syncAccountProfile() {
     const account = currentAccount();
     const user = authState.user;
-    if (!account || !user) return;
+    if (!account || !user || authState.locallyRestored) return;
     applyAccountProfile();
     await cacheAccountProfile(user);
     assertAccount(account);
@@ -281,7 +289,12 @@ export const useWorkspaceStore = defineStore("workspace", () => {
         data.conversations.map((conversation) => conversation.id),
       );
       assertAccount(account);
-      const preferences = await repository.getSettings();
+      const [preferences, cachedProfile] = await Promise.all([
+        repository.getSettings(),
+        authState.locallyRestored && account
+          ? readCachedAccountProfile(account.id)
+          : undefined,
+      ]);
       assertAccount(account);
       if (sequence !== refreshSequence) return;
       // A refresh may have read its snapshot before the open chat was read.
@@ -313,7 +326,7 @@ export const useWorkspaceStore = defineStore("workspace", () => {
       members.value = data.members;
       schedules.value = data.schedules;
       runs.value = data.runs.sort((a, b) => b.startedAt - a.startedAt);
-      settings.value = preferences;
+      settings.value = { ...preferences, ...cachedProfile };
       applyAccountProfile();
       storageError.value = "";
     } catch (error) {
@@ -388,7 +401,7 @@ export const useWorkspaceStore = defineStore("workspace", () => {
       ready.value = true;
     }
     if (!storageError.value && accountId && currentAccount()?.id === accountId)
-      await syncPrivateData().catch(() => undefined);
+      void syncPrivateData().catch(() => undefined);
   }
   function setSettings(value: Partial<AppSettings>) {
     const patch = { ...value };

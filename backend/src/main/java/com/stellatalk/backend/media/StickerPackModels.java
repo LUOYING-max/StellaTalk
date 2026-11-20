@@ -10,7 +10,13 @@ public final class StickerPackModels {
         @Override public String toString() { return "Upload[image=[REDACTED]]"; }
     }
     public record Summary(String id, String name, String description, String status, long revision,
-                          int itemCount, long byteSize, String coverUrl, Instant createdAt, Instant updatedAt) { }
+                          int itemCount, long byteSize, String coverUrl, Instant createdAt, Instant updatedAt,
+                          String source) {
+        public Summary(String id, String name, String description, String status, long revision,
+                       int itemCount, long byteSize, String coverUrl, Instant createdAt, Instant updatedAt) {
+            this(id, name, description, status, revision, itemCount, byteSize, coverUrl, createdAt, updatedAt, "uploaded");
+        }
+    }
     public record Item(String id, String name, List<String> tags, String mimeType, int byteSize,
                        int width, int height, String sha256, String url) { }
     public record Detail(Summary pack, List<Item> items) { }

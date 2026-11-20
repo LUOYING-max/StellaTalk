@@ -47,13 +47,24 @@ public class StickerPackService {
         var where = new StringBuilder(" WHERE status<>'deleted'"); var args = new ArrayList<Object>();
         if (q != null && !q.strip().isEmpty()) { where.append(" AND LOCATE(LOWER(?),LOWER(name))>0"); args.add(q.strip()); }
         if (status != null && !status.isEmpty()) { where.append(" AND status=?"); args.add(status); }
-        long total = count("SELECT COUNT(*) FROM sticker_packs" + where, args.toArray());
-        args.add(size); args.add((long) page * size);
-        var rows = jdbc.query("SELECT * FROM sticker_packs" + where + " ORDER BY updated_at DESC,id LIMIT ? OFFSET ?", this::pack, args.toArray());
-        return new Page(rows.stream().map(value -> summary(value, items(value))).toList(), total, page, size);
+        var rows = jdbc.query("SELECT * FROM sticker_packs" + where + " ORDER BY updated_at DESC,id", this::pack, args.toArray());
+        var summaries = new ArrayList<>(rows.stream().map(value -> summary(value, items(value))).toList());
+        if (status == null || status.isEmpty() || status.equals("published")) {
+            String query = q == null ? "" : q.strip().toLowerCase(Locale.ROOT);
+            for (var node : diskPacks()) {
+                var detail = diskDetail(node);
+                if (query.isEmpty() || detail.pack().name().toLowerCase(Locale.ROOT).contains(query))
+                    summaries.add(detail.pack());
+            }
+        }
+        summaries.sort(Comparator.comparing(Summary::updatedAt).reversed().thenComparing(Summary::id));
+        int from = (int) Math.min(summaries.size(), (long) page * size);
+        return new Page(List.copyOf(summaries.subList(from, Math.min(summaries.size(), from + size))), summaries.size(), page, size);
     }
 
-    @Transactional(readOnly = true) public Detail get(String id) { return detail(require(id, false)); }
+    @Transactional(readOnly = true) public Detail get(String id) {
+        return builtin(id) ? diskDetail(id) : detail(require(id, false));
+    }
 
     @Transactional public Detail create(String actor, Input input) {
         validate(input);
@@ -95,7 +106,7 @@ public class StickerPackService {
     }
 
     @Transactional public Detail remove(String actor, String id, String itemId, Long expected) {
-        validateId(itemId); var current = require(id, true); revision(current, expected); editable(current);
+        var current = require(id, true); validateId(itemId); revision(current, expected); editable(current);
         if (jdbc.update("DELETE FROM sticker_pack_items WHERE pack_id=? AND id=?", id, itemId) != 1) throw notFound();
         touch(actor, id, current.status()); return get(id);
     }
@@ -120,6 +131,10 @@ public class StickerPackService {
     }
 
     @Transactional(readOnly = true) public AdminMediaModels.Content content(String id, String itemId) {
+        if (builtin(id)) {
+            var entry = diskDetail(id).items().stream().filter(item -> item.id().equals(itemId)).findFirst().orElseThrow(StickerPackService::notFound);
+            return publicContent(id, entry.sha256() + "." + StickerPackImages.extension(entry.mimeType()));
+        }
         require(id, false); validateId(itemId);
         var rows = jdbc.query("SELECT content,mime_type,sha256 FROM sticker_pack_items WHERE pack_id=? AND id=?", this::content, id, itemId);
         if (rows.isEmpty()) throw notFound(); return rows.getFirst();
@@ -215,6 +230,10 @@ public class StickerPackService {
     private static boolean validFilename(String value) { return value != null && value.matches("[a-f0-9]{64}\\.(png|jpg|webp|gif)"); }
     private static boolean safeId(String value) { return value != null && value.matches("[a-z0-9][a-z0-9_-]{0,99}"); }
     private Pack require(String id, boolean lock) {
+        if (builtin(id)) {
+            diskDetail(id);
+            throw new ApiException(HttpStatus.CONFLICT, "STICKER_BUILTIN_READ_ONLY", "这是随版本发布的内置表情包，可查看和预览；编辑、下架或删除需更新内置资源。");
+        }
         validateId(id); var rows = jdbc.query("SELECT * FROM sticker_packs WHERE id=? AND status<>'deleted'" + (lock ? " FOR UPDATE" : ""), this::pack, id);
         if (rows.isEmpty()) throw notFound(); return rows.getFirst();
     }
@@ -228,6 +247,20 @@ public class StickerPackService {
                         row.getInt("width"), row.getInt("height"), row.getString("sha256"), pack.status().equals("published") ? url(pack.id(), row.getString("sha256"), row.getString("mime_type")) : null), pack.id());
     }
     private Detail detail(Pack value) { var entries = items(value); return new Detail(summary(value, entries), entries); }
+    private static boolean builtin(String id) { return id != null && id.startsWith("builtin-"); }
+    private Detail diskDetail(String id) {
+        if (!safeId(id)) throw notFound();
+        return diskPacks().stream().filter(node -> id.equals(node.path("id").asText())).findFirst()
+                .map(this::diskDetail).orElseThrow(StickerPackService::notFound);
+    }
+    private Detail diskDetail(ObjectNode node) {
+        var entries = mapper.convertValue(node.path("items"), new TypeReference<List<Item>>() { });
+        var updated = Instant.parse(node.path("updatedAt").asText());
+        var summary = new Summary(node.path("id").asText(), node.path("name").asText(), node.path("description").asText(),
+                "published", node.path("revision").asLong(), entries.size(), node.path("byteSize").asLong(),
+                node.path("coverUrl").asText(), updated, updated, "builtin");
+        return new Detail(summary, List.copyOf(entries));
+    }
     private Summary summary(Pack value, List<Item> items) { return new Summary(value.id(), value.name(), value.description(), value.status(), value.revision(), items.size(),
             items.stream().mapToLong(Item::byteSize).sum(), items.isEmpty() ? null : items.getFirst().url(), value.createdAt(), value.updatedAt()); }
     private AdminMediaModels.Content content(ResultSet row, int n) throws SQLException { return new AdminMediaModels.Content(row.getBytes(1), row.getString(2), row.getString(3)); }

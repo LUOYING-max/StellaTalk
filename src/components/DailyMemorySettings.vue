@@ -11,7 +11,7 @@ import {
 } from "../core/memory/daily";
 
 const props = withDefaults(
-  defineProps<{ personaId: string; disabled?: boolean }>(),
+  defineProps<{ personaId: string; disabled?: boolean; compact?: boolean }>(),
   { disabled: false },
 );
 const emit = defineEmits<{ written: [] }>();
@@ -142,7 +142,11 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="daily-memory-settings" aria-label="每日自动记忆">
+  <section
+    class="daily-memory-settings"
+    :class="{ 'is-compact': compact }"
+    aria-label="每日自动记忆"
+  >
     <label class="daily-memory-toggle">
       <span>每日自动记忆</span>
       <input
@@ -154,11 +158,11 @@ onBeforeUnmount(() => {
         @change="enable"
       />
     </label>
-    <p>
+    <p v-if="!compact">
       每天 0
       点根据已保存的聊天，整理前一天与你的相处并追加到长期记忆。应用未运行时，下次打开自动补写。
     </p>
-    <p class="daily-memory-service">
+    <p v-if="!compact" class="daily-memory-service">
       使用此伙伴的 AI 服务与模型，会消耗服务额度。
     </p>
     <div class="daily-memory-status" aria-live="polite">
@@ -241,5 +245,51 @@ onBeforeUnmount(() => {
 }
 .daily-memory-settings .error-text {
   color: var(--danger);
+}
+.is-compact {
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 14px;
+}
+.is-compact .daily-memory-toggle {
+  font-size: calc(14px * var(--ui-font-scale, 1));
+  font-weight: 500;
+}
+.is-compact .daily-memory-toggle input {
+  appearance: none;
+  position: relative;
+  width: 40px;
+  height: 24px;
+  border: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--muted) 30%, var(--panel));
+}
+.is-compact .daily-memory-toggle input::before {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px #0002;
+  content: "";
+}
+.is-compact .daily-memory-toggle input:checked {
+  background: var(--accent);
+}
+.is-compact .daily-memory-toggle input:checked::before {
+  transform: translateX(16px);
+}
+.is-compact .daily-memory-toggle input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.is-compact .daily-memory-toggle input:disabled {
+  opacity: 0.5;
+}
+.is-compact .daily-memory-status {
+  margin-top: 3px;
+  font-size: calc(11px * var(--ui-font-scale, 1));
 }
 </style>

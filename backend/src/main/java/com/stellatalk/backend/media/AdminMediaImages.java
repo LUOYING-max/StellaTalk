@@ -32,6 +32,17 @@ final class AdminMediaImages {
                 "请选择有效的静态 PNG、JPEG 或 WebP 宠物图片（不超过 2 MiB、2048×2048 像素）。"); }
     }
 
+    static Image parsePet(String dataUrl, String layout) {
+        var image = parsePet(dataUrl);
+        validatePetLayout(image.width(), image.height(), layout);
+        return image;
+    }
+
+    static void validatePetLayout(int width, int height, String layout) {
+        if ("atlas".equals(layout) && (width % 4 != 0 || height % 2 != 0 || width != height * 2))
+            throw new ApiException(HttpStatus.BAD_REQUEST, "MEDIA_INVALID_IMAGE", "宠物动作图集必须为 4 列×2 行的正方形帧，整图宽高比为 2:1（建议 1536×768，最大 2048 像素及 2 MiB）。");
+    }
+
     private static Image parse(String dataUrl, int maxBytes, int maxDimension, int maxPixels) {
         if (dataUrl == null || dataUrl.length() > ((maxBytes + 2) / 3) * 4 + 32) throw invalid();
         var match = DATA.matcher(dataUrl);
