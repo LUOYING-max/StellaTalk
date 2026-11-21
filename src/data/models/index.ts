@@ -71,7 +71,8 @@ export interface Persona {
   connectionId: string;
   model: string;
   temperature: number;
-  maxOutputTokens: number;
+  // Legacy backups may contain this setting. Chat generation ignores it.
+  maxOutputTokens?: number;
   memoryEnabled: boolean;
   // Older partners default to direct dialogue without narration.
   narrationEnabled?: boolean;
@@ -328,7 +329,8 @@ export interface ChatRequest {
   model: string;
   messages: ChatMessage[];
   temperature: number;
-  maxOutputTokens: number;
+  // Internal probes and summaries may request a bounded response.
+  maxOutputTokens?: number;
   tools?: ToolDefinition[];
   toolChoice?: "auto" | "none";
 }

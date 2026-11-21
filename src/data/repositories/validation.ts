@@ -156,7 +156,7 @@ export const shapes = {
     connectionId: str(),
     model: str(200),
     temperature: number(0, 2, false),
-    maxOutputTokens: number(1, 1_000_000),
+    maxOutputTokens: optional(number(1, 1_000_000)),
     memoryEnabled: bool,
     narrationEnabled: optional(bool),
     agent: optional({
@@ -467,6 +467,9 @@ export function validateRecord<T>(
       isRetiredConversationPetId(value)
     )
       value = DEFAULT_CONVERSATION_PET_ID;
+    // Retired persona output limits must not prevent an old backup from saving.
+    if (name === "personas" && key === "maxOutputTokens" && !rule.validate(value))
+      continue;
     if (value === undefined && rule.optional) continue;
     if (!rule.validate(value)) invalid(`${name}.${key} 格式无效。`);
     result[key] = value;

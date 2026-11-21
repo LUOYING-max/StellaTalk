@@ -1,5 +1,6 @@
 import { db } from "../../data/db";
 import type { MessageAttachment } from "../../data/models";
+import { inputImageType } from "./cover";
 
 export const IMAGE_MIME_TYPES = [
   "image/jpeg",
@@ -103,9 +104,14 @@ export async function mediaDataUrl(id: string): Promise<string> {
 /** Vision providers receive a still PNG while the original GIF remains animated in chat. */
 export async function mediaVisionDataUrl(id: string): Promise<string> {
   const record = await db.media.get(id);
-  if (!record || !record.mimeType.startsWith("image/"))
+  if (!record || !IMAGE_MIME_TYPES.some((type) => type === record.mimeType))
     throw new Error("图片附件不存在，请重新添加。");
-  const source = await blobDataUrl(record.blob);
+  const bytes = await readBlobBytes(record.blob);
+  if (!mediaHeaderMatches(record.mimeType, bytes))
+    throw new Error("图片文件内容与记录格式不符，请重新添加。");
+  // Stored Blob.type can be empty after a platform round trip. The validated
+  // media record and matching file header determine the model's input type.
+  const source = `data:${record.mimeType};base64,${bytesBase64(bytes)}`;
   if (record.mimeType !== "image/gif") return source;
   const image = await decodeImage(source);
   if (!dimensionsValid(image.naturalWidth, image.naturalHeight))
@@ -138,7 +144,7 @@ function decodeImage(source: string): Promise<HTMLImageElement> {
     image.onload = () => resolve(image);
     image.onerror = () =>
       reject(
-        new Error("无法识别图片，请选择完整的 JPEG、PNG、WebP 或 GIF 文件。"),
+        new Error("无法识别这张图片，文件可能损坏或当前设备不支持其编码。"),
       );
     image.src = source;
   });
@@ -168,44 +174,39 @@ export async function prepareImageAttachment(
       throw new Error("图片处理已停止。");
   };
   check();
-  if (
-    !IMAGE_MIME_TYPES.includes(file.type as (typeof IMAGE_MIME_TYPES)[number])
-  )
-    throw new Error("仅支持 JPEG、PNG、WebP 或 GIF 图片，不支持 SVG。");
-  if (
-    !file.size ||
-    file.size > (file.type === "image/gif" ? MAX_GIF_BYTES : 20 * 1024 * 1024)
-  )
-    throw new Error(
-      file.type === "image/gif"
-        ? "GIF 表情不能为空或超过 5 MB。"
-        : "图片不能为空或超过 20 MB。",
-    );
+  if (!file.size || file.size > 20 * 1024 * 1024)
+    throw new Error("图片不能为空或超过 20 MB。");
   const bytes = await readBlobBytes(file);
   check();
-  if (!mediaHeaderMatches(file.type, bytes))
-    throw new Error("文件内容与图片格式不符，请重新选择图片。");
+  const mimeType = inputImageType(
+    String.fromCharCode(...bytes.subarray(0, 4096)),
+  );
+  if (!mimeType || mimeType === "image/svg+xml")
+    throw new Error("文件内容与支持的位图格式不符，不支持 SVG 图片。");
+  if (mimeType === "image/gif" && file.size > MAX_GIF_BYTES)
+    throw new Error("GIF 表情不能为空或超过 5 MB。");
   // Bound formats with fixed dimension headers before asking the browser to decode.
   if (
-    file.type === "image/gif" &&
+    mimeType === "image/gif" &&
     bytes.length >= 10 &&
     !dimensionsValid(bytes[6]! | (bytes[7]! << 8), bytes[8]! | (bytes[9]! << 8))
   )
     throw new Error("图片尺寸无效或超过 4000 万像素，请先缩小图片。");
-  if (file.type === "image/png" && bytes.length >= 24) {
+  if (mimeType === "image/png" && bytes.length >= 24) {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     if (!dimensionsValid(view.getUint32(16), view.getUint32(20)))
       throw new Error("图片尺寸无效或超过 4000 万像素，请先缩小图片。");
   }
   const image = await decodeImage(
-    `data:${file.type};base64,${bytesBase64(bytes)}`,
+    `data:${mimeType};base64,${bytesBase64(bytes)}`,
   );
   check();
   const width = image.naturalWidth;
   const height = image.naturalHeight;
   if (!dimensionsValid(width, height))
     throw new Error("图片尺寸无效或超过 4000 万像素，请先缩小图片。");
-  let output = file;
+  let output =
+    file.type === mimeType ? file : file.slice(0, file.size, mimeType);
   let outputWidth = width;
   let outputHeight = height;
   let name =
@@ -215,8 +216,10 @@ export async function prepareImageAttachment(
         ? "表情"
         : "图片";
   if (
-    file.type !== "image/gif" &&
-    (Math.max(width, height) > 1600 || file.size > MAX_IMAGE_BYTES)
+    mimeType !== "image/gif" &&
+    (!IMAGE_MIME_TYPES.some((type) => type === mimeType) ||
+      Math.max(width, height) > 1600 ||
+      file.size > MAX_IMAGE_BYTES)
   ) {
     const canvas = document.createElement("canvas");
     const context = canvas.getContext("2d");

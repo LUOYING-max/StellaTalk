@@ -115,7 +115,7 @@ function referencedContent(message: Message, referenceBudget: number): string {
 export function buildContext(
   system: string,
   messages: Message[],
-  budget = 12000,
+  budget = Number.POSITIVE_INFINITY,
   options: ContextOptions = {},
 ): ChatRequest["messages"] {
   const requestNow = options.now ?? new Date();

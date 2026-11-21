@@ -71,7 +71,8 @@ export async function* runAgent(
   let calls = 0;
   let userRejected = false;
   let emittedImages = false;
-  let outputRemaining = options.request.maxOutputTokens;
+  let outputRemaining =
+    options.request.maxOutputTokens ?? Number.POSITIVE_INFINITY;
   for (let step = 0; step < maxModels; step++) {
     check(signal);
     const canUseTools =
@@ -82,7 +83,9 @@ export async function* runAgent(
     const request: ChatRequest = {
       ...options.request,
       messages: [...messages],
-      maxOutputTokens: Math.max(1, outputRemaining),
+      ...(Number.isFinite(outputRemaining)
+        ? { maxOutputTokens: Math.max(1, outputRemaining) }
+        : {}),
       ...(tools.size
         ? {
             tools: [...tools.values()].map((tool) => tool.definition),

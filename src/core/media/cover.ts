@@ -21,7 +21,7 @@ function headerMatches(mime: string, bytes: string) {
 }
 
 /** Gallery providers may return an incorrect MIME type or filename extension. */
-function inputImageType(bytes: string): string | undefined {
+export function inputImageType(bytes: string): string | undefined {
   for (const mime of ["image/jpeg", "image/png", "image/webp", "image/gif"])
     if (headerMatches(mime, bytes)) return mime;
   if (bytes.startsWith("BM")) return "image/bmp";

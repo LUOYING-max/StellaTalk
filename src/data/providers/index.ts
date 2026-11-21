@@ -439,7 +439,9 @@ export function openAiPayload(
   const body: Record<string, unknown> = {
     model: request.model,
     messages: openAiMessages(request.messages),
-    max_tokens: request.maxOutputTokens,
+    ...(request.maxOutputTokens === undefined
+      ? {}
+      : { max_tokens: request.maxOutputTokens }),
     stream: true,
   };
   if (request.tools?.length)
@@ -456,7 +458,8 @@ export function openAiPayload(
   if (isMinimax) {
     // MiniMax M3 系列温度固定为 1，输出上限使用当前兼容接口推荐字段。
     delete body.max_tokens;
-    body.max_completion_tokens = request.maxOutputTokens;
+    if (request.maxOutputTokens !== undefined)
+      body.max_completion_tokens = request.maxOutputTokens;
     if (!/minimax-m3/i.test(request.model))
       body.temperature = Math.max(0.01, Math.min(1, request.temperature));
   } else if (isKimi) {
@@ -479,7 +482,43 @@ export function openAiPayload(
 }
 
 class Provider implements AiProvider {
+  private readonly outputLimits = new Map<string, number>();
+
   constructor(readonly type: ProviderType) {}
+
+  private async anthropicOutputLimit(
+    connection: AiConnection,
+    base: string,
+    model: string,
+    headers: Record<string, string>,
+    signal: AbortSignal,
+  ): Promise<number> {
+    const cacheKey = JSON.stringify([base, connection.apiKeyRef, model]);
+    const cached = this.outputLimits.get(cacheKey);
+    if (cached !== undefined) return cached;
+    // Messages requires max_tokens. Use the provider's model capacity instead
+    // of a saved persona value or an application-selected output ceiling.
+    const session = await requestStream(
+      `${base}/models/${encodeURIComponent(model)}`,
+      { method: "GET", headers },
+      signal,
+      connection.requestTimeoutMs,
+    );
+    try {
+      const value = object(await readJson(session));
+      const limit = value.max_output_tokens;
+      if (
+        typeof limit !== "number" ||
+        !Number.isSafeInteger(limit) ||
+        limit < 1
+      )
+        throw new AppError("INVALID_RESPONSE");
+      this.outputLimits.set(cacheKey, limit);
+      return limit;
+    } finally {
+      session.close();
+    }
+  }
 
   async testConnection(
     connection: AiConnection,
@@ -631,7 +670,15 @@ class Provider implements AiProvider {
           .join("\n\n"),
         messages: anthropicMessages(request.messages),
         temperature: request.temperature,
-        max_tokens: request.maxOutputTokens,
+        max_tokens:
+          request.maxOutputTokens ??
+          (await this.anthropicOutputLimit(
+            connection,
+            base,
+            request.model,
+            headers,
+            signal,
+          )),
         stream: true,
       };
       if (request.tools?.length) {
