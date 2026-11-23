@@ -183,11 +183,14 @@ export function buildMessageTimeContext(
 /** Positions refer only to the final ordinary messages, after history trimming. */
 export function buildMessageTimeIndex(
   messages: { role: "user" | "assistant"; sentAt: string }[],
+  inline = false,
 ): string {
   if (!messages.length) return "";
   return [
     "【内部消息时间索引】",
-    "按随后对话消息的顺序编号（不含系统消息）：",
+    inline
+      ? "按本轮对话消息的原始顺序编号（不含系统消息与应用资料）："
+      : "按随后对话消息的顺序编号（不含系统消息）：",
     ...messages.map(
       (message, index) =>
         `${index + 1}. ${message.role} | ${message.sentAt || "发送时间未知"}`,

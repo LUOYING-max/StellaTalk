@@ -269,6 +269,8 @@ export const shapes = {
     model: optional(str(200)),
     promptTokens: optional(number()),
     completionTokens: optional(number()),
+    promptCacheHitTokens: optional(number()),
+    promptCacheMissTokens: optional(number()),
     createdAt: number(),
     completedAt: optional(number()),
     errorCode: optional(str(100)),

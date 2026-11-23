@@ -49,6 +49,25 @@ const cappedText = (text: string, limit: number) =>
 const check = (signal: AbortSignal) => {
   if (signal.aborted) throw new AppError("CANCELLED");
 };
+function addUsage(total: TokenUsage, usage: TokenUsage): TokenUsage {
+  // A missing counter makes the cumulative count unknown for this reply.
+  const promptCacheHitTokens =
+    total.promptCacheHitTokens !== undefined &&
+    usage.promptCacheHitTokens !== undefined
+      ? total.promptCacheHitTokens + usage.promptCacheHitTokens
+      : undefined;
+  const promptCacheMissTokens =
+    total.promptCacheMissTokens !== undefined &&
+    usage.promptCacheMissTokens !== undefined
+      ? total.promptCacheMissTokens + usage.promptCacheMissTokens
+      : undefined;
+  return {
+    promptTokens: total.promptTokens + usage.promptTokens,
+    completionTokens: total.completionTokens + usage.completionTokens,
+    ...(promptCacheHitTokens === undefined ? {} : { promptCacheHitTokens }),
+    ...(promptCacheMissTokens === undefined ? {} : { promptCacheMissTokens }),
+  };
+}
 
 /** A bounded single-agent loop. Only registered tools can execute. */
 export async function* runAgent(
@@ -67,7 +86,12 @@ export async function* runAgent(
     options.tools.map((tool) => [tool.definition.name, tool]),
   );
   const messages: ChatMessage[] = [...options.request.messages];
-  const total: TokenUsage = { promptTokens: 0, completionTokens: 0 };
+  let total: TokenUsage = {
+    promptTokens: 0,
+    completionTokens: 0,
+    promptCacheHitTokens: 0,
+    promptCacheMissTokens: 0,
+  };
   let calls = 0;
   let userRejected = false;
   let emittedImages = false;
@@ -112,15 +136,7 @@ export async function* runAgent(
       yield {
         content: chunk.content,
         ...(chunk.images?.length ? { images: chunk.images } : {}),
-        ...(usage
-          ? {
-              usage: {
-                promptTokens: total.promptTokens + usage.promptTokens,
-                completionTokens:
-                  total.completionTokens + usage.completionTokens,
-              },
-            }
-          : {}),
+        ...(usage ? { usage: addUsage(total, usage) } : {}),
       };
     }
     } catch (error) {
@@ -130,14 +146,16 @@ export async function* runAgent(
         throw error;
     }
     check(signal);
-    total.promptTokens += usage?.promptTokens ?? 0;
     const spent =
       usage?.completionTokens ??
       Math.max(
         1,
         Math.ceil((text.length + JSON.stringify(toolCalls).length) / 2),
       );
-    total.completionTokens += spent;
+    total = addUsage(
+      total,
+      usage ?? { promptTokens: 0, completionTokens: spent },
+    );
     outputRemaining = Math.max(0, outputRemaining - spent);
     if (!toolCalls.length) {
       yield { content: "", usage: total, done: true };

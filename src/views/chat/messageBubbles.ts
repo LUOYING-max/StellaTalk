@@ -147,6 +147,7 @@ function paragraphSlices(tokens: Token[]): Token[][] {
 export function renderMessageBubbles(
   markdown: MarkdownIt,
   content: string,
+  splitSentences = true,
 ): string[] {
   const environment = {};
   const tokens = markdown.parse(content, environment);
@@ -154,6 +155,7 @@ export function renderMessageBubbles(
   let richBlocks: Token[] = [];
   const render = (block: Token[]) =>
     markdown.renderer.render(block, markdown.options, environment);
+  if (!splitSentences) return tokens.length ? [render(tokens)] : [];
   const flushRichBlocks = () => {
     if (richBlocks.length) bubbles.push(render(richBlocks));
     richBlocks = [];

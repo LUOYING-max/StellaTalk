@@ -200,6 +200,8 @@ export interface Message {
   model?: string;
   promptTokens?: number;
   completionTokens?: number;
+  promptCacheHitTokens?: number;
+  promptCacheMissTokens?: number;
   createdAt: number;
   completedAt?: number;
   errorCode?: string;
@@ -281,6 +283,8 @@ export const DEFAULT_USER_SIGNATURE = "云间灵玉宇，千念筑一城";
 export interface TokenUsage {
   promptTokens: number;
   completionTokens: number;
+  promptCacheHitTokens?: number;
+  promptCacheMissTokens?: number;
 }
 export interface GeneratedImage {
   mimeType: string;

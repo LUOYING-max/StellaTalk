@@ -42,6 +42,10 @@ const str = (value: unknown): string =>
   typeof value === "string" ? value : "";
 const num = (value: unknown): number =>
   typeof value === "number" && Number.isFinite(value) ? value : 0;
+const tokenCount = (value: unknown): number | undefined =>
+  typeof value === "number" && Number.isSafeInteger(value) && value >= 0
+    ? value
+    : undefined;
 const parse = (value: string): Json => {
   try {
     return object(JSON.parse(value));
@@ -770,12 +774,23 @@ class Provider implements AiProvider {
         if (value.type === "ping") continue;
         toolResponse.collect(value);
         const chunk = this.convert(value);
-        if (chunk.usage)
+        if (chunk.usage) {
+          const promptCacheHitTokens =
+            chunk.usage.promptCacheHitTokens ?? usage?.promptCacheHitTokens;
+          const promptCacheMissTokens =
+            chunk.usage.promptCacheMissTokens ?? usage?.promptCacheMissTokens;
           usage = {
             promptTokens: chunk.usage.promptTokens || usage?.promptTokens || 0,
             completionTokens:
               chunk.usage.completionTokens || usage?.completionTokens || 0,
+            ...(promptCacheHitTokens === undefined
+              ? {}
+              : { promptCacheHitTokens }),
+            ...(promptCacheMissTokens === undefined
+              ? {}
+              : { promptCacheMissTokens }),
           };
+        }
         if (chunk.content || chunk.images?.length || chunk.reasoningContent) {
           received ||=
             Boolean(chunk.content.trim()) || Boolean(chunk.images?.length);
@@ -809,6 +824,10 @@ class Provider implements AiProvider {
         throw new AppError("INVALID_RESPONSE");
       const delta = object(ordinary ? choice.message : choice.delta);
       const usage = object(value.usage);
+      const promptCacheHitTokens =
+        tokenCount(usage.prompt_cache_hit_tokens) ??
+        tokenCount(object(usage.prompt_tokens_details).cached_tokens);
+      const promptCacheMissTokens = tokenCount(usage.prompt_cache_miss_tokens);
       const images: GeneratedImage[] = [];
       let content = "";
       if (typeof delta.content === "string") content = delta.content;
@@ -835,6 +854,12 @@ class Provider implements AiProvider {
           ? {
               promptTokens: num(usage.prompt_tokens),
               completionTokens: num(usage.completion_tokens),
+              ...(promptCacheHitTokens === undefined
+                ? {}
+                : { promptCacheHitTokens }),
+              ...(promptCacheMissTokens === undefined
+                ? {}
+                : { promptCacheMissTokens }),
             }
           : undefined,
       };
