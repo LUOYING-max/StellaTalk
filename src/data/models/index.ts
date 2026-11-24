@@ -265,11 +265,15 @@ export function isAppLayoutSize(value: unknown): value is AppLayoutSize {
     typeof value === "string" && APP_LAYOUT_SIZES.some((size) => size === value)
   );
 }
+export const BUBBLE_STYLES = ["classic", "combined"] as const;
+export type BubbleStyle = (typeof BUBBLE_STYLES)[number];
+export const DEFAULT_BUBBLE_STYLE: BubbleStyle = "classic";
 export interface AppSettings {
   theme: AppTheme;
   customThemes?: CustomTheme[];
   activeCustomThemeId?: string;
   layoutSize: AppLayoutSize;
+  bubbleStyle?: BubbleStyle;
   userAvatar: string;
   userCover: string;
   userName: string;

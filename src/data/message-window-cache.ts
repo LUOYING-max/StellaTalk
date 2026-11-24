@@ -11,7 +11,7 @@ interface Window {
 const MAX_WINDOWS = 12;
 const MAX_MESSAGES = 500;
 const MAX_CHARACTERS = 2 * 1024 * 1024;
-const compare = (a: Cursor, b: Cursor) =>
+export const compareMessages = (a: Cursor, b: Cursor) =>
   a.createdAt - b.createdAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 const copy = (messages: Message[]) => structuredClone(messages);
 
@@ -120,12 +120,12 @@ class MessageWindowCache {
               (present ||
                 window.complete ||
                 !boundary ||
-                compare(record, boundary) >= 0)
+                compareMessages(record, boundary) >= 0)
             )
               merged.set(id, readableMessage(record));
           }
           if (invalidated) continue;
-          window.messages = [...merged.values()].sort(compare);
+          window.messages = [...merged.values()].sort(compareMessages);
           if (!window.complete && !window.messages.length)
             this.windows.delete(conversationId);
         }
@@ -160,7 +160,7 @@ class MessageWindowCache {
           : window.messages.filter((message) =>
               typeof before === "number"
                 ? message.createdAt < before
-                : compare(message, before) < 0,
+                : compareMessages(message, before) < 0,
             );
       if (window.complete || matches.length >= limit) {
         this.touch(id, window);
@@ -192,7 +192,9 @@ class MessageWindowCache {
           previous &&
           first &&
           previous.messages.some((message) => message.id === first.id)
-            ? previous.messages.filter((message) => compare(message, first) < 0)
+            ? previous.messages.filter(
+                (message) => compareMessages(message, first) < 0,
+              )
             : [];
         this.touch(id, {
           messages: [...retained, ...page],
@@ -202,7 +204,7 @@ class MessageWindowCache {
       } else if (
         previous?.messages[0] &&
         typeof before !== "number" &&
-        compare(previous.messages[0], before) === 0
+        compareMessages(previous.messages[0], before) === 0
       ) {
         this.touch(id, {
           messages: [...page, ...previous.messages],

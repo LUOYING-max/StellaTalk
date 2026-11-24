@@ -15,6 +15,10 @@ export interface RuntimeTool {
   requiresConfirmation?: boolean;
   /** Revalidates returned media before a reply publishes its attachments. */
   validateMedia?: (signal: AbortSignal) => Promise<void>;
+  suggestMedia?: (
+    reply: string,
+    signal: AbortSignal,
+  ) => Promise<GeneratedImage[] | undefined>;
   /** Validates arguments and returns the exact description shown before a write. */
   preview?: (args: Record<string, unknown>) => string;
   execute: (

@@ -21,6 +21,7 @@ import {
 } from "../core/auth/profile";
 import {
   uid,
+  DEFAULT_BUBBLE_STYLE,
   DEFAULT_LAYOUT_SIZE,
   DEFAULT_USER_SIGNATURE,
   type AiConnection,
@@ -56,6 +57,7 @@ export const useWorkspaceStore = defineStore("workspace", () => {
     customThemes: [],
     activeCustomThemeId: "",
     layoutSize: DEFAULT_LAYOUT_SIZE,
+    bubbleStyle: DEFAULT_BUBBLE_STYLE,
     userAvatar: "",
     userCover: "",
     userName: "我",
@@ -101,7 +103,10 @@ export const useWorkspaceStore = defineStore("workspace", () => {
     const user = authState.user;
     if (authState.status === "authenticated" && user?.id) {
       if (authState.locallyRestored) {
-        settings.value = { ...settings.value, userName: user.displayName || user.username };
+        settings.value = {
+          ...settings.value,
+          userName: user.displayName || user.username,
+        };
       } else {
         settings.value = { ...settings.value, ...accountProfileSettings(user) };
       }
@@ -181,8 +186,13 @@ export const useWorkspaceStore = defineStore("workspace", () => {
       }
       if (status === "authenticated" && typeof accountId === "string")
         void activateAccount(accountId).catch(() => undefined);
-      if (previous?.[2] === true && locallyRestored === false && ready.value &&
-        status === "authenticated" && activeAccountId() === accountId)
+      if (
+        previous?.[2] === true &&
+        locallyRestored === false &&
+        ready.value &&
+        status === "authenticated" &&
+        activeAccountId() === accountId
+      )
         void syncAccountProfile().catch(() => undefined);
     },
     { immediate: true, flush: "sync" },

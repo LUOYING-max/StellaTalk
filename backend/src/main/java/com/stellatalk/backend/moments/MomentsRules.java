@@ -30,6 +30,11 @@ final class MomentsRules {
             return ZoneId.of(value).getId();
         } catch (java.time.DateTimeException exception) { throw invalid(); }
     }
+    static void mediaPacks(MomentsModels.MediaPacks value) {
+        if (value == null) return;
+        for (String id : new String[]{value.image(),value.sticker()})
+            if (id != null && !id.matches("character-[a-z0-9-]{1,64}")) throw invalid();
+    }
     static MomentsModels.ConfigRequest validate(MomentsModels.ConfigRequest value) {
         if (value == null || value.version() == null || value.version() < 0 || value.version() == Long.MAX_VALUE
                 || value.enabled() == null || value.dailyLimit() == null || value.dailyLimit() < 1 || value.dailyLimit() > 3

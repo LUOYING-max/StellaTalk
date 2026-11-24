@@ -9,7 +9,16 @@ public final class MomentsModels {
     private MomentsModels() { }
     public record ConfigRequest(Long version, Boolean enabled, Integer dailyLimit, String timezone,
             String quietStart, String quietEnd, String mediaPolicy, String mediaServerId,
-            String mediaToolName, Map<String, Object> mediaArguments) {
+            String mediaToolName, Map<String, Object> mediaArguments, MediaPacks mediaPacks) {
+        public ConfigRequest(Long version, Boolean enabled, Integer dailyLimit, String timezone,
+                String quietStart, String quietEnd, String mediaPolicy, String mediaServerId,
+                String mediaToolName, Map<String, Object> mediaArguments) {
+            this(version,enabled,dailyLimit,timezone,quietStart,quietEnd,mediaPolicy,mediaServerId,mediaToolName,mediaArguments,null);
+        }
+        ConfigRequest withMediaPacks(MediaPacks value) {
+            return new ConfigRequest(version,enabled,dailyLimit,timezone,quietStart,quietEnd,mediaPolicy,mediaServerId,
+                    mediaToolName,mediaArguments,value);
+        }
         @Override public String toString() { return "MomentsConfig[version=" + version + ", private=redacted]"; }
     }
     public record ConfigView(String personaId, boolean enabled, int dailyLimit, String timezone,
@@ -18,7 +27,9 @@ public final class MomentsModels {
             long lastPublishedAt, int publishedToday, String lastOutcome, String errorMessage, String mediaStatus) {
         @Override public String toString() { return "MomentsConfigView[version=" + version + ", private=redacted]"; }
     }
-    public record PersonaContext(String personaId, List<ContextMessage> context) {
+    public record MediaPacks(String image, String sticker) { }
+    public record PersonaContext(String personaId, List<ContextMessage> context, MediaPacks mediaPacks) {
+        public PersonaContext(String personaId, List<ContextMessage> context) {this(personaId,context,null);}
         @Override public String toString() { return "PersonaContext[private=redacted]"; }
     }
     public record SyncRequest(String timezone, List<PersonaContext> personas) {

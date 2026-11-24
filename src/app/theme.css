@@ -524,6 +524,19 @@ button svg {
   position: relative;
   overflow: hidden;
 }
+.conversation-detail.is-entering {
+  animation: conversation-enter 220ms cubic-bezier(0.22, 0.8, 0.25, 1);
+}
+@keyframes conversation-enter {
+  from {
+    transform: translateX(28px);
+    opacity: 0.7;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
 :root[data-theme="dark"] .conversation-detail {
   background-image:
     radial-gradient(ellipse at 90% 3%, #b8c9ed0d, transparent 52%),

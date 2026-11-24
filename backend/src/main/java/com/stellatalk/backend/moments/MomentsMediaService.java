@@ -43,16 +43,22 @@ public class MomentsMediaService {
     private final McpService mcp;
     private final ObjectMapper mapper;
     private final Resolver resolver;
+    private final MomentsBuiltinMedia builtin;
 
     @Autowired
-    public MomentsMediaService(McpService mcp, ObjectMapper mapper) {
-        this(mcp, mapper, InetAddress::getAllByName);
+    public MomentsMediaService(McpService mcp, ObjectMapper mapper, MomentsBuiltinMedia builtin) {
+        this(mcp, mapper, InetAddress::getAllByName, builtin);
     }
 
     MomentsMediaService(McpService mcp, ObjectMapper mapper, Resolver resolver) {
+        this(mcp,mapper,resolver,null);
+    }
+
+    MomentsMediaService(McpService mcp, ObjectMapper mapper, Resolver resolver, MomentsBuiltinMedia builtin) {
         this.mcp = mcp;
         this.mapper = mapper;
         this.resolver = resolver;
+        this.builtin = builtin;
     }
 
     public record Result(List<MomentsModels.Media> media, String status, String error) {
@@ -97,6 +103,20 @@ public class MomentsMediaService {
         if (persona != null && (config == null || text(config.mediaServerId()).isEmpty())) {
             Result uploaded = uploadedMedia(persona, policy, publishedContent);
             if (!uploaded.media().isEmpty()) return uploaded;
+            var agent=persona.path("agent");
+            boolean mediaEnabled=!agent.path("mediaExplicitlyDisabled").asBoolean(false)
+                    && !agent.path("explicitlyDisabled").asBoolean(false)
+                    && (agent.isMissingNode() || agent.path("enabled").asBoolean(false)
+                        || agent.path("tools").isArray() && agent.path("tools").isEmpty());
+            if (builtin!=null && config!=null && publishedContent!=null && mediaEnabled) {
+                try {
+                    var matched=builtin.select(owner,config.mediaPacks(),policy,
+                            terms->mediaScore(terms,publishedContent.toLowerCase(Locale.ROOT)));
+                    if (matched!=null) return new Result(List.of(matched),"attached","");
+                } catch (RuntimeException ignored) {
+                    // The existing tool fallback remains available when the public catalog is unavailable.
+                }
+            }
         }
         if (persona == null || !persona.path("agent").path("enabled").asBoolean(false)
                 || persona.path("agent").path("explicitlyDisabled").asBoolean(false)) return notConfigured();

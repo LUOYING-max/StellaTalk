@@ -1,6 +1,8 @@
 import {
   APP_THEMES,
   APP_LAYOUT_SIZES,
+  BUBBLE_STYLES,
+  DEFAULT_BUBBLE_STYLE,
   DEFAULT_LAYOUT_SIZE,
   DEFAULT_USER_SIGNATURE,
 } from "../models";
@@ -10,7 +12,10 @@ import {
   REPLY_SPEEDS,
 } from "../../core/network/reply-pacing";
 import { isCustomConversationPet } from "../../core/pet/custom";
-import { validateBackground as validateCover, validatePersonaBackground as validatePersonaCover } from "../../core/media/background";
+import {
+  validateBackground as validateCover,
+  validatePersonaBackground as validatePersonaCover,
+} from "../../core/media/background";
 import { isStoredPersonaMediaLibrary } from "../../core/media/persona-library";
 import { isPersonaMediaPackChoice } from "../../core/media/pack-selection";
 import { isCustomThemeList, type CustomTheme } from "../../core/themes";
@@ -346,6 +351,7 @@ export const shapes = {
     customThemes: { validate: isCustomThemeList },
     activeCustomThemeId: str(64),
     layoutSize: one(...APP_LAYOUT_SIZES),
+    bubbleStyle: one(...BUBBLE_STYLES),
     userAvatar: { validate: validateAvatar },
     userCover: { validate: validateCover },
     userName: {
@@ -462,6 +468,7 @@ export function validateRecord<T>(
       if (key === "customThemes") value = [];
       if (key === "activeCustomThemeId") value = "";
       if (key === "replySpeed") value = DEFAULT_REPLY_SPEED;
+      if (key === "bubbleStyle") value = DEFAULT_BUBBLE_STYLE;
     }
     if (
       name === "conversations" &&
@@ -470,7 +477,11 @@ export function validateRecord<T>(
     )
       value = DEFAULT_CONVERSATION_PET_ID;
     // Retired persona output limits must not prevent an old backup from saving.
-    if (name === "personas" && key === "maxOutputTokens" && !rule.validate(value))
+    if (
+      name === "personas" &&
+      key === "maxOutputTokens" &&
+      !rule.validate(value)
+    )
       continue;
     if (value === undefined && rule.optional) continue;
     if (!rule.validate(value)) invalid(`${name}.${key} 格式无效。`);
@@ -566,6 +577,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   customThemes: [],
   activeCustomThemeId: "",
   layoutSize: DEFAULT_LAYOUT_SIZE,
+  bubbleStyle: DEFAULT_BUBBLE_STYLE,
   userAvatar: "",
   userCover: "",
   userName: "我",
