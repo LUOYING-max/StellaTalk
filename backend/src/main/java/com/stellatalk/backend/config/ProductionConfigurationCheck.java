@@ -12,8 +12,8 @@ import org.springframework.stereotype.Component;
 @Component
 @Profile("prod")
 public class ProductionConfigurationCheck {
-    // Capacitor Android serves the bundled app from this fixed WebView origin.
-    private static final Set<String> APP_LOCAL_ORIGINS = Set.of("https://localhost");
+    // Capacitor Android and iOS serve the bundled app from these fixed WebView origins.
+    private static final Set<String> APP_LOCAL_ORIGINS = Set.of("https://localhost", "capacitor://localhost");
 
     private final AuthProperties authProperties;
     private final Environment environment;
