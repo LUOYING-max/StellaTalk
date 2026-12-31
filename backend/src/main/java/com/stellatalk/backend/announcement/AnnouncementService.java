@@ -2,6 +2,7 @@ package com.stellatalk.backend.announcement;
 
 import static com.stellatalk.backend.announcement.AnnouncementModels.*;
 
+import com.stellatalk.backend.admin.AdminAccessService;
 import com.stellatalk.backend.common.ApiException;
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -27,10 +28,12 @@ public class AnnouncementService {
             """;
     private final JdbcTemplate jdbc;
     private final Clock clock;
+    private final AdminAccessService adminAccess;
 
-    public AnnouncementService(JdbcTemplate jdbc, Clock clock) {
+    public AnnouncementService(JdbcTemplate jdbc, Clock clock, AdminAccessService adminAccess) {
         this.jdbc = jdbc;
         this.clock = clock;
+        this.adminAccess = adminAccess;
     }
 
     @Transactional(readOnly = true)
@@ -41,7 +44,11 @@ public class AnnouncementService {
         List<Announcement> items = jdbc.query("SELECT a.*, r.read_at " + USER_JOIN
                 + " WHERE a.published = TRUE ORDER BY a.published_at DESC, a.id DESC LIMIT ? OFFSET ?",
                 AnnouncementService::userView, userId, size, (long) page * size);
-        return new AnnouncementPage(items, total, page, size, totalPages(total, size), unread);
+        List<Announcement> daily = jdbc.query("SELECT a.*, r.read_at " + USER_JOIN
+                + " WHERE a.published = TRUE AND a.daily_reminder = TRUE ORDER BY a.published_at DESC, a.id DESC LIMIT 1",
+                AnnouncementService::userView, userId);
+        return new AnnouncementPage(items, total, page, size, totalPages(total, size), unread,
+                daily.isEmpty() ? null : daily.getFirst());
     }
 
     @Transactional(readOnly = true)
@@ -100,14 +107,16 @@ public class AnnouncementService {
     @Transactional
     public AdminAnnouncement create(String actorId, SaveRequest request) {
         SaveRequest normalized = validate(request);
+        requireRestrictedAnnouncementAccess(actorId, normalized.dailyReminder() || normalized.sponsorship());
         String id = UUID.randomUUID().toString();
         Timestamp now = Timestamp.from(Instant.now(clock));
         jdbc.update("""
                 INSERT INTO announcements (id, title, content, level, action_label, action_url,
-                    published, publication_version, published_at, created_at, updated_at, created_by, updated_by)
-                VALUES (?, ?, ?, ?, ?, ?, FALSE, 0, NULL, ?, ?, ?, ?)
+                    daily_reminder, sponsorship, published, publication_version, published_at,
+                    created_at, updated_at, created_by, updated_by)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, FALSE, 0, NULL, ?, ?, ?, ?)
                 """, id, normalized.title(), normalized.content(), normalized.level(), normalized.actionLabel(),
-                normalized.actionUrl(), now, now, actorId, actorId);
+                normalized.actionUrl(), normalized.dailyReminder(), normalized.sponsorship(), now, now, actorId, actorId);
         return adminGet(id);
     }
 
@@ -115,19 +124,24 @@ public class AnnouncementService {
     public AdminAnnouncement update(String actorId, String id, SaveRequest request) {
         SaveRequest normalized = validate(request);
         LockedAnnouncement current = lock(id);
+        // Include the stored type so clearing both request flags cannot bypass restricted-draft ownership.
+        requireRestrictedAnnouncementAccess(actorId, current.view().dailyReminder() || current.view().sponsorship()
+                || normalized.dailyReminder() || normalized.sponsorship());
         if (current.view().published())
             throw new ApiException(HttpStatus.CONFLICT, "ANNOUNCEMENT_PUBLISHED", "请先撤下公告再修改内容。");
         jdbc.update("""
                 UPDATE announcements SET title = ?, content = ?, level = ?, action_label = ?, action_url = ?,
-                    updated_at = ?, updated_by = ? WHERE id = ?
+                    daily_reminder = ?, sponsorship = ?, updated_at = ?, updated_by = ? WHERE id = ?
                 """, normalized.title(), normalized.content(), normalized.level(), normalized.actionLabel(),
-                normalized.actionUrl(), Timestamp.from(Instant.now(clock)), actorId, id);
+                normalized.actionUrl(), normalized.dailyReminder(), normalized.sponsorship(),
+                Timestamp.from(Instant.now(clock)), actorId, id);
         return adminGet(id);
     }
 
     @Transactional
     public AdminAnnouncement publish(String actorId, String id) {
         LockedAnnouncement current = lock(id);
+        requireRestrictedAnnouncementAccess(actorId, current.view().dailyReminder() || current.view().sponsorship());
         if (current.view().published()) return current.view();
         Timestamp now = Timestamp.from(Instant.now(clock));
         // A publication revision invalidates old receipts even when republished in the same millisecond.
@@ -153,6 +167,11 @@ public class AnnouncementService {
                 AnnouncementService::adminView, id);
         if (rows.isEmpty()) throw notFound();
         return rows.getFirst();
+    }
+
+    private void requireRestrictedAnnouncementAccess(String actorId, boolean restricted) {
+        if (restricted && !adminAccess.isSuperAdministrator(actorId))
+            throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN", "只有超级管理员可以创建、修改或发布常驻公告和赞赏公告。");
     }
 
     private LockedAnnouncement lock(String id) {
@@ -185,7 +204,7 @@ public class AnnouncementService {
                 throw invalid("公告链接必须是有效的 HTTPS 地址。");
             }
         }
-        return new SaveRequest(title, content, request.level(), label, url);
+        return new SaveRequest(title, content, request.level(), label, url, request.dailyReminder(), request.sponsorship());
     }
 
     private static String requiredText(String value, int max, boolean multiline, String label) {
@@ -217,12 +236,14 @@ public class AnnouncementService {
     private static AdminAnnouncement adminView(ResultSet rs, int row) throws SQLException {
         return new AdminAnnouncement(rs.getString("id"), rs.getString("title"), rs.getString("content"),
                 rs.getString("level"), rs.getString("action_label"), rs.getString("action_url"), rs.getBoolean("published"),
-                instant(rs, "published_at"), instant(rs, "created_at"), instant(rs, "updated_at"));
+                instant(rs, "published_at"), instant(rs, "created_at"), instant(rs, "updated_at"),
+                rs.getBoolean("daily_reminder"), rs.getBoolean("sponsorship"));
     }
     private static Announcement userView(ResultSet rs, int row) throws SQLException {
         return new Announcement(rs.getString("id"), rs.getString("title"), rs.getString("content"),
                 rs.getString("level"), rs.getString("action_label"), rs.getString("action_url"),
-                instant(rs, "published_at"), instant(rs, "read_at"), rs.getLong("publication_version"));
+                instant(rs, "published_at"), instant(rs, "read_at"), rs.getLong("publication_version"),
+                rs.getBoolean("daily_reminder"), rs.getBoolean("sponsorship"));
     }
     private static ApiException notFound() { return new ApiException(HttpStatus.NOT_FOUND, "ANNOUNCEMENT_NOT_FOUND", "公告不存在或已撤下。"); }
     private static ApiException invalid(String message) { return new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION", message); }

@@ -26,6 +26,7 @@ import org.json.JSONArray;
 public class ProactiveInboxPlugin extends Plugin {
     static final Object LOCK = new Object();
     static final String PREFERENCES = "stellatalk_proactive_inbox_v1";
+    static final String STATUS_PREFERENCES = "stellatalk_proactive_inbox_status_v1";
     static final String TOKEN_REF = "account:session:token:v1";
     static final int JOB_ID = 1904407;
     static volatile boolean foreground;
@@ -35,11 +36,116 @@ public class ProactiveInboxPlugin extends Plugin {
         return context.getApplicationContext().getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE);
     }
 
+    /** Re-register the durable poll after a process, package, or device restart. */
+    static void ensureScheduled(Context context) {
+        ensureScheduled(context, false);
+    }
+
+    private static void ensureScheduled(Context context, boolean replace) {
+        Context app = context.getApplicationContext();
+        synchronized (LOCK) {
+            SharedPreferences stored = preferences(app);
+            if (!stored.getBoolean("enabled", false)) return;
+            String api = stored.getString("api", "");
+            String account = stored.getString("userId", "");
+            String tokenHash = stored.getString("tokenHash", "");
+            if (api.isEmpty() || account.isEmpty() || tokenHash.isEmpty())
+                throw new IllegalStateException("configuration unavailable");
+            JobScheduler scheduler = (JobScheduler) app.getSystemService(Context.JOB_SCHEDULER_SERVICE);
+            if (scheduler == null) throw new IllegalStateException("scheduler unavailable");
+            for (JobInfo pending : scheduler.getAllPendingJobs()) {
+                if (!replace && pending.getId() == JOB_ID) return;
+            }
+            JobInfo job = new JobInfo.Builder(JOB_ID,
+                    new ComponentName(app, ProactiveInboxJobService.class))
+                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                .setPersisted(true)
+                .setPeriodic(POLL_MS)
+                .setBackoffCriteria(60_000, JobInfo.BACKOFF_POLICY_EXPONENTIAL)
+                .build();
+            if (scheduler.schedule(job) != JobScheduler.RESULT_SUCCESS)
+                throw new IllegalStateException("schedule failed");
+            recordStatus(app, "lastScheduledAt", "SCHEDULED");
+        }
+    }
+
+    /** Only codes, counts and timestamps; never credentials, identifiers or message bodies. */
+    static void recordStatus(Context context, String stage, String outcome) {
+        SharedPreferences.Editor editor = context.getApplicationContext()
+            .getSharedPreferences(STATUS_PREFERENCES, Context.MODE_PRIVATE).edit();
+        if (stage != null) editor.putLong(stage, System.currentTimeMillis());
+        if (outcome != null) editor.putString("lastOutcome", outcome);
+        editor.apply();
+    }
+
+    private void restore() {
+        try {
+            ensureScheduled(getContext());
+            recordStatus(getContext(), "lastRestoreAt", null);
+        } catch (RuntimeException ignored) {
+            recordStatus(getContext(), "lastErrorAt", "RESTORE_FAILED");
+        }
+    }
+
+    @Override public void load() {
+        super.load();
+        restore();
+    }
+
+    @Override protected void handleOnStart() {
+        super.handleOnStart();
+        restore();
+    }
+
+    @Override protected void handleOnStop() {
+        // Check again at the actual native transition. A frozen WebView cannot repair a lost job.
+        restore();
+        super.handleOnStop();
+    }
+
+    @PluginMethod public void getStatus(PluginCall call) {
+        synchronized (LOCK) {
+            Context context = getContext();
+            SharedPreferences stored = preferences(context);
+            SharedPreferences diagnostics = context.getSharedPreferences(STATUS_PREFERENCES, Context.MODE_PRIVATE);
+            JobScheduler scheduler = (JobScheduler) context.getSystemService(Context.JOB_SCHEDULER_SERVICE);
+            boolean registered = false;
+            if (scheduler != null) for (JobInfo job : scheduler.getAllPendingJobs())
+                if (job.getId() == JOB_ID) { registered = true; break; }
+            JSObject result = new JSObject();
+            result.put("supported", true);
+            result.put("enabled", stored.getBoolean("enabled", false));
+            result.put("registered", registered);
+            result.put("schedulerAvailable", scheduler != null);
+            result.put("notificationAllowed", TaskNotificationsPlugin.canPostMessages(context));
+            result.put("pollIntervalMs", POLL_MS);
+            result.put("transport", "periodicInbox");
+            for (String stage : new String[] { "lastRestoreAt", "lastScheduledAt", "lastPollAt", "lastSuccessAt",
+                "lastNotificationAt", "lastNotificationErrorAt", "lastErrorAt" }) {
+                long timestamp = diagnostics.getLong(stage, 0);
+                if (timestamp > 0) result.put(stage, timestamp);
+            }
+            String outcome = diagnostics.getString("lastOutcome", null);
+            if (outcome != null) result.put("lastOutcome", outcome);
+            call.resolve(result);
+        }
+    }
+
     static String digest(String value) throws Exception {
         byte[] digest = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
         StringBuilder encoded = new StringBuilder();
         for (byte valueByte : digest) encoded.append(String.format(java.util.Locale.ROOT, "%02x", valueByte & 255));
         return encoded.toString();
+    }
+
+    /** Match the frontend notification key so foreground/background deliveries share one card. */
+    static int notificationId(String account, String conversation) {
+        String key = "proactive:" + account + ":" + conversation;
+        int hash = 0x811c9dc5;
+        for (int index = 0; index < key.length(); index++)
+            hash = (hash ^ key.charAt(index)) * 16777619;
+        int id = hash & 0x7fffffff;
+        return id == 0 ? 1 : id;
     }
 
     private static String endpoint(Context context, String value) throws Exception {
@@ -69,6 +175,7 @@ public class ProactiveInboxPlugin extends Plugin {
             preferences.edit().clear().putLong("revision", revision).commit();
             JobScheduler scheduler = (JobScheduler) context.getSystemService(Context.JOB_SCHEDULER_SERVICE);
             if (scheduler != null) scheduler.cancel(JOB_ID);
+            recordStatus(context, null, "DISABLED");
         }
     }
 
@@ -97,19 +204,13 @@ public class ProactiveInboxPlugin extends Plugin {
                     .putString("tokenHash", hash).putBoolean("enabled", true)
                     .putLong("revision", preferences.getLong("revision", 0) + 1).commit())
                     throw new Exception("persist failed");
-                JobScheduler scheduler = (JobScheduler) getContext().getSystemService(Context.JOB_SCHEDULER_SERVICE);
-                if (scheduler == null) throw new Exception("scheduler unavailable");
-                boolean scheduled = false;
-                for (JobInfo pending : scheduler.getAllPendingJobs()) if (pending.getId() == JOB_ID) { scheduled = true; break; }
-                if (!same || !scheduled) {
-                    JobInfo job = new JobInfo.Builder(JOB_ID, new ComponentName(getContext(), ProactiveInboxJobService.class))
-                        .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPersisted(true)
-                        .setPeriodic(POLL_MS).setBackoffCriteria(60_000, JobInfo.BACKOFF_POLICY_EXPONENTIAL).build();
-                    if (scheduler.schedule(job) != JobScheduler.RESULT_SUCCESS) throw new Exception("schedule failed");
-                }
+                ensureScheduled(getContext(), !same);
             }
             call.resolve();
-        } catch (Exception ignored) { call.reject("后台主动消息同步未就绪，请重新登录或稍后重试。"); }
+        } catch (Exception ignored) {
+            recordStatus(getContext(), "lastErrorAt", "CONFIGURE_FAILED");
+            call.reject("后台主动消息同步未就绪，请重新登录或稍后重试。");
+        }
     }
 
     @PluginMethod public void clear(PluginCall call) {
@@ -136,6 +237,7 @@ public class ProactiveInboxPlugin extends Plugin {
         try {
             String userId = call.getString("userId");
             JSArray ids = call.getArray("ids");
+            JSArray notificationIds = call.getArray("notificationIds");
             synchronized (LOCK) {
                 SharedPreferences preferences = preferences(getContext());
                 if (userId == null || !userId.equals(preferences.getString("userId", null))) { call.resolve(); return; }
@@ -145,6 +247,16 @@ public class ProactiveInboxPlugin extends Plugin {
                     if (!id.isEmpty() && id.length() <= 300) values.add(id);
                 }
                 storeSeen(preferences, values);
+                if (notificationIds != null) {
+                    Set<String> notified = new LinkedHashSet<>(preferences.getStringSet("notified", new LinkedHashSet<>()));
+                    for (int index = Math.max(0, notificationIds.length() - 500); index < notificationIds.length(); index++) {
+                        long id = notificationIds.optLong(index, 0);
+                        if (id > 0 && id <= Integer.MAX_VALUE) notified.add(Long.toString(id));
+                    }
+                    ArrayList<String> bounded = new ArrayList<>(notified);
+                    preferences.edit().putStringSet("notified", new LinkedHashSet<>(
+                        bounded.subList(Math.max(0, bounded.size() - 500), bounded.size()))).commit();
+                }
             }
             call.resolve();
         } catch (Exception ignored) { call.reject("消息提醒状态未能保存。"); }

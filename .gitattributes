@@ -1,0 +1,14 @@
+src/assets/personalities/** text eol=lf
+android/gradlew text eol=lf
+docs/conversation-pet-prompts/male-jiangshu.txt text eol=lf
+docs/conversation-pet-prompts/male-luzhi.txt text eol=lf
+docs/conversation-pet-prompts/male-xieguanlan.txt text eol=lf
+docs/conversation-pet-prompts/redraw-20261120/male-knight-base.txt text eol=crlf
+docs/conversation-pet-prompts/male-mage.txt text eol=lf
+docs/conversation-pet-prompts/redraw-20261120/male-demonlord-base.txt text eol=crlf
+docs/conversation-pet-prompts/male-dragknight.txt text eol=lf
+docs/conversation-pet-prompts/male-elfprince.txt text eol=lf
+docs/conversation-pet-prompts/male-priest.txt text eol=lf
+docs/conversation-pet-prompts/male-assassin.txt text eol=lf
+docs/conversation-pet-prompts/redraw-20261120/male-king-base.txt text eol=crlf
+backend/src/main/resources/catalog/builtin-personalities.json text eol=lf

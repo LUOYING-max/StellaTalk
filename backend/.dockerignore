@@ -1,0 +1,12 @@
+.m2/
+target/
+.git/
+
+.local/
+.env*
+*.pem
+*.key
+*.p12
+*.jks
+**/application-local.*
+**/application-prod*.*

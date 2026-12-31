@@ -72,6 +72,8 @@ export interface AdminAnnouncement {
   publishedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  dailyReminder?: boolean;
+  sponsorship?: boolean;
 }
 
 export interface AdminAnnouncementsPage {
@@ -88,6 +90,8 @@ export interface AdminAnnouncementInput {
   level: "info" | "important";
   actionLabel: string | null;
   actionUrl: string | null;
+  dailyReminder?: boolean;
+  sponsorship?: boolean;
 }
 
 export interface AdminUsersQuery {
@@ -112,4 +116,110 @@ export interface AdminSessionRecord {
   expiresAt: string;
   ownsAuthSession: boolean;
   returnPath?: string;
+}
+
+export type AdminMediaKind = "image" | "sticker";
+export type AdminMediaStatus = "draft" | "published" | "withdrawn";
+export interface AdminMedia {
+  id: string;
+  packId: string;
+  kind: AdminMediaKind;
+  name: string;
+  category: string;
+  tags: string[];
+  status: AdminMediaStatus;
+  revision: number;
+  mimeType: string;
+  byteSize: number;
+  width: number;
+  height: number;
+  sha256: string;
+  createdAt: string;
+  updatedAt: string;
+  url: string | null;
+}
+export interface AdminMediaPage {
+  items: AdminMedia[];
+  total: number;
+  page: number;
+  size: number;
+}
+export interface AdminMediaQuery {
+  packId?: string;
+  kind?: AdminMediaKind | "";
+  status?: AdminMediaStatus | "";
+  q?: string;
+  page?: number;
+  size?: number;
+}
+export interface AdminMediaInput {
+  packId: string;
+  kind: AdminMediaKind;
+  name: string;
+  category: string;
+  tags: string[];
+  dataUrl?: string;
+  revision?: number;
+}
+export interface AdminMediaPack {
+  id: string;
+  name: string;
+  imageCount: number;
+  stickerCount: number;
+}
+
+export interface AdminBuiltinMedia {
+  id: string;
+  packId: string;
+  kind: AdminMediaKind;
+  name: string;
+  category: string;
+  tags: string[];
+  hidden: boolean;
+  revision: number;
+  url: string;
+  width: number;
+  height: number;
+  byteSize: number;
+}
+export interface AdminBuiltinMediaPage {
+  items: AdminBuiltinMedia[];
+  total: number;
+  page: number;
+  size: number;
+}
+export interface AdminBuiltinMediaInput {
+  name: string;
+  category: string;
+  tags: string[];
+  dataUrl?: string;
+  revision: number;
+}
+export interface AdminPet {
+  id: string;
+  source?: "builtin" | "uploaded";
+  layout?: "single" | "atlas";
+  name: string;
+  status: AdminMediaStatus;
+  revision: number;
+  mimeType: string;
+  byteSize: number;
+  width: number;
+  height: number;
+  sha256: string;
+  createdAt: string;
+  updatedAt: string;
+  imageUrl: string | null;
+}
+export interface AdminPetPage {
+  items: AdminPet[];
+  total: number;
+  page: number;
+  size: number;
+}
+export interface AdminPetInput {
+  name: string;
+  layout?: "single" | "atlas";
+  dataUrl?: string;
+  revision?: number;
 }

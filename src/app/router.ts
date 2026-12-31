@@ -83,6 +83,13 @@ export const router = createRouter({
           component: () => import("../views/chat/stickers/MyStickersView.vue"),
           meta: { title: "我的表情", stickerPanel: "mine" },
         },
+        {
+          path: "stickers/packs",
+          name: "chat-stickers-packs",
+          component: () =>
+            import("../views/chat/stickers/StickerPacksView.vue"),
+          meta: { title: "表情包库", stickerPanel: "packs" },
+        },
       ],
     },
     {
@@ -149,6 +156,12 @@ export const router = createRouter({
       path: "/settings/agent-tools",
       component: () => import("../views/settings/AgentToolsView.vue"),
       meta: { title: "MCP 商店" },
+    },
+    // 开源版不注册会员和支付页面。
+    {
+      path: "/settings/about",
+      component: () => import("../views/settings/AboutView.vue"),
+      meta: { title: "关于樱绊" },
     },
     {
       path: "/settings/data",

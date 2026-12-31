@@ -1,4 +1,5 @@
 import { createRouter, createWebHashHistory } from "vue-router";
+import { adminSession, initializeAdmin } from "./session";
 
 export const adminRouter = createRouter({
   history: createWebHashHistory(),
@@ -30,6 +31,16 @@ export const adminRouter = createRouter({
       meta: { title: "素材" },
     },
     {
+      path: "/tutorials",
+      component: () => import("./views/TutorialsView.vue"),
+      meta: { title: "教程视频" },
+    },
+    {
+      path: "/catalog",
+      component: () => import("./views/CatalogView.vue"),
+      meta: { title: "性格与主题" },
+    },
+    {
       path: "/system",
       component: () => import("./views/SystemView.vue"),
       meta: { title: "系统" },
@@ -37,6 +48,12 @@ export const adminRouter = createRouter({
     { path: "/:pathMatch(.*)*", redirect: "/dashboard" },
   ],
   scrollBehavior: () => ({ top: 0 }),
+});
+adminRouter.beforeEach(async (to) => {
+  if (!to.meta.superAdmin) return;
+  await initializeAdmin();
+  if (adminSession.identity?.role !== "super_admin")
+    return { path: "/dashboard", replace: true };
 });
 adminRouter.afterEach((to) => {
   document.title = `${String(to.meta.title || "管理后台")} · 樱绊 管理后台`;

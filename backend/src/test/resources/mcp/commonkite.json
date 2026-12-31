@@ -1,0 +1,131 @@
+{
+  "verifiedAt": "2026-11-13",
+  "source": "https://commonkite.cybermaxtools.com/llms.txt",
+  "endpoint": "https://commonkite.cybermaxtools.com/mcp",
+  "tool": {
+    "name": "search_images",
+    "title": "Search free-to-use images (Creative Commons, CC0, public domain)",
+    "description": "Search openly licensed images by keyword across Openverse, NASA, The Met, Art Institute of Chicago and Cleveland Museum of Art. Each result has the image and thumbnail URL, size, license name and URL, yes/no flags for commercial use, editing and required credit, and a ready attributionText/attributionHtml. Use when you need an image you are allowed to reuse. Up to 12 results.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "What the image should show, e.g. \"lighthouse at night\""
+        },
+        "license": {
+          "type": "string",
+          "enum": [
+            "commercial",
+            "commercial-modify",
+            "no-attribution",
+            "any"
+          ],
+          "default": "commercial",
+          "description": "commercial = commercial use allowed (default); commercial-modify = commercial use and editing; no-attribution = CC0/public domain only; any = include non-commercial licenses"
+        },
+        "orientation": {
+          "type": "string",
+          "enum": [
+            "any",
+            "landscape",
+            "portrait",
+            "square"
+          ],
+          "default": "any"
+        },
+        "max_results": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12,
+          "default": 6
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": true,
+      "idempotentHint": true,
+      "destructiveHint": false
+    }
+  },
+  "arguments": {
+    "query": "sunset ocean",
+    "license": "no-attribution",
+    "orientation": "landscape",
+    "max_results": 2
+  },
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"query\":\"sunset ocean\",\"license\":\"no-attribution\",\"orientation\":\"landscape\",\"results\":[{\"query\":\"sunset ocean\",\"rank\":1,\"title\":\"An orbital sunset silhouettes the cloud tops above the Pacific Ocean\",\"imageUrl\":\"https://images-assets.nasa.gov/image/iss074e0046371/iss074e0046371~orig.jpg\",\"thumbnailUrl\":\"https://images-assets.nasa.gov/image/iss074e0046371/iss074e0046371~small.jpg\",\"width\":null,\"height\":null,\"orientation\":null,\"fileType\":\"jpg\",\"fileSizeBytes\":null,\"license\":\"nasa-media\",\"licenseVersion\":null,\"licenseName\":\"NASA media usage guidelines (generally not subject to US copyright)\",\"licenseUrl\":\"https://www.nasa.gov/nasa-brand-center/images-and-media/\",\"commercialUse\":true,\"modificationsAllowed\":true,\"attributionRequired\":false,\"shareAlike\":false,\"attributionText\":\"\\\"An orbital sunset silhouettes the cloud tops above the Pacific Ocean\\\" by NASA/JSC (NASA JSC) is courtesy of NASA, used under the NASA media usage guidelines. https://www.nasa.gov/nasa-brand-center/images-and-media/\",\"attributionHtml\":\"<a href=\\\"https://images.nasa.gov/details/iss074e0046371\\\">&quot;An orbital sunset silhouettes the cloud tops above the Pacific Ocean&quot;</a> by NASA/JSC (NASA JSC) is courtesy of NASA, used under the <a href=\\\"https://www.nasa.gov/nasa-brand-center/images-and-media/\\\">NASA media usage guidelines</a>.\",\"creator\":\"NASA/JSC\",\"creatorUrl\":null,\"landingUrl\":\"https://images.nasa.gov/details/iss074e0046371\",\"source\":\"nasa\",\"provider\":\"NASA JSC\",\"id\":\"nasa:iss074e0046371\",\"tags\":[],\"dateCreated\":\"2026-01-03T00:00:00Z\",\"licenseNote\":\"NASA media usage guidelines: free to use, credit \\\"NASA\\\" recommended, do not imply NASA endorsement.\",\"status\":\"ok\",\"fetchedAt\":\"2026-11-13T11:53:12.464Z\"}],\"count\":1,\"found\":{\"openverse\":0,\"nasa\":1,\"met\":0,\"artic\":0,\"cleveland\":0},\"sources\":[\"openverse\",\"nasa\",\"met\",\"artic\",\"cleveland\"],\"errors\":{\"artic\":\"api.artic.edu: HTTP 403\",\"met\":\"collectionapi.metmuseum.org: HTTP 410\",\"openverse\":\"api.openverse.org: timeout\"}}"
+      }
+    ],
+    "structuredContent": {
+      "query": "sunset ocean",
+      "license": "no-attribution",
+      "orientation": "landscape",
+      "results": [
+        {
+          "query": "sunset ocean",
+          "rank": 1,
+          "title": "An orbital sunset silhouettes the cloud tops above the Pacific Ocean",
+          "imageUrl": "https://images-assets.nasa.gov/image/iss074e0046371/iss074e0046371~orig.jpg",
+          "thumbnailUrl": "https://images-assets.nasa.gov/image/iss074e0046371/iss074e0046371~small.jpg",
+          "width": null,
+          "height": null,
+          "orientation": null,
+          "fileType": "jpg",
+          "fileSizeBytes": null,
+          "license": "nasa-media",
+          "licenseVersion": null,
+          "licenseName": "NASA media usage guidelines (generally not subject to US copyright)",
+          "licenseUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+          "commercialUse": true,
+          "modificationsAllowed": true,
+          "attributionRequired": false,
+          "shareAlike": false,
+          "attributionText": "\"An orbital sunset silhouettes the cloud tops above the Pacific Ocean\" by NASA/JSC (NASA JSC) is courtesy of NASA, used under the NASA media usage guidelines. https://www.nasa.gov/nasa-brand-center/images-and-media/",
+          "attributionHtml": "<a href=\"https://images.nasa.gov/details/iss074e0046371\">&quot;An orbital sunset silhouettes the cloud tops above the Pacific Ocean&quot;</a> by NASA/JSC (NASA JSC) is courtesy of NASA, used under the <a href=\"https://www.nasa.gov/nasa-brand-center/images-and-media/\">NASA media usage guidelines</a>.",
+          "creator": "NASA/JSC",
+          "creatorUrl": null,
+          "landingUrl": "https://images.nasa.gov/details/iss074e0046371",
+          "source": "nasa",
+          "provider": "NASA JSC",
+          "id": "nasa:iss074e0046371",
+          "tags": [],
+          "dateCreated": "2026-01-03T00:00:00Z",
+          "licenseNote": "NASA media usage guidelines: free to use, credit \"NASA\" recommended, do not imply NASA endorsement.",
+          "status": "ok",
+          "fetchedAt": "2026-11-13T11:53:12.464Z"
+        }
+      ],
+      "count": 1,
+      "found": {
+        "openverse": 0,
+        "nasa": 1,
+        "met": 0,
+        "artic": 0,
+        "cleveland": 0
+      },
+      "sources": [
+        "openverse",
+        "nasa",
+        "met",
+        "artic",
+        "cleveland"
+      ],
+      "errors": {
+        "artic": "api.artic.edu: HTTP 403",
+        "met": "collectionapi.metmuseum.org: HTTP 410",
+        "openverse": "api.openverse.org: timeout"
+      }
+    },
+    "isError": false
+  }
+}

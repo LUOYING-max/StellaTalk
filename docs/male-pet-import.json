@@ -1,0 +1,369 @@
+{
+  "version": 1,
+  "kind": "static-front-view",
+  "items": [
+    {
+      "frontPanel": [
+        0,
+        0,
+        512,
+        1024
+      ],
+      "baselineRow": 1010,
+      "sourceBounds": [
+        236,
+        4,
+        504,
+        1010
+      ],
+      "visibleSize": [
+        73,
+        273
+      ],
+      "canvas": [
+        384,
+        384
+      ],
+      "offset": [
+        155,
+        105
+      ],
+      "layout": "single",
+      "id": "character-jiangshu",
+      "source": "三视图-01-jiangshu.png",
+      "sourceSha256": "8040c716edad95166d1c258c96690d0d62bc03f369d805d3b26a7aad0aeb8d14",
+      "asset": "src/assets/pets/male-jiangshu.webp",
+      "assetSha256": "0384546f927c0a5081fe520dc6be7365ce5028cf27361ccfdd12e842f76475e8"
+    },
+    {
+      "frontPanel": [
+        0,
+        0,
+        512,
+        1024
+      ],
+      "baselineRow": 1024,
+      "sourceBounds": [
+        160,
+        7,
+        512,
+        994
+      ],
+      "visibleSize": [
+        97,
+        273
+      ],
+      "canvas": [
+        384,
+        384
+      ],
+      "offset": [
+        143,
+        105
+      ],
+      "layout": "single",
+      "id": "character-luzhi",
+      "source": "三视图-04-luzhi.png",
+      "sourceSha256": "b591013c3fd7669e6dbce37240f43861f3ccf5ed8e75e34ae55dc285cb24514c",
+      "asset": "src/assets/pets/male-luzhi.webp",
+      "assetSha256": "cf1da0723297a550321d5eda2973e6217ee4ae47c8e16b86ce9d36f92a96a743"
+    },
+    {
+      "frontPanel": [
+        0,
+        0,
+        512,
+        1024
+      ],
+      "baselineRow": 1008,
+      "sourceBounds": [
+        140,
+        7,
+        492,
+        1008
+      ],
+      "visibleSize": [
+        96,
+        273
+      ],
+      "canvas": [
+        384,
+        384
+      ],
+      "offset": [
+        144,
+        105
+      ],
+      "layout": "single",
+      "id": "character-xieguanlan",
+      "source": "三视图-08-xieguanlan.png",
+      "sourceSha256": "2af9674f4acfefc9d3ee2ee3150d67a73c299fc0d5cc55728a005ce0130773e8",
+      "asset": "src/assets/pets/male-xieguanlan.webp",
+      "assetSha256": "1b4248ca76ea9ac0e0927e72ddc85a6168f0a364b990cb21b6b09f6d69bd76fd"
+    },
+    {
+      "frontPanel": [
+        0,
+        0,
+        512,
+        1024
+      ],
+      "baselineRow": 957,
+      "sourceBounds": [
+        37,
+        5,
+        510,
+        957
+      ],
+      "visibleSize": [
+        136,
+        273
+      ],
+      "canvas": [
+        384,
+        384
+      ],
+      "offset": [
+        124,
+        105
+      ],
+      "layout": "single",
+      "id": "character-knight",
+      "source": "异界三视图-01-knight.png",
+      "sourceSha256": "176a16d79dd154c832dbfa29e5bb2182f7bd573d5118c6afa04164d0b1e94851",
+      "asset": "src/assets/pets/male-knight.webp",
+      "assetSha256": "8ae718a9e1ab6353847e6b6969e861c360d985e20b1483f8e242fa96628ca975"
+    },
+    {
+      "frontPanel": [
+        0,
+        0,
+        512,
+        1024
+      ],
+      "baselineRow": 952,
+      "sourceBounds": [
+        5,
+        8,
+        508,
+        952
+      ],
+      "visibleSize": [
+        145,
+        273
+      ],
+      "canvas": [
+        384,
+        384
+      ],
+      "offset": [
+        119,
+        105
+      ],
+      "layout": "single",
+      "id": "character-mage",
+      "source": "异界三视图-02-mage.png",
+      "sourceSha256": "9443e6ab3e9054987d93f8772eef4515d3e716b90bfb00cebcd5b0601eb57777",
+      "asset": "src/assets/pets/male-mage.webp",
+      "assetSha256": "1f716fac2acfec858c9dcd3498a8bd7385bfbaca679888c38a5638e17af910f8"
+    },
+    {
+      "frontPanel": [
+        0,
+        0,
+        512,
+        1024
+      ],
+      "baselineRow": 989,
+      "sourceBounds": [
+        7,
+        5,
+        512,
+        989
+      ],
+      "visibleSize": [
+        140,
+        273
+      ],
+      "canvas": [
+        384,
+        384
+      ],
+      "offset": [
+        122,
+        105
+      ],
+      "layout": "single",
+      "id": "character-demonlord",
+      "source": "异界三视图-03-demonlord.png",
+      "sourceSha256": "b2b58bb921d1eca95b8bea260bacd5792bef7fd8a0ef17203ba02fb3e7ae34c0",
+      "asset": "src/assets/pets/male-demonlord.webp",
+      "assetSha256": "7e465d5ce448c956fd72f718bd2dcfd5a04a4b036072d6762bdd3a5ae810a4db"
+    },
+    {
+      "frontPanel": [
+        0,
+        0,
+        512,
+        1024
+      ],
+      "baselineRow": 967,
+      "sourceBounds": [
+        28,
+        0,
+        471,
+        967
+      ],
+      "visibleSize": [
+        125,
+        273
+      ],
+      "canvas": [
+        384,
+        384
+      ],
+      "offset": [
+        129,
+        105
+      ],
+      "layout": "single",
+      "id": "character-dragknight",
+      "source": "异界三视图-04-dragknight.png",
+      "sourceSha256": "1141b64aac265b4e4a32da0188399631ebc391119f435b284542157a0c1a76df",
+      "asset": "src/assets/pets/male-dragknight.webp",
+      "assetSha256": "ffab3f5cbb60e6c1a720fcb430736214b5eaf5def6c0ffe5c5ddba3b8b5d9833"
+    },
+    {
+      "frontPanel": [
+        0,
+        0,
+        512,
+        1024
+      ],
+      "baselineRow": 989,
+      "sourceBounds": [
+        61,
+        4,
+        507,
+        989
+      ],
+      "visibleSize": [
+        124,
+        273
+      ],
+      "canvas": [
+        384,
+        384
+      ],
+      "offset": [
+        130,
+        105
+      ],
+      "layout": "single",
+      "id": "character-elfprince",
+      "source": "异界三视图-05-elfprince.png",
+      "sourceSha256": "fea4d778ae69c5da9d6b24f258d67aaba918f8a579278e4fa81ccb0feb522b3a",
+      "asset": "src/assets/pets/male-elfprince.webp",
+      "assetSha256": "fe70993b8965edb2163960d4c78b6758876e54c9ede471e3899fb89749534180"
+    },
+    {
+      "frontPanel": [
+        0,
+        0,
+        512,
+        1024
+      ],
+      "baselineRow": 1009,
+      "sourceBounds": [
+        4,
+        5,
+        512,
+        1009
+      ],
+      "visibleSize": [
+        138,
+        273
+      ],
+      "canvas": [
+        384,
+        384
+      ],
+      "offset": [
+        123,
+        105
+      ],
+      "layout": "single",
+      "id": "character-priest",
+      "source": "异界三视图-06-priest.png",
+      "sourceSha256": "1052d85b32d786e7a32db6b644f4b22fa8f7ff67d3f6506300e56bd3a4f49e3a",
+      "asset": "src/assets/pets/male-priest.webp",
+      "assetSha256": "bfed838fa06f8d7ea0ee43233bc23d94fd45f877b2df05ef2430a689db818b98"
+    },
+    {
+      "frontPanel": [
+        0,
+        0,
+        512,
+        1024
+      ],
+      "baselineRow": 974,
+      "sourceBounds": [
+        69,
+        7,
+        512,
+        974
+      ],
+      "visibleSize": [
+        125,
+        273
+      ],
+      "canvas": [
+        384,
+        384
+      ],
+      "offset": [
+        129,
+        105
+      ],
+      "layout": "single",
+      "id": "character-assassin",
+      "source": "异界三视图-07-assassin.png",
+      "sourceSha256": "9216a1be44dea85f9e9f2fee1fdb7cd028cc00c7eab5f05d14591118648182bc",
+      "asset": "src/assets/pets/male-assassin.webp",
+      "assetSha256": "66a4ec766a78a47e129404ff4497f770c0f2a78c345225d29e9f574d985fa050"
+    },
+    {
+      "frontPanel": [
+        0,
+        0,
+        512,
+        1024
+      ],
+      "baselineRow": 1007,
+      "sourceBounds": [
+        101,
+        4,
+        512,
+        1007
+      ],
+      "visibleSize": [
+        112,
+        273
+      ],
+      "canvas": [
+        384,
+        384
+      ],
+      "offset": [
+        136,
+        105
+      ],
+      "layout": "single",
+      "id": "character-king",
+      "source": "异界三视图-08-king.png",
+      "sourceSha256": "c69a7b7e4ec78ee2cce237d1724f73ae5440dbfd22f10f45d967230bc9a01446",
+      "asset": "src/assets/pets/male-king.webp",
+      "assetSha256": "f1e3e25b52a21bfea604e9ce548934f00a0f13cbdd86c89bf970272bd11bd5e1"
+    }
+  ]
+}

@@ -6,7 +6,12 @@ import {
 } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import type { Router } from "vue-router";
+import { authState } from "../auth/session";
 import { validateAvatar } from "../media/avatar";
+import {
+  backgroundNotificationGuard,
+  installApplicationVisibility,
+} from "./app-visibility";
 
 export type SystemNotificationPermission =
   NotificationPermission | "unsupported";
@@ -25,6 +30,7 @@ export interface TaskNotificationPreview {
 
 interface TaskNotificationAction {
   conversationId?: string;
+  momentId?: string;
   showTasks?: boolean;
 }
 
@@ -35,9 +41,12 @@ interface TaskNotificationsPlugin {
     title: string;
     body: string;
     conversationId?: string;
+    momentId?: string;
+    momentAccountId?: string;
     senderName?: string;
     avatar?: string;
     conversationTitle?: string;
+    testOnly?: boolean;
   }): Promise<{ shown: boolean }>;
   openSettings(): Promise<{ opened: boolean }>;
   getLaunchConversation(): Promise<TaskNotificationAction>;
@@ -50,12 +59,14 @@ interface TaskNotificationsPlugin {
 const TaskNotifications =
   registerPlugin<TaskNotificationsPlugin>("TaskNotifications");
 let openConversation: ((id: string) => void) | undefined;
+let openMoment: ((id: string) => void) | undefined;
 
 function isAndroid(): boolean {
   return Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";
 }
 
 export function installTaskNotificationNavigation(router: Router): () => void {
+  const stopVisibility = installApplicationVisibility();
   let disposed = false;
   const navigateTo = (path: string) => {
     if (disposed) return;
@@ -70,18 +81,23 @@ export function installTaskNotificationNavigation(router: Router): () => void {
   const navigate = (id: string) => {
     if (id) navigateTo(`/chats/${encodeURIComponent(id)}`);
   };
+  const navigateMoment = (id: string) => {
+    if (id && id.length <= 300)
+      navigateTo(`/moments/${encodeURIComponent(id)}`);
+  };
   const navigateAction = (event: TaskNotificationAction) => {
     if (event.showTasks === true) navigateTo("/tasks");
+    else if (typeof event.momentId === "string") navigateMoment(event.momentId);
     else if (typeof event.conversationId === "string")
       navigate(event.conversationId);
   };
   openConversation = navigate;
+  openMoment = navigateMoment;
   const listener = Capacitor.isNativePlatform()
     ? LocalNotifications.addListener(
         "localNotificationActionPerformed",
         (event) => {
-          const id: unknown = event.notification.extra?.conversationId;
-          if (typeof id === "string") navigate(id);
+          navigateAction(event.notification.extra ?? {});
         },
       ).catch(() => undefined)
     : undefined;
@@ -102,8 +118,10 @@ export function installTaskNotificationNavigation(router: Router): () => void {
       })
       .catch(() => {});
   return () => {
+    stopVisibility();
     disposed = true;
     if (openConversation === navigate) openConversation = undefined;
+    if (openMoment === navigateMoment) openMoment = undefined;
     void listener?.then((handle) => handle?.remove()).catch(() => {});
     void androidListener?.then((handle) => handle?.remove()).catch(() => {});
   };
@@ -208,9 +226,20 @@ export async function showTaskCompletionNotification(
   runId: string,
   conversationId?: string,
   preview?: TaskNotificationPreview,
+  canShow: () => boolean = () => true,
+  testOnly = false,
 ): Promise<boolean> {
+  const userId = authState.user?.id;
+  const token = authState.accessToken;
+  const sameAccount = () =>
+    authState.user?.id === userId && authState.accessToken === token;
+  const background = backgroundNotificationGuard();
+  const allowed = () =>
+    sameAccount() && canShow() && (testOnly || background());
   try {
-    if ((await getSystemNotificationPermission()) !== "granted") return false;
+    if (!allowed()) return false;
+    if ((await getSystemNotificationPermission()) !== "granted" || !allowed())
+      return false;
     const senderName = previewText(preview?.senderName, 80);
     const content = previewText(preview?.content, 1500);
     const conversationTitle = previewText(preview?.conversationTitle, 80);
@@ -228,6 +257,7 @@ export async function showTaskCompletionNotification(
           ...(senderName ? { senderName } : {}),
           ...(avatar ? { avatar } : {}),
           ...(conversationTitle ? { conversationTitle } : {}),
+          ...(testOnly ? { testOnly: true } : {}),
         })
       ).shown;
     if (Capacitor.isNativePlatform()) {
@@ -250,13 +280,74 @@ export async function showTaskCompletionNotification(
       });
       notification.onclick = () => {
         window.focus();
-        if (conversationId) openConversation?.(conversationId);
+        if (sameAccount() && conversationId) openConversation?.(conversationId);
         notification.close();
       };
     }
     return true;
   } catch {
     // 提醒失败不会把已成功的任务标记为失败。
+    return false;
+  }
+}
+
+/** Notify only the captured signed-in account; permission is requested by UI gestures. */
+export async function showMomentNotification(
+  postId: string,
+  preview: Pick<TaskNotificationPreview, "senderName" | "content" | "avatar">,
+): Promise<boolean> {
+  const userId = authState.user?.id;
+  const token = authState.accessToken;
+  const background = backgroundNotificationGuard();
+  const sameAccount = () =>
+    authState.status === "authenticated" &&
+    !!userId &&
+    !!token &&
+    authState.user?.id === userId &&
+    authState.accessToken === token;
+  const current = () => sameAccount() && background();
+  if (!current() || !postId || postId.length > 300) return false;
+  try {
+    if ((await getSystemNotificationPermission()) !== "granted" || !current())
+      return false;
+    const senderName = previewText(preview.senderName, 80) || "AI 伙伴";
+    const title = `${senderName} 发布了新动态`;
+    const body = previewText(preview.content, 1500) || "点击查看动态。";
+    const avatar = notificationAvatar(preview.avatar);
+    const key = `moments:${userId}:${postId}`;
+    const id = systemNotificationId(key);
+    if (isAndroid())
+      return (
+        await TaskNotifications.sendMessage({
+          id,
+          title,
+          body,
+          momentId: postId,
+          momentAccountId: userId,
+          senderName,
+          ...(avatar ? { avatar } : {}),
+        })
+      ).shown;
+    if (Capacitor.isNativePlatform()) {
+      await LocalNotifications.schedule({
+        notifications: [{ id, title, body, extra: { momentId: postId } }],
+      });
+    } else {
+      const icon = inlineAvatar(avatar);
+      const notification = new Notification(title, {
+        body,
+        tag: key,
+        ...(icon ? { icon } : {}),
+      });
+      notification.onclick = () => {
+        window.focus();
+        if (sameAccount()) openMoment?.(postId);
+        notification.close();
+      };
+    }
+    return true;
+  } catch {
+    // A failed delivery stays pending so the inbox can retry it later.
     return false;
   }
 }
@@ -274,6 +365,8 @@ export async function showTaskTestNotification(
       content:
         previewText(preview?.content, 1500) || "这是一条聊天横幅测试消息。",
     },
+    undefined,
+    true,
   );
 }
 

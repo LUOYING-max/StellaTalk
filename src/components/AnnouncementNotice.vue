@@ -1,34 +1,96 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { Bell, X } from "lucide-vue-next";
 import { authState } from "../core/auth/session";
 import {
   announcementState,
   startAnnouncementPolling,
+  safeAnnouncementUrl,
+  markAnnouncementRead,
+  type Announcement,
 } from "../core/announcements";
+import {
+  announcementDay,
+  hasShownDailyAnnouncement,
+  rememberDailyAnnouncement,
+} from "../core/announcements/daily-reminder";
+import AppDialog from "./AppDialog.vue";
 
+const props = withDefaults(defineProps<{ paused?: boolean }>(), {
+  paused: false,
+});
 const route = useRoute();
 const dismissed = ref("");
+const daily = ref<Announcement | null>(null);
+const day = ref(announcementDay());
+const visible = ref(document.visibilityState !== "hidden");
+const dailySource = computed(() => announcementState.dailyAnnouncement);
+const dailyAction = computed(() =>
+  safeAnnouncementUrl(daily.value?.actionUrl ?? null),
+);
+const allowed = computed(
+  () =>
+    !props.paused && visible.value && !route.path.startsWith("/announcements"),
+);
 let stop: (() => void) | undefined;
 watch(
   () => [authState.user?.id, authState.accessToken],
   () => {
     stop?.();
     dismissed.value = "";
+    daily.value = null;
     stop = startAnnouncementPolling();
   },
   { immediate: true },
 );
-onUnmounted(() => stop?.());
+watch(
+  [dailySource, day, allowed, () => authState.user?.id],
+  async ([item, currentDay, canShow, accountId]) => {
+    if (!canShow || !item?.dailyReminder || !accountId) {
+      daily.value = null;
+      return;
+    }
+    if (daily.value?.id === item.id) {
+      daily.value = item;
+      return;
+    }
+    if (hasShownDailyAnnouncement(accountId, currentDay)) return;
+    daily.value = item;
+    await nextTick();
+    if (
+      daily.value === item &&
+      allowed.value &&
+      authState.user?.id === accountId
+    )
+      rememberDailyAnnouncement(accountId, currentDay);
+  },
+  { immediate: true, flush: "post" },
+);
+function onVisible() {
+  visible.value = document.visibilityState !== "hidden";
+  day.value = announcementDay();
+}
+function closeDaily() {
+  const item = daily.value;
+  daily.value = null;
+  if (item && !item.readAt)
+    void markAnnouncementRead(item.id, item.publicationVersion).catch(() => {});
+}
+onMounted(() => document.addEventListener("visibilitychange", onVisible));
+onUnmounted(() => {
+  stop?.();
+  document.removeEventListener("visibilitychange", onVisible);
+});
 const newestUnread = computed(() =>
-  announcementState.items.find((item) => !item.readAt),
+  announcementState.items.find((item) => !item.readAt && !item.dailyReminder),
 );
 const noticeKey = computed(() => {
   const item = newestUnread.value;
   return item
     ? `${item.id}:${item.publicationVersion ?? item.publishedAt}`
-    : announcementState.unreadCount
+    : announcementState.unreadCount >
+        announcementState.items.filter((entry) => !entry.readAt).length
       ? `unread:${announcementState.unreadCount}`
       : "";
 });
@@ -38,6 +100,8 @@ const noticeKey = computed(() => {
   <aside
     v-if="
       announcementState.unreadCount > 0 &&
+      allowed &&
+      !daily &&
       noticeKey &&
       dismissed !== noticeKey &&
       !route.path.startsWith('/announcements')
@@ -64,14 +128,37 @@ const noticeKey = computed(() => {
       <X :size="17" />
     </button>
   </aside>
+  <AppDialog
+    v-if="daily"
+    :title="daily.title"
+    centered
+    :z-index="1600"
+    @close="closeDaily"
+  >
+    <div class="daily-announcement-content">{{ daily.content }}</div>
+    <template #footer>
+      <a
+        v-if="dailyAction && daily.actionLabel"
+        class="btn secondary"
+        :href="dailyAction"
+        target="_blank"
+        rel="noopener noreferrer"
+        >{{ daily.actionLabel }}</a
+      >
+      <button type="button" class="btn primary" @click="closeDaily">
+        今天不再提醒
+      </button>
+    </template>
+  </AppDialog>
 </template>
 
 <style scoped>
 .announcement-notice {
   position: fixed;
   z-index: 50;
-  right: 24px;
-  bottom: 24px;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
   display: flex;
   align-items: center;
   gap: 12px;
@@ -113,10 +200,11 @@ const noticeKey = computed(() => {
   min-width: 44px;
   min-height: 44px;
 }
-@media (max-width: 900px) {
-  .announcement-notice {
-    right: 16px;
-    bottom: calc(76px + env(safe-area-inset-bottom, 0px));
-  }
+.daily-announcement-content {
+  margin-bottom: 18px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.8;
 }
 </style>

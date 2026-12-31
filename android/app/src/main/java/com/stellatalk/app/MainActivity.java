@@ -11,6 +11,8 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        ProactiveInboxPlugin.foreground = true;
+        MomentsInboxPlugin.foreground = true;
         registerPlugin(SecureCredentialsPlugin.class);
         registerPlugin(TaskNotificationsPlugin.class);
         registerPlugin(ProactiveInboxPlugin.class);
@@ -52,9 +54,9 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     public void onStart() {
-        super.onStart();
         ProactiveInboxPlugin.foreground = true;
         MomentsInboxPlugin.foreground = true;
+        super.onStart();
     }
 
     @Override

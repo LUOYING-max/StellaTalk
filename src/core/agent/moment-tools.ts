@@ -10,7 +10,8 @@ import {
   publishPersonaMoment,
 } from "../moments";
 import { prepareMomentImages } from "../moments/media";
-import { isStoredPersonaMediaLibrary, personaMediaImage, selectPersonaMedia } from "../media/persona-library";
+import { personaMediaImage } from "../media/persona-library";
+import { availablePersonaMedia, eligiblePersonaMedia, materializePersonaMedia, samePersonaMediaPacks, selectAvailablePersonaMedia } from "../media/builtin-packs";
 import type { MomentMedia, MomentPost } from "../moments/types";
 import type { RuntimeTool } from "./runtime";
 
@@ -269,16 +270,33 @@ export function collectMomentTools(
       );
     return source;
   }
+  async function readPersonaMedia(toolSignal: AbortSignal) {
+    const [savedPersona, savedConversation] = await Promise.all([
+      db.personas.get(persona.id),
+      db.conversations.get(conversation.id),
+    ]);
+    check(toolSignal);
+    const currentConversation = savedConversation ?? conversation;
+    const library = savedPersona
+      ? await availablePersonaMedia(savedPersona, toolSignal, currentConversation)
+      : [];
+    check(toolSignal);
+    return { savedPersona, currentConversation, library };
+  }
   async function images(
     ids: string[],
     toolSignal: AbortSignal,
+    contextText: string,
   ): Promise<MomentMedia[]> {
     check(toolSignal);
     if (!ids.length) return [];
-    const savedPersona = await db.personas.get(persona.id);
+    const {
+      savedPersona,
+      currentConversation,
+      library: availableLibrary,
+    } = await readPersonaMedia(toolSignal);
+    const library = eligiblePersonaMedia(availableLibrary, contextText);
     check(toolSignal);
-    const library = savedPersona?.mediaLibrary ?? [];
-    if (!isStoredPersonaMediaLibrary(library)) throw new Error("伙伴素材格式无效。");
     const messages = await recentMessages();
     check(toolSignal);
     const available = new Map(
@@ -298,8 +316,10 @@ export function collectMomentTools(
     for (const id of ids) {
       const owned = library.find((item) => item.id === id);
       if (owned) {
-        const image = personaMediaImage(owned);
-        direct.set(id, { type: owned.kind, url: owned.url, mimeType: image.mimeType, alt: owned.name });
+        const materialized = await materializePersonaMedia(owned, toolSignal);
+        check(toolSignal);
+        const image = personaMediaImage(materialized);
+        direct.set(id, { type: owned.kind, url: materialized.url, mimeType: image.mimeType, alt: owned.name });
         continue;
       }
       const attachment = available.get(id);
@@ -319,6 +339,26 @@ export function collectMomentTools(
     }
     const result = files.length ? await prepareMomentImages(files, { signal: toolSignal }) : [];
     check(toolSignal);
+    if (savedPersona) {
+      const [latest, latestConversation] = await Promise.all([
+        db.personas.get(savedPersona.id),
+        db.conversations.get(conversation.id),
+      ]);
+      check(toolSignal);
+      if (
+        !latest || latest.createdAt !== savedPersona.createdAt ||
+        !samePersonaMediaPacks(latest, savedPersona, latestConversation ?? conversation, currentConversation)
+      )
+        throw new Error("伙伴素材已变化，请重新选择动态图片。");
+      const latestLibrary = await availablePersonaMedia(
+        latest, toolSignal, latestConversation ?? conversation,
+      );
+      check(toolSignal);
+      if (library.some((item) =>
+        direct.has(item.id) && !latestLibrary.some((current) => current.id === item.id && current.url === item.url),
+      ))
+        throw new Error("伙伴素材已变化，请重新选择动态图片。");
+    }
     let preparedIndex = 0;
     return ids.map((id) => direct.get(id) ?? result[preparedIndex++]!);
   }
@@ -359,7 +399,7 @@ export function collectMomentTools(
       definition: {
         name: "list_moment_images",
         description:
-          "列出当前会话最近40条消息中用户提供的图片，以及当前AI专属图片库与表情包的素材ID和名称。按用户指派发动态时可自行选取匹配内容的图片，不读取其他会话或其他伙伴的素材。",
+          "列出当前会话最近40条消息中用户提供的图片，以及当前AI专属图片库与表情包的素材ID和名称。集体场景仅在当前图片角色参与且用户当轮明确提到集体活动时提供。按用户指派发动态时可自行选取匹配内容的图片，不读取其他会话或其他伙伴的素材。",
         parameters: schema({}),
       },
       label: "选择用户提供的动态图片",
@@ -385,14 +425,15 @@ export function collectMomentTools(
               })),
           )
           .slice(-30);
-        const savedPersona = await db.personas.get(persona.id);
+        const source = messages.find((item) => item.id === invocation?.promptMessageId && item.senderType === "user" && !item.hidden && item.status === "sent");
+        const library = eligiblePersonaMedia((await readPersonaMedia(toolSignal)).library, source?.content ?? "");
         check(toolSignal);
-        const library = savedPersona?.mediaLibrary ?? [];
         return { content: JSON.stringify([
           ...available,
-          ...(isStoredPersonaMediaLibrary(library) ? library.map((item) => ({
-            id: item.id, name: item.name, type: item.kind, createdAt: item.createdAt, source: "persona-library",
-          })) : []),
+          ...library.map((item) => ({
+            id: item.id, name: item.name, type: item.kind, createdAt: item.createdAt,
+            category: item.category, tags: item.tags, source: item.builtinPackId ? "builtin" : "persona-library",
+          })),
         ]) };
       },
     },
@@ -421,14 +462,15 @@ export function collectMomentTools(
         if (args.attachment_ids === undefined &&
           !/(?:纯文字|纯文本|不配图|不要.{0,6}(?:图片|配图)|不带.{0,6}(?:图片|配图))/.test(source.content)) {
           ids.push(...(source.attachments ?? []).filter((item) => item.kind !== "audio").slice(0, 3).map((item) => item.id));
-          const savedPersona = !ids.length ? await db.personas.get(persona.id) : undefined;
-          check(toolSignal);
-          if (isStoredPersonaMediaLibrary(savedPersona?.mediaLibrary)) {
-            const selected = selectPersonaMedia(savedPersona.mediaLibrary, text, "image");
+          if (!ids.length) {
+            const { library } = await readPersonaMedia(toolSignal);
+            const recent = (await database.table("settings").get("persona-media:recent:v1:" + persona.id))?.value;
+            check(toolSignal);
+            const selected = selectAvailablePersonaMedia(eligiblePersonaMedia(library, source.content), text + "\n" + source.content, "image", Array.isArray(recent) ? recent : []);
             if (selected) ids.push(selected.id);
           }
         }
-        const media = await images(ids, toolSignal);
+        const media = await images(ids, toolSignal, source.content);
         // Retries belong to the user turn, even if the model restates the payload.
         // The server rejects a conflicting payload under the same request ID.
         const clientRequestId = await requestId([
@@ -445,6 +487,13 @@ export function collectMomentTools(
           toolSignal,
         );
         check(toolSignal);
+        if (ids.length) {
+          const key = "persona-media:recent:v1:" + persona.id;
+          const previous = (await database.table("settings").get(key))?.value;
+          check(toolSignal);
+          await database.table("settings").put({ key, value: [...ids, ...(Array.isArray(previous) ? previous.filter((id) => typeof id === "string" && !ids.includes(id)) : [])].slice(0, 24) });
+          check(toolSignal);
+        }
         return {
           content: JSON.stringify({ status: "published", ...summary(post) }),
         };
@@ -484,7 +533,7 @@ export function collectMomentTools(
         const media =
           args.attachment_ids === undefined
             ? original.media
-            : await images(ids, toolSignal);
+            : await images(ids, toolSignal, source.content);
         const clientRequestId = await requestId([
           owner,
           conversation.id,

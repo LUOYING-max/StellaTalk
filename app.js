@@ -529,10 +529,9 @@
   }
 
   function mockText(conversation, prompt, persona) {
-    var prefix = persona ? persona.name + '：' : 'Stella：';
     var clean = String(prompt || '').trim();
-    if (conversation && conversation.type === 'group') return prefix + '我先根据“' + clean.slice(0, 80) + '”整理一个观点，接下来请其他成员补充。';
-    return prefix + '这是一次模拟流式回复。我会围绕“' + clean.slice(0, 120) + '”继续思考，并把可执行的下一步列出来。';
+    if (conversation && conversation.type === 'group') return '我先根据“' + clean.slice(0, 80) + '”整理一个观点，接下来请其他成员补充。';
+    return '这是一次模拟流式回复。我会围绕“' + clean.slice(0, 120) + '”继续思考，并把可执行的下一步列出来。';
   }
 
   function normalizedProvider(connection) {
@@ -555,7 +554,7 @@
     if (provider === 'deepseek') return 'DeepSeek';
     if (provider === 'openai') return 'OpenAI';
     if (provider === 'openai_compatible') return 'OpenAI Compatible';
-    return String(connection && connection.provider || 'AI');
+    return 'StellaTalk';
   }
 
   function safeRemoteError(error, response) {

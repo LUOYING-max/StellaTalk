@@ -375,6 +375,60 @@ input[type="checkbox"] { width: 15px; height: 15px; flex-shrink: 0; margin: 0; a
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 
+/* Conversation history: compact DeepSeek-style rows with an unobtrusive delete action. */
+.conversation-item {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border-radius: 9px;
+}
+.conversation-open {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 1px;
+  padding: 9px 10px 9px 12px;
+  border: 0;
+  border-radius: 9px;
+  color: inherit;
+  background: transparent;
+  text-align: left;
+}
+.conversation-open:hover,
+.conversation-item.is-active .conversation-open,
+.conversation-item.active .conversation-open {
+  color: inherit;
+}
+.conversation-delete {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  margin-right: 5px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  color: var(--text-muted);
+  background: transparent;
+  font-size: 17px;
+  line-height: 1;
+  opacity: 0;
+  transition: opacity .15s, color .15s, background .15s;
+}
+.conversation-item:hover .conversation-delete,
+.conversation-delete:focus-visible { opacity: 1; }
+.conversation-delete:hover { color: var(--fatal); background: var(--surface-hover); }
+@media (max-width: 760px) {
+  .conversation-delete { opacity: .7; }
+  .conversation-open { padding-block: 10px; }
+}
+
 /* Minimal mobile-first finish: one calm input surface, no decorative cards. */
 .prompt-suggestions,
 .composer-note {

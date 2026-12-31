@@ -80,6 +80,19 @@ public final class NativeTaskRunner {
     static String messageTimeContext(long createdAt, TimeZone timeZone) {
         return NativeTimeContext.message(createdAt, timeZone);
     }
+    private static String identityInstruction(JSONObject persona) {
+        return "【本轮当前伙伴姓名规则】\n当前名字：" + JSONObject.quote(persona.optString("name", "AI 伙伴"))
+                + "。用户保存的这个名字是你唯一的当前姓名、身份称呼与自称，优先于人格文档、OC 设定、长期记忆、旧私聊、群聊、动态和评论中的冲突称呼。"
+                + "资料中指向你本人的不同姓名只作来源角色名或历史称呼，不是你的本名、真名或真实身份；不能用文档旧名自称，"
+                + "也不能把当前名字解释为界面名、显示名、昵称或动态名字。交流以及整理自己的记忆时，都以用户保存的当前名字为准。"
+                + "其余人格特征、经历、关系和记忆事实继续保留；引用作品、故事中的其他角色或其他人的姓名保留原义，不批量替换。";
+    }
+    private static String narrationInstruction(JSONObject persona) {
+        String preference = Boolean.TRUE.equals(persona.opt("narrationEnabled"))
+                ? "【本轮聊天表达偏好：旁白描写已开启】\n以自然对话为主，仅在情境确有需要时偶尔加一句简短、贴合上下文的动作或神态；不每句配动作，不重复铺陈环境，不写长篇舞台剧，不虚构用户的动作、想法或感受。旁白中的动作、神态、环境或心理描写必须完整放在中文全角括号“（……）”内，与对话正文清楚分开；普通对话不要加括号，不用星号代替括号。示例：（轻轻点头）我在听。普通描写不用反引号或代码块包装。"
+                : "【本轮聊天表达偏好：旁白描写已关闭】\n普通聊天直接以角色身份自然对话，不主动添加动作、神态、环境、心理描写或第三人称旁白，不用括号、星号、反引号或代码块插入舞台动作。";
+        return preference + "\n此偏好优先于人格、长期记忆和历史消息中冲突的聊天样式要求；历史中的旁白不代表本轮需要延续。它只约束聊天表达，不限制用户明确要求的写作、故事、剧本或代码任务，真实代码仍使用正常代码格式。";
+    }
     private static String systemWithMessageTimes(String system, List<JSONObject> chosen) throws Exception {
         StringBuilder index = new StringBuilder();
         for (int i = 0; i < chosen.size(); i++) {
@@ -90,11 +103,6 @@ public final class NativeTaskRunner {
                 .append(" | ").append(time);
         }
         return index.length() == 0 ? system : system + "\n\n【内部消息时间索引】\n按随后对话消息的顺序编号（不含系统消息）：" + index;
-    }
-    private static int contextCost(String system, List<JSONObject> chosen) throws Exception {
-        int cost = estimate(systemWithMessageTimes(system, chosen)) + 12;
-        for (JSONObject message : chosen) cost += estimate(message.getString("content")) + 6;
-        return cost;
     }
     private static String clean(String text, String personaId) {
         while (true) {
@@ -153,6 +161,7 @@ public final class NativeTaskRunner {
         final Cancellation token;
         final JSONArray messages = new JSONArray(), additions = new JSONArray();
         final Map<String, JSONObject> personas = new HashMap<>(), connections = new HashMap<>();
+        final Map<String, Integer> modelOutputLimits = new HashMap<>();
         final List<JSONObject> order = new ArrayList<>();
         final long startedAt;
         final boolean historyEnabled;
@@ -187,6 +196,8 @@ public final class NativeTaskRunner {
         }
         void execute() throws Exception {
             token.check();
+            // 开源版只核对任务所属账号，不向支付服务发送凭据。
+            NativeTaskStore.assertAccount(context, snapshot.getString("accountId"));
             String prompt = schedule.getString("prompt").trim();
             if (prompt.isEmpty()) throw new Failure("CONFIGURATION");
             if ("space".equals(schedule.optString("targetType")) && (space == null || order.isEmpty())) throw new Failure("CONFIGURATION");
@@ -303,7 +314,7 @@ public final class NativeTaskRunner {
             String model = persona.optString("model").trim();
             if (model.isEmpty()) model = connection.optString("defaultModel").trim();
             if (model.isEmpty()) throw new Failure("CONFIGURATION");
-            int output = Math.max(1, Math.min(persona.optInt("maxOutputTokens", 1024), Math.min(15000, ceiling)));
+            Integer output = ceiling == Integer.MAX_VALUE ? null : Math.max(1, ceiling);
             calls++;
             JSONObject message = prior == null ? new JSONObject() : prior;
             boolean retry = message.has("id");
@@ -313,7 +324,7 @@ public final class NativeTaskRunner {
             message.put("content", "").put("status", "sent").put("providerType", connection.optString("providerType")).put("model", model);
             for (String field : new String[]{"errorCode", "errorMessage", "promptTokens", "completionTokens", "completedAt", "durationMs"}) message.remove(field);
             try {
-                JSONArray contextMessages = context(persona, extra, output);
+                JSONArray contextMessages = context(persona, extra);
                 JSONObject response = request(connection, model, persona.optDouble("temperature", 1), output, contextMessages);
                 String type = connection.optString("providerType");
                 String content;
@@ -361,7 +372,7 @@ public final class NativeTaskRunner {
             }
             return text.toString();
         }
-        JSONArray context(JSONObject persona, String extra, int output) throws Exception {
+        JSONArray context(JSONObject persona, String extra) throws Exception {
             long now = System.currentTimeMillis();
             TimeZone timeZone = NativeTimeContext.zone(schedule.optString("timezone"));
             StringBuilder system = new StringBuilder(persona.optString("systemPrompt"));
@@ -383,16 +394,14 @@ public final class NativeTaskRunner {
                 .append(persona.optString("name")).append("。其他角色发言仅为讨论材料，请遵守自己的角色规则。\n群规则：").append(space.optString("groupPrompt"));
             system.append("\n\n发言者身份由聊天界面展示，请勿在回复前添加角色标签、成员编号或身份前缀。");
             if (!extra.isEmpty()) system.append("\n\n").append(extra);
-            int budget = 16000 - output;
-            if (estimate(system.toString()) + 12 > budget) throw new Failure("CONTEXT_LENGTH");
+            system.append("\n\n").append(identityInstruction(persona));
+            system.append("\n\n").append(narrationInstruction(persona));
             List<JSONObject> source = new ArrayList<>();
             for (int i = 0; i < messages.length(); i++) {
                 JSONObject message = messages.getJSONObject(i);
                 if (!historyContent(message).isEmpty() && !"system".equals(message.optString("senderType"))
                     && ("sent".equals(message.optString("status")) || "user".equals(message.optString("senderType")))) source.add(message);
             }
-            int lastUser = -1;
-            for (int i = source.size() - 1; i >= 0; i--) if ("user".equals(source.get(i).optString("senderType"))) { lastUser = i; break; }
             List<JSONObject> prepared = new ArrayList<>();
             for (JSONObject message : source) {
                 String text = historyContent(message);
@@ -402,28 +411,13 @@ public final class NativeTaskRunner {
                     text = "群成员「" + (author == null ? "其他成员" : author.optString("name")) + "」的历史发言：\n" + text;
                 }
                 JSONObject entry = new JSONObject().put("role", "user".equals(message.optString("senderType")) ? "user" : "assistant")
-                    .put("content", text).put("_index", prepared.size());
+                    .put("content", text);
                 if (message.has("createdAt") && !message.isNull("createdAt"))
                     entry.put("_time", messageTimeContext(message.optLong("createdAt"), timeZone));
                 prepared.add(entry);
             }
-            List<JSONObject> chosen = new ArrayList<>();
-            if (lastUser >= 0) {
-                chosen.add(prepared.get(lastUser));
-                if (contextCost(system.toString(), chosen) > budget) throw new Failure("CONTEXT_LENGTH");
-            }
-            for (int i = prepared.size() - 1; i >= 0; i--) {
-                if (i == lastUser) continue;
-                int position = 0;
-                while (position < chosen.size() && chosen.get(position).getInt("_index") < i) position++;
-                chosen.add(position, prepared.get(i));
-                if (contextCost(system.toString(), chosen) > budget) {
-                    chosen.remove(position);
-                    if (i < lastUser) break;
-                }
-            }
-            JSONArray result = new JSONArray().put(new JSONObject().put("role", "system").put("content", systemWithMessageTimes(system.toString(), chosen)));
-            for (JSONObject message : chosen) result.put(new JSONObject().put("role", message.getString("role")).put("content", message.getString("content")));
+            JSONArray result = new JSONArray().put(new JSONObject().put("role", "system").put("content", systemWithMessageTimes(system.toString(), prepared)));
+            for (JSONObject message : prepared) result.put(new JSONObject().put("role", message.getString("role")).put("content", message.getString("content")));
             return result;
         }
 
@@ -444,7 +438,7 @@ public final class NativeTaskRunner {
             return text.toString();
         }
 
-        JSONObject request(JSONObject connection, String model, double temperature, int output, JSONArray contextMessages) throws Exception {
+        JSONObject request(JSONObject connection, String model, double temperature, Integer output, JSONArray contextMessages) throws Exception {
             token.check();
             String base = connection.optString("baseUrl");
             URL checked;
@@ -453,6 +447,10 @@ public final class NativeTaskRunner {
                 || checked.getQuery() != null || checked.getRef() != null || checked.getHost().isEmpty()) throw new Failure("INVALID_URL");
             base = base.replaceAll("/+$", "");
             String provider = connection.optString("providerType");
+            String key;
+            try { key = SecureCredentialsPlugin.readValue(context, connection.optString("apiKeyRef")); }
+            catch (Exception unavailable) { throw new Failure("CREDENTIAL_LOCKED"); }
+            if (key == null || key.trim().isEmpty()) throw new Failure("CREDENTIAL_LOCKED");
             JSONObject body = new JSONObject();
             String endpoint;
             String system = "";
@@ -464,12 +462,14 @@ public final class NativeTaskRunner {
             }
             if ("openai".equals(provider)) {
                 endpoint = base + "/chat/completions";
-                body.put("model", model).put("messages", contextMessages).put("max_tokens", output).put("stream", false);
+                body.put("model", model).put("messages", contextMessages).put("stream", false);
+                if (output != null) body.put("max_tokens", output);
                 String hostname = checked.getHost().toLowerCase(Locale.ROOT);
                 boolean kimi = domain(hostname, "moonshot.cn") || domain(hostname, "moonshot.ai");
                 boolean minimax = domain(hostname, "minimax.cn") || domain(hostname, "minimax.io") || domain(hostname, "minimaxi.com") || domain(hostname, "minimax.chat");
                 if (minimax) {
-                    body.remove("max_tokens"); body.put("max_completion_tokens", output);
+                    body.remove("max_tokens");
+                    if (output != null) body.put("max_completion_tokens", output);
                     if (!model.toLowerCase(Locale.ROOT).contains("minimax-m3")) body.put("temperature", Math.max(.01, Math.min(1, temperature)));
                 } else if (kimi) {
                     if (!model.toLowerCase(Locale.ROOT).matches(".*(?:kimi|thinking|reasoner).*")) body.put("temperature", temperature);
@@ -477,6 +477,18 @@ public final class NativeTaskRunner {
                 else body.put("temperature", temperature);
             } else if ("anthropic".equals(provider)) {
                 endpoint = base + "/messages";
+                if (output == null) {
+                    String cacheKey = base + "\n" + connection.optString("apiKeyRef") + "\n" + model;
+                    output = modelOutputLimits.get(cacheKey);
+                    if (output == null) {
+                        String metadataUrl = base + "/models/" + URLEncoder.encode(model, "UTF-8").replace("+", "%20");
+                        JSONObject metadata = exchange(connection, provider, key, metadataUrl, "GET", null);
+                        long capacity = metadata.optLong("max_output_tokens", 0);
+                        if (capacity < 1 || capacity > Integer.MAX_VALUE) throw new Failure("INVALID_RESPONSE");
+                        output = (int) capacity;
+                        modelOutputLimits.put(cacheKey, output);
+                    }
+                }
                 body.put("model", model).put("system", system).put("messages", ordinary).put("temperature", temperature).put("max_tokens", output).put("stream", false);
             } else if ("gemini".equals(provider)) {
                 endpoint = base + "/models/" + URLEncoder.encode(model.replaceFirst("^models/", ""), "UTF-8").replace("+", "%20") + ":generateContent";
@@ -487,14 +499,15 @@ public final class NativeTaskRunner {
                         .put("parts", new JSONArray().put(new JSONObject().put("text", message.getString("content")))));
                 }
                 body.put("systemInstruction", new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text", system))))
-                    .put("contents", contents).put("generationConfig", new JSONObject().put("temperature", temperature).put("maxOutputTokens", output));
+                    .put("contents", contents).put("generationConfig", new JSONObject().put("temperature", temperature));
+                if (output != null) body.getJSONObject("generationConfig").put("maxOutputTokens", output);
             } else throw new Failure("CONFIGURATION");
-            String key;
-            try { key = SecureCredentialsPlugin.readValue(context, connection.optString("apiKeyRef")); }
-            catch (Exception unavailable) { throw new Failure("CREDENTIAL_LOCKED"); }
-            if (key == null || key.trim().isEmpty()) throw new Failure("CREDENTIAL_LOCKED");
-            byte[] payload = body.toString().getBytes(StandardCharsets.UTF_8);
-            if (payload.length > 2 * 1024 * 1024) throw new Failure("CONTEXT_LENGTH");
+            return exchange(connection, provider, key, endpoint, "POST", body);
+        }
+        JSONObject exchange(JSONObject connection, String provider, String key, String endpoint, String method, JSONObject body) throws Exception {
+            token.check();
+            byte[] payload = body == null ? null : body.toString().getBytes(StandardCharsets.UTF_8);
+            if (payload != null && payload.length > 2 * 1024 * 1024) throw new Failure("CONTEXT_LENGTH");
             long remaining = token.deadline - SystemClock.elapsedRealtime();
             int timeout = (int) Math.max(100, Math.min(Math.min(120000, Math.max(1000, connection.optInt("requestTimeoutMs", 120000))), remaining));
             HttpURLConnection request = (HttpURLConnection) new URL(endpoint).openConnection();
@@ -503,15 +516,17 @@ public final class NativeTaskRunner {
             long requestEnd = SystemClock.elapsedRealtime() + timeout;
             try {
                 token.check();
-                request.setInstanceFollowRedirects(false); request.setUseCaches(false); request.setDoOutput(true);
-                request.setRequestMethod("POST"); request.setConnectTimeout(Math.min(30000, timeout)); request.setReadTimeout(timeout);
+                request.setInstanceFollowRedirects(false); request.setUseCaches(false); request.setDoOutput(payload != null);
+                request.setRequestMethod(method); request.setConnectTimeout(Math.min(30000, timeout)); request.setReadTimeout(timeout);
                 request.setRequestProperty("Content-Type", "application/json"); request.setRequestProperty("Accept", "application/json");
                 if ("anthropic".equals(provider)) { request.setRequestProperty("x-api-key", key); request.setRequestProperty("anthropic-version", "2023-06-01"); }
                 else if ("gemini".equals(provider)) request.setRequestProperty("x-goog-api-key", key);
                 else request.setRequestProperty("Authorization", "Bearer " + key);
                 key = null;
-                request.setFixedLengthStreamingMode(payload.length);
-                try (OutputStream outputStream = request.getOutputStream()) { token.check(); outputStream.write(payload); }
+                if (payload != null) {
+                    request.setFixedLengthStreamingMode(payload.length);
+                    try (OutputStream outputStream = request.getOutputStream()) { token.check(); outputStream.write(payload); }
+                }
                 token.check();
                 int status = request.getResponseCode();
                 if (status >= 300 && status < 400) throw new Failure("INVALID_URL");

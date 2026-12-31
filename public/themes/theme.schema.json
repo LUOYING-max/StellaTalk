@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "樱绊自定义主题 v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "id", "name", "mode", "colors", "effect"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+      "not": { "enum": ["light", "dark", "starry", "sakura", "system"] }
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "pattern": "\\S"
+    },
+    "author": { "type": "string", "maxLength": 60 },
+    "mode": { "enum": ["light", "dark"] },
+    "colors": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["background", "text", "accent"],
+      "properties": {
+        "background": { "$ref": "#/$defs/color" },
+        "text": { "$ref": "#/$defs/color" },
+        "accent": { "$ref": "#/$defs/color" },
+        "panel": { "$ref": "#/$defs/color" },
+        "muted": { "$ref": "#/$defs/color" },
+        "onAccent": { "$ref": "#/$defs/color" },
+        "border": { "$ref": "#/$defs/color" },
+        "userBubble": { "$ref": "#/$defs/color" },
+        "assistantBubble": { "$ref": "#/$defs/color" },
+        "sidebar": { "$ref": "#/$defs/color" }
+      }
+    },
+    "effect": { "enum": ["none", "stars", "petals", "moonlight"] },
+    "radius": { "type": "number", "minimum": 0, "maximum": 28 },
+    "background": {
+      "type": "string",
+      "maxLength": 2097152,
+      "pattern": "^(?:|data:(?:image/(?:jpeg|png|webp|gif)|video/(?:mp4|webm));base64,[A-Za-z0-9+/]+={0,2})$",
+      "description": "内嵌静态图、GIF、动态 WebP/APNG、MP4 或 WebM；应用校验 Base64、文件头、解码及完整主题的 2 MiB 限制。视频静音循环，最长60秒。空字符串表示无背景。"
+    }
+  },
+  "$defs": {
+    "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
+  }
+}

@@ -1,0 +1,914 @@
+{
+  "version": 1,
+  "packs": [
+    {
+      "id": "builtin-stickers-1119",
+      "name": "日常基础表情",
+      "description": "69 个日常聊天表情，下载后可离线使用。",
+      "revision": 1,
+      "updatedAt": "2026-11-19T12:00:00Z",
+      "coverUrl": "/media-packs/sticker-packs/builtin-stickers-1119/items/0f97df1ddb867c1aed8a89c972aea2d6631b986a478125c7bba4a185d25e740b.webp",
+      "itemCount": 69,
+      "byteSize": 1539316,
+      "items": [
+        {
+          "id": "basic-01",
+          "name": "基础表情01",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/0f97df1ddb867c1aed8a89c972aea2d6631b986a478125c7bba4a185d25e740b.webp",
+          "mimeType": "image/webp",
+          "byteSize": 19678,
+          "width": 504,
+          "height": 475,
+          "sha256": "0f97df1ddb867c1aed8a89c972aea2d6631b986a478125c7bba4a185d25e740b",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-02",
+          "name": "基础表情02",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/7d763ef39023c8676565f2b85e3dff4915cc370ec1ac78b240d2baf80f91c2fd.webp",
+          "mimeType": "image/webp",
+          "byteSize": 18204,
+          "width": 504,
+          "height": 504,
+          "sha256": "7d763ef39023c8676565f2b85e3dff4915cc370ec1ac78b240d2baf80f91c2fd",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-03",
+          "name": "基础表情03",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/c84262271edf7f75b6b973d4f4711faf0b8bf67bf47985dc6506e007cdeebfc0.webp",
+          "mimeType": "image/webp",
+          "byteSize": 18500,
+          "width": 504,
+          "height": 465,
+          "sha256": "c84262271edf7f75b6b973d4f4711faf0b8bf67bf47985dc6506e007cdeebfc0",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-04",
+          "name": "基础表情04",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/28027f4aad4a605995bfedd4baf509c9c5b8edcdab841e8fe3cd04f733579040.webp",
+          "mimeType": "image/webp",
+          "byteSize": 14636,
+          "width": 480,
+          "height": 504,
+          "sha256": "28027f4aad4a605995bfedd4baf509c9c5b8edcdab841e8fe3cd04f733579040",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-05",
+          "name": "基础表情05",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/77107c024491eda12f89251b5bdda4648eed3d8533a92b47a0bb1dd0978c66ea.webp",
+          "mimeType": "image/webp",
+          "byteSize": 10394,
+          "width": 504,
+          "height": 490,
+          "sha256": "77107c024491eda12f89251b5bdda4648eed3d8533a92b47a0bb1dd0978c66ea",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-06",
+          "name": "基础表情06",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/3967e6b13b1e6a07dffd82147caffa8fbe50614c0c2c14e16b85e7cbccc45411.webp",
+          "mimeType": "image/webp",
+          "byteSize": 6706,
+          "width": 492,
+          "height": 504,
+          "sha256": "3967e6b13b1e6a07dffd82147caffa8fbe50614c0c2c14e16b85e7cbccc45411",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-07",
+          "name": "基础表情07",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/075ca416ee79e77dbc13d983e5a3d12bf314563a23629faa4d6266bd468dd87f.webp",
+          "mimeType": "image/webp",
+          "byteSize": 12674,
+          "width": 283,
+          "height": 504,
+          "sha256": "075ca416ee79e77dbc13d983e5a3d12bf314563a23629faa4d6266bd468dd87f",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-08",
+          "name": "基础表情08",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/27d9b18006261905be6f6c6f1d665c232010f20acab17dc2fb5a00a0b1e5d153.webp",
+          "mimeType": "image/webp",
+          "byteSize": 24118,
+          "width": 504,
+          "height": 437,
+          "sha256": "27d9b18006261905be6f6c6f1d665c232010f20acab17dc2fb5a00a0b1e5d153",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-09",
+          "name": "基础表情09",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/532f9f58cb4a74e929282fcaaf1a16b70d280334b936f53376501bdacc312bc4.webp",
+          "mimeType": "image/webp",
+          "byteSize": 67904,
+          "width": 488,
+          "height": 504,
+          "sha256": "532f9f58cb4a74e929282fcaaf1a16b70d280334b936f53376501bdacc312bc4",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-10",
+          "name": "基础表情10",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/219f87e827c20ba697a2ce61c2b09820326cfd7e0651d20bd353688279ee824f.webp",
+          "mimeType": "image/webp",
+          "byteSize": 33618,
+          "width": 768,
+          "height": 743,
+          "sha256": "219f87e827c20ba697a2ce61c2b09820326cfd7e0651d20bd353688279ee824f",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-11",
+          "name": "基础表情11",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/60001fe76a627225e67e86e9abd17b65377b3a6524e98642b9a43a7a4fd14c0a.webp",
+          "mimeType": "image/webp",
+          "byteSize": 10464,
+          "width": 505,
+          "height": 492,
+          "sha256": "60001fe76a627225e67e86e9abd17b65377b3a6524e98642b9a43a7a4fd14c0a",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-12",
+          "name": "基础表情12",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/87ed071cff5e737ee934fa3dc9fa23e5cf63b3238006efff1ab502d05680b11d.webp",
+          "mimeType": "image/webp",
+          "byteSize": 14250,
+          "width": 468,
+          "height": 422,
+          "sha256": "87ed071cff5e737ee934fa3dc9fa23e5cf63b3238006efff1ab502d05680b11d",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-13",
+          "name": "基础表情13",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/f2610c9daaf1e18ea270a2162caefeda4f7350bfe50bdbe77d46b2dbed1dd3c3.webp",
+          "mimeType": "image/webp",
+          "byteSize": 16248,
+          "width": 488,
+          "height": 505,
+          "sha256": "f2610c9daaf1e18ea270a2162caefeda4f7350bfe50bdbe77d46b2dbed1dd3c3",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-14",
+          "name": "基础表情14",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/b1cab052ad89b327f2b35800ad3cb8643a7406c8867d075428e8c89c79deed81.webp",
+          "mimeType": "image/webp",
+          "byteSize": 10954,
+          "width": 504,
+          "height": 336,
+          "sha256": "b1cab052ad89b327f2b35800ad3cb8643a7406c8867d075428e8c89c79deed81",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-15",
+          "name": "基础表情15",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/cf2a7dc198ba80c56c81d0507671a8c0146dbe6352f1291579afb1a5e7e0cdc0.webp",
+          "mimeType": "image/webp",
+          "byteSize": 29140,
+          "width": 504,
+          "height": 504,
+          "sha256": "cf2a7dc198ba80c56c81d0507671a8c0146dbe6352f1291579afb1a5e7e0cdc0",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-16",
+          "name": "基础表情16",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/457033ddf79db7b1e41877bd21db758ae44327a76451196b22f67fe73da64236.webp",
+          "mimeType": "image/webp",
+          "byteSize": 25048,
+          "width": 500,
+          "height": 504,
+          "sha256": "457033ddf79db7b1e41877bd21db758ae44327a76451196b22f67fe73da64236",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-17",
+          "name": "基础表情17",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/572c36cc0fcc1f2e5c513e6ee828c8552e2a6d37d6614f4d8701b0964d079980.webp",
+          "mimeType": "image/webp",
+          "byteSize": 7060,
+          "width": 360,
+          "height": 292,
+          "sha256": "572c36cc0fcc1f2e5c513e6ee828c8552e2a6d37d6614f4d8701b0964d079980",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-18",
+          "name": "基础表情18",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/3d57ea32eea82ed87a142f48690a9212b4a8a0ed489c64ad0c43f852c3ad6e50.webp",
+          "mimeType": "image/webp",
+          "byteSize": 7532,
+          "width": 360,
+          "height": 345,
+          "sha256": "3d57ea32eea82ed87a142f48690a9212b4a8a0ed489c64ad0c43f852c3ad6e50",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-19",
+          "name": "基础表情19",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/3c9cd97a2755579148d50d43710a35d26bf55ebbf7799c8f095d2256f783acbb.webp",
+          "mimeType": "image/webp",
+          "byteSize": 21672,
+          "width": 504,
+          "height": 504,
+          "sha256": "3c9cd97a2755579148d50d43710a35d26bf55ebbf7799c8f095d2256f783acbb",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-20",
+          "name": "基础表情20",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/4a77873a08a4bb5f9ae9131ddf5eb57aff152311200e466e2f6667bbe0997320.webp",
+          "mimeType": "image/webp",
+          "byteSize": 4134,
+          "width": 256,
+          "height": 256,
+          "sha256": "4a77873a08a4bb5f9ae9131ddf5eb57aff152311200e466e2f6667bbe0997320",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-21",
+          "name": "基础表情21",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/9ec8a5c9d27c9b7376086ea2c56a9c751e1f493c402dc9cb6eba907ebd488077.webp",
+          "mimeType": "image/webp",
+          "byteSize": 8614,
+          "width": 504,
+          "height": 504,
+          "sha256": "9ec8a5c9d27c9b7376086ea2c56a9c751e1f493c402dc9cb6eba907ebd488077",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-22",
+          "name": "基础表情22",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/25ee6019d08f4e60cc5658a7878b8f100efc2bfe6323a06c0b41a02eda74a4b6.webp",
+          "mimeType": "image/webp",
+          "byteSize": 29158,
+          "width": 503,
+          "height": 504,
+          "sha256": "25ee6019d08f4e60cc5658a7878b8f100efc2bfe6323a06c0b41a02eda74a4b6",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-23",
+          "name": "基础表情23",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/95f2917b6062bd2dcf747d5a812815df3f4fd31e08433d037b6615f663af7146.webp",
+          "mimeType": "image/webp",
+          "byteSize": 9046,
+          "width": 493,
+          "height": 504,
+          "sha256": "95f2917b6062bd2dcf747d5a812815df3f4fd31e08433d037b6615f663af7146",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-24",
+          "name": "基础表情24",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/675e021f28129365eec4296224474597087f7d168060487f419b09f3d6236055.webp",
+          "mimeType": "image/webp",
+          "byteSize": 31198,
+          "width": 468,
+          "height": 504,
+          "sha256": "675e021f28129365eec4296224474597087f7d168060487f419b09f3d6236055",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-25",
+          "name": "基础表情25",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/63b3f813504b593c5693c91b91997c4da6a925b31e7f6fe95a41bdf2fa4da05c.webp",
+          "mimeType": "image/webp",
+          "byteSize": 12022,
+          "width": 480,
+          "height": 504,
+          "sha256": "63b3f813504b593c5693c91b91997c4da6a925b31e7f6fe95a41bdf2fa4da05c",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-26",
+          "name": "基础表情26",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/a6eb4cc9c6c972c33ff5f42739b8e5f10d43604c230859698e07df4abb9aa674.webp",
+          "mimeType": "image/webp",
+          "byteSize": 22660,
+          "width": 504,
+          "height": 503,
+          "sha256": "a6eb4cc9c6c972c33ff5f42739b8e5f10d43604c230859698e07df4abb9aa674",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-27",
+          "name": "基础表情27",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/a150866bfd7f8c842666e015caa141a069dc0d3047c25e0ca0f85cf424d03438.webp",
+          "mimeType": "image/webp",
+          "byteSize": 11342,
+          "width": 504,
+          "height": 501,
+          "sha256": "a150866bfd7f8c842666e015caa141a069dc0d3047c25e0ca0f85cf424d03438",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-28",
+          "name": "基础表情28",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/72ad3ecdb83e0d8df3238dec54109b6bcc7b4d127dd20c2a345d989f8c272401.webp",
+          "mimeType": "image/webp",
+          "byteSize": 14432,
+          "width": 360,
+          "height": 373,
+          "sha256": "72ad3ecdb83e0d8df3238dec54109b6bcc7b4d127dd20c2a345d989f8c272401",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-29",
+          "name": "基础表情29",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/007cc2fb3ee03f77f923adb644d292ea833aa756d8d34b19d2edf93477961a2e.webp",
+          "mimeType": "image/webp",
+          "byteSize": 9452,
+          "width": 360,
+          "height": 339,
+          "sha256": "007cc2fb3ee03f77f923adb644d292ea833aa756d8d34b19d2edf93477961a2e",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-30",
+          "name": "基础表情30",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/8164803852c999119688fc29df23b907ae51461e2eda00bcf4ccf749ba40834d.webp",
+          "mimeType": "image/webp",
+          "byteSize": 9868,
+          "width": 504,
+          "height": 482,
+          "sha256": "8164803852c999119688fc29df23b907ae51461e2eda00bcf4ccf749ba40834d",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-31",
+          "name": "基础表情31",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/9cc9c7002114530ea6c9b8a5cfa8b7de64b804b6581c5ccbdd77b1298717785d.webp",
+          "mimeType": "image/webp",
+          "byteSize": 7748,
+          "width": 360,
+          "height": 360,
+          "sha256": "9cc9c7002114530ea6c9b8a5cfa8b7de64b804b6581c5ccbdd77b1298717785d",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-32",
+          "name": "基础表情32",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/0b856045883ec189c528a62d1099791d78f47d122617c0f70fe325eadcc449d8.webp",
+          "mimeType": "image/webp",
+          "byteSize": 4662,
+          "width": 300,
+          "height": 229,
+          "sha256": "0b856045883ec189c528a62d1099791d78f47d122617c0f70fe325eadcc449d8",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-33",
+          "name": "基础表情33",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/f14a140757ae82416cada05e89e285918277962471405aff8d14f7157c96f3b0.webp",
+          "mimeType": "image/webp",
+          "byteSize": 12684,
+          "width": 504,
+          "height": 504,
+          "sha256": "f14a140757ae82416cada05e89e285918277962471405aff8d14f7157c96f3b0",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-34",
+          "name": "基础表情34",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/039fd591b7888e5131fbc235dcd7e1a8ebcf1067ccfbd42755c8b98ac6843b54.webp",
+          "mimeType": "image/webp",
+          "byteSize": 10062,
+          "width": 440,
+          "height": 440,
+          "sha256": "039fd591b7888e5131fbc235dcd7e1a8ebcf1067ccfbd42755c8b98ac6843b54",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-35",
+          "name": "基础表情35",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/eebf001a4b225c4b64ea0cd7a3c6ab1b8c1cacc5bb4adc318492fa684cb1439b.webp",
+          "mimeType": "image/webp",
+          "byteSize": 33952,
+          "width": 504,
+          "height": 504,
+          "sha256": "eebf001a4b225c4b64ea0cd7a3c6ab1b8c1cacc5bb4adc318492fa684cb1439b",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-36",
+          "name": "基础表情36",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/eb4dac920ec65ce5caba7ed88e12374c773c58c16ce363f7a2ab7536424a18fb.webp",
+          "mimeType": "image/webp",
+          "byteSize": 7048,
+          "width": 455,
+          "height": 504,
+          "sha256": "eb4dac920ec65ce5caba7ed88e12374c773c58c16ce363f7a2ab7536424a18fb",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-37",
+          "name": "基础表情37",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/ac3b08ee3691dc0262edf9c12c6db5a3544ef3a28bd8713f0789ea7175129387.webp",
+          "mimeType": "image/webp",
+          "byteSize": 7742,
+          "width": 382,
+          "height": 297,
+          "sha256": "ac3b08ee3691dc0262edf9c12c6db5a3544ef3a28bd8713f0789ea7175129387",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-38",
+          "name": "基础表情38",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/ed7b0f6f559aa28c91247948891092efbcac4dd2d47c2e1a90138befc76ba15e.webp",
+          "mimeType": "image/webp",
+          "byteSize": 17178,
+          "width": 423,
+          "height": 504,
+          "sha256": "ed7b0f6f559aa28c91247948891092efbcac4dd2d47c2e1a90138befc76ba15e",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-39",
+          "name": "基础表情39",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/d5feb41c284de9fb7977176210e9e03491bb20b2e7cffe06d476219fdde2e3f6.webp",
+          "mimeType": "image/webp",
+          "byteSize": 19258,
+          "width": 504,
+          "height": 500,
+          "sha256": "d5feb41c284de9fb7977176210e9e03491bb20b2e7cffe06d476219fdde2e3f6",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-40",
+          "name": "基础表情40",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/d688f3eb2dbf8174254be549a532df8c922317316a1b2bb6158965636b7f976b.webp",
+          "mimeType": "image/webp",
+          "byteSize": 8742,
+          "width": 501,
+          "height": 504,
+          "sha256": "d688f3eb2dbf8174254be549a532df8c922317316a1b2bb6158965636b7f976b",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-41",
+          "name": "基础表情41",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/7e304678799239685493edc2cf2bb6afa60fe62d8426a9ad4c367d4e47a18f52.webp",
+          "mimeType": "image/webp",
+          "byteSize": 13402,
+          "width": 633,
+          "height": 546,
+          "sha256": "7e304678799239685493edc2cf2bb6afa60fe62d8426a9ad4c367d4e47a18f52",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-42",
+          "name": "基础表情42",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/14782c781b48d7cae1865a09b73d33e276604fc1cf140e3223aecd48d0e3a005.webp",
+          "mimeType": "image/webp",
+          "byteSize": 22744,
+          "width": 504,
+          "height": 480,
+          "sha256": "14782c781b48d7cae1865a09b73d33e276604fc1cf140e3223aecd48d0e3a005",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-43",
+          "name": "基础表情43",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/b11402e135fb90ef25a05badcf20c0d6edef861e678271fa7c9439a1d07c2c3f.webp",
+          "mimeType": "image/webp",
+          "byteSize": 15516,
+          "width": 504,
+          "height": 463,
+          "sha256": "b11402e135fb90ef25a05badcf20c0d6edef861e678271fa7c9439a1d07c2c3f",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-44",
+          "name": "基础表情44",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/42f66985cffc5260f3bc2fe29659541da050745221e5e7be2e7dd1b569e27bf8.webp",
+          "mimeType": "image/webp",
+          "byteSize": 14754,
+          "width": 504,
+          "height": 377,
+          "sha256": "42f66985cffc5260f3bc2fe29659541da050745221e5e7be2e7dd1b569e27bf8",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-45",
+          "name": "基础表情45",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/563e14d60b56fa30d168e892390b1e4664d763f0e8e16637c87349ebeb122594.webp",
+          "mimeType": "image/webp",
+          "byteSize": 21420,
+          "width": 504,
+          "height": 479,
+          "sha256": "563e14d60b56fa30d168e892390b1e4664d763f0e8e16637c87349ebeb122594",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-46",
+          "name": "基础表情46",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/9c0c303c7124c88feefbe1f37abdd9c863a44e4b2239696b3001303e195d4bab.webp",
+          "mimeType": "image/webp",
+          "byteSize": 10846,
+          "width": 486,
+          "height": 504,
+          "sha256": "9c0c303c7124c88feefbe1f37abdd9c863a44e4b2239696b3001303e195d4bab",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-47",
+          "name": "基础表情47",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/8dc1cb1be057f67f170e679f7f14df28ba0f8f2b009a474a44904bf00fe581e2.webp",
+          "mimeType": "image/webp",
+          "byteSize": 10582,
+          "width": 384,
+          "height": 330,
+          "sha256": "8dc1cb1be057f67f170e679f7f14df28ba0f8f2b009a474a44904bf00fe581e2",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-48",
+          "name": "基础表情48",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/15cf6872b777e46e83cfb2a090ce1f1894a1eb7c479d9b439d08e7f9e2dfe4d3.webp",
+          "mimeType": "image/webp",
+          "byteSize": 21964,
+          "width": 501,
+          "height": 504,
+          "sha256": "15cf6872b777e46e83cfb2a090ce1f1894a1eb7c479d9b439d08e7f9e2dfe4d3",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-49",
+          "name": "基础表情49",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/69f168e52107e1c8ae21bbc62230df5537d9ba645a2662e3af7555a2b7f6687f.webp",
+          "mimeType": "image/webp",
+          "byteSize": 76260,
+          "width": 750,
+          "height": 750,
+          "sha256": "69f168e52107e1c8ae21bbc62230df5537d9ba645a2662e3af7555a2b7f6687f",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-50",
+          "name": "基础表情50",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/03898400e2bfb8491a7e96bca1f2df5a5a2cc74352eda2b88601bbe12f9dbd6d.webp",
+          "mimeType": "image/webp",
+          "byteSize": 5472,
+          "width": 360,
+          "height": 360,
+          "sha256": "03898400e2bfb8491a7e96bca1f2df5a5a2cc74352eda2b88601bbe12f9dbd6d",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-51",
+          "name": "基础表情51",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/6b063b8c8d6374c4b1ed4de2c009aa23d50b72659c31c40ded4caa928e6bfd36.webp",
+          "mimeType": "image/webp",
+          "byteSize": 4812,
+          "width": 360,
+          "height": 270,
+          "sha256": "6b063b8c8d6374c4b1ed4de2c009aa23d50b72659c31c40ded4caa928e6bfd36",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-52",
+          "name": "基础表情52",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/39386381ec4907245b99fd9292337502a2d207f166e5dc31680c561ea2225dba.webp",
+          "mimeType": "image/webp",
+          "byteSize": 9624,
+          "width": 495,
+          "height": 504,
+          "sha256": "39386381ec4907245b99fd9292337502a2d207f166e5dc31680c561ea2225dba",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-53",
+          "name": "基础表情53",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/03bff3a82e1123da68da1e33259b33a327fa25d1b855391e948c4f141453782d.webp",
+          "mimeType": "image/webp",
+          "byteSize": 13900,
+          "width": 440,
+          "height": 426,
+          "sha256": "03bff3a82e1123da68da1e33259b33a327fa25d1b855391e948c4f141453782d",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-54",
+          "name": "基础表情54",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/fb440aa523d85ea3c57e489e4e32fc641349381d6fcf1ed7615d5cb40a196b99.webp",
+          "mimeType": "image/webp",
+          "byteSize": 15096,
+          "width": 491,
+          "height": 505,
+          "sha256": "fb440aa523d85ea3c57e489e4e32fc641349381d6fcf1ed7615d5cb40a196b99",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-55",
+          "name": "基础表情55",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/0f7be03077fdf0eb390af39625af7ecb0c83c719a423f44aba1045dbb7969cf9.webp",
+          "mimeType": "image/webp",
+          "byteSize": 9602,
+          "width": 360,
+          "height": 360,
+          "sha256": "0f7be03077fdf0eb390af39625af7ecb0c83c719a423f44aba1045dbb7969cf9",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-56",
+          "name": "基础表情56",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/2039daf373cfecc4e0f1e7c7afaa477d8bbd152fd156a8d279041fcaf177d59c.webp",
+          "mimeType": "image/webp",
+          "byteSize": 9956,
+          "width": 504,
+          "height": 453,
+          "sha256": "2039daf373cfecc4e0f1e7c7afaa477d8bbd152fd156a8d279041fcaf177d59c",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-57",
+          "name": "基础表情57",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/bc2ac263d7e6d23f62c781c871bcc040b4ed5ccb9a7829cea30ed2594308e28a.webp",
+          "mimeType": "image/webp",
+          "byteSize": 10228,
+          "width": 450,
+          "height": 504,
+          "sha256": "bc2ac263d7e6d23f62c781c871bcc040b4ed5ccb9a7829cea30ed2594308e28a",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-58",
+          "name": "基础表情58",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/2bf7ed6ff7d48c782b14416033ad13b36b48a70cc25c93cbf0d449e4d233f556.webp",
+          "mimeType": "image/webp",
+          "byteSize": 9992,
+          "width": 455,
+          "height": 504,
+          "sha256": "2bf7ed6ff7d48c782b14416033ad13b36b48a70cc25c93cbf0d449e4d233f556",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-59",
+          "name": "基础表情59",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/1b0f8c76aaf8bff2e1df8bddb2d7d1a875b8b270fd380d0124ac82e4305701aa.webp",
+          "mimeType": "image/webp",
+          "byteSize": 25886,
+          "width": 768,
+          "height": 768,
+          "sha256": "1b0f8c76aaf8bff2e1df8bddb2d7d1a875b8b270fd380d0124ac82e4305701aa",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-60",
+          "name": "基础表情60",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/7c52b2509e741db5e8f4c1f74f1bc36c0bdcf33fe74748910ff77708301ebdf2.webp",
+          "mimeType": "image/webp",
+          "byteSize": 17972,
+          "width": 504,
+          "height": 419,
+          "sha256": "7c52b2509e741db5e8f4c1f74f1bc36c0bdcf33fe74748910ff77708301ebdf2",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-61",
+          "name": "基础表情61",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/855ae056f6dbecb29cc2a8455a71f02659bb5015d3d34d61e5c78384b33666a8.gif",
+          "mimeType": "image/gif",
+          "byteSize": 457636,
+          "width": 96,
+          "height": 96,
+          "sha256": "855ae056f6dbecb29cc2a8455a71f02659bb5015d3d34d61e5c78384b33666a8",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-62",
+          "name": "基础表情62",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/3f60c6ca259677a4ea5aff13ae6e21fd4e8641dccadd895acbcf67c2d296e196.webp",
+          "mimeType": "image/webp",
+          "byteSize": 10876,
+          "width": 576,
+          "height": 573,
+          "sha256": "3f60c6ca259677a4ea5aff13ae6e21fd4e8641dccadd895acbcf67c2d296e196",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-63",
+          "name": "基础表情63",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/a21a6e5400ee5cb2743ca0e43ecd977729f47e6bd364a7664665bc788515d841.webp",
+          "mimeType": "image/webp",
+          "byteSize": 3016,
+          "width": 198,
+          "height": 128,
+          "sha256": "a21a6e5400ee5cb2743ca0e43ecd977729f47e6bd364a7664665bc788515d841",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-64",
+          "name": "基础表情64",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/58f398b4945386fd641a82e844a543e8e10f147a721f377d910166c5d926487f.webp",
+          "mimeType": "image/webp",
+          "byteSize": 7210,
+          "width": 500,
+          "height": 504,
+          "sha256": "58f398b4945386fd641a82e844a543e8e10f147a721f377d910166c5d926487f",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-65",
+          "name": "基础表情65",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/e9c5810a316f9f180818218d4acdc17ff6d22145d76bef562d902228c0dafc73.webp",
+          "mimeType": "image/webp",
+          "byteSize": 7258,
+          "width": 504,
+          "height": 499,
+          "sha256": "e9c5810a316f9f180818218d4acdc17ff6d22145d76bef562d902228c0dafc73",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-66",
+          "name": "基础表情66",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/6e113b52e0e5e01fca17e1ad99c3cdc6d742ae5f341d760c89edf6e7996d2a52.webp",
+          "mimeType": "image/webp",
+          "byteSize": 12756,
+          "width": 504,
+          "height": 320,
+          "sha256": "6e113b52e0e5e01fca17e1ad99c3cdc6d742ae5f341d760c89edf6e7996d2a52",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-67",
+          "name": "基础表情67",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/3650fa63c365ef849c48e30a207dc41dc43b88b918fc644059e4de3d759008ed.webp",
+          "mimeType": "image/webp",
+          "byteSize": 20338,
+          "width": 373,
+          "height": 504,
+          "sha256": "3650fa63c365ef849c48e30a207dc41dc43b88b918fc644059e4de3d759008ed",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-68",
+          "name": "基础表情68",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/c8fcd736b05c89615c2f0d46404f02dc4be44eba757be28973a8001188558bcd.webp",
+          "mimeType": "image/webp",
+          "byteSize": 9580,
+          "width": 504,
+          "height": 388,
+          "sha256": "c8fcd736b05c89615c2f0d46404f02dc4be44eba757be28973a8001188558bcd",
+          "tags": [
+            "基础表情"
+          ]
+        },
+        {
+          "id": "basic-69",
+          "name": "基础表情69",
+          "url": "/media-packs/sticker-packs/builtin-stickers-1119/items/64bb9b6deb0f28b9f4d74e42be416bdba6a4f2fc48df9a2679535c278d5c626a.webp",
+          "mimeType": "image/webp",
+          "byteSize": 10816,
+          "width": 280,
+          "height": 280,
+          "sha256": "64bb9b6deb0f28b9f4d74e42be416bdba6a4f2fc48df9a2679535c278d5c626a",
+          "tags": [
+            "基础表情"
+          ]
+        }
+      ]
+    }
+  ]
+}

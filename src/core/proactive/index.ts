@@ -10,7 +10,15 @@ import {
 } from "../auth/session";
 import { synchronizePrivateVault } from "../account/private-vault";
 import { chatRuntime, getEphemeralMessages } from "../network/chat";
-import { showTaskCompletionNotification } from "../platform/notifications";
+import { isConversationBeingRead } from "../network/conversation-reading";
+import {
+  backgroundNotificationGuard,
+  isApplicationVisible,
+} from "../platform/app-visibility";
+import {
+  showTaskCompletionNotification,
+  systemNotificationId,
+} from "../platform/notifications";
 import { DATA_REPLACEMENT_KEY } from "../security/runtime";
 import {
   syncProactiveNative,
@@ -31,7 +39,6 @@ export const proactiveState = reactive({
   loading: false,
   error: "",
   nativeError: "",
-  incoming: undefined as ProactiveInboxMessage | undefined,
 });
 const endpoint = "/me/proactive";
 const nativeApiRoot = (
@@ -41,7 +48,6 @@ type Scope = { userId: string; token: string };
 let stateOwner = "";
 let policyRevision = 0;
 let pollNow: (() => void) | undefined;
-let bannerTimer: ReturnType<typeof setTimeout> | undefined;
 
 function scope(): Scope {
   const userId = authState.user?.id;
@@ -56,7 +62,6 @@ function scope(): Scope {
   if (stateOwner !== userId) {
     stateOwner = userId;
     proactiveState.policies = [];
-    dismissIncomingMessage();
   }
   return { userId, token };
 }
@@ -336,17 +341,6 @@ export async function rollProactivePolicy(conversationId: string) {
   return policy;
 }
 
-export function dismissIncomingMessage() {
-  clearTimeout(bannerTimer);
-  proactiveState.incoming = undefined;
-}
-export async function openIncomingMessage(router: Router) {
-  const message = proactiveState.incoming;
-  if (!message) return;
-  dismissIncomingMessage();
-  await router.push(`/chats/${encodeURIComponent(message.conversationId)}`);
-}
-
 const activitySignatures = new Map<string, string>();
 async function sendActivity(
   conversationId: string,
@@ -456,10 +450,10 @@ export async function importProactiveInbox(
             unread:
               conversation.unread ||
               (!source.readAt && conversation.id !== visibleConversationId),
+            unreadRevision: (conversation.unreadRevision ?? 0) + 1,
           });
           await tables.settings.put({ key: marker, value: true });
         }
-        await tables.settings.put({ key: notice, value: true });
         imported.push({ message, fresh: !seen });
       }
       assertScope(current);
@@ -472,21 +466,48 @@ export function startProactiveService(
   router: Router,
 ): (clearNative?: boolean) => void {
   const current = scope();
+  const noticeSettings = db.settings;
   let stopped = false;
   let polling = false;
   let again = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let activityTimer: ReturnType<typeof setTimeout> | undefined;
   let lastActivitySync = 0;
+  let lastPolicySync: number | undefined;
   const valid = () =>
     !stopped &&
     authState.user?.id === current.userId &&
-    authState.accessToken === current.token;
-  const visibleChat = () =>
+    authState.accessToken === current.token &&
+    activeAccountId() === current.userId;
+  async function acknowledge(
+    messages: ProactiveInboxMessage[],
+    notificationIds?: number[],
+  ) {
+    if (!messages.length || !valid()) return;
+    await noticeSettings.bulkPut(
+      messages.map((message) => ({
+        key: `proactive:notice:${message.id}`,
+        value: true,
+      })),
+    );
+    if (!valid()) return;
+    await markProactiveNativeSeen(
+      current.userId,
+      messages.map((message) => message.id),
+      ...(notificationIds ? [notificationIds] : []),
+    ).catch(() => undefined);
+  }
+  const activeChat = () =>
     !document.hidden &&
     /^\/chats\/[^/]+(?:\/stickers\/\w+)?$/.test(router.currentRoute.value.path)
       ? String(router.currentRoute.value.params.id ?? "")
       : "";
+  const readChat = () => {
+    const conversationId = activeChat();
+    return conversationId && isConversationBeingRead(conversationId)
+      ? conversationId
+      : "";
+  };
   async function syncActivities(force = false) {
     if (!valid()) return;
     for (const policy of proactiveState.policies.filter(
@@ -500,7 +521,7 @@ export function startProactiveService(
       if (!valid()) return;
       // Opening a chat or an in-flight generation is a short, renewable busy lease.
       const busy =
-        visibleChat() === (local?.id ?? policy.conversationId) ||
+        activeChat() === (local?.id ?? policy.conversationId) ||
         Boolean(chatRuntime.active[local?.id ?? policy.conversationId]);
       await sendActivity(
         policy.conversationId,
@@ -518,14 +539,9 @@ export function startProactiveService(
     }
     clearTimeout(timer);
     polling = true;
-    let delay = document.hidden ? 60000 : 15000;
+    let delay = document.hidden ? 15000 : 5000;
     try {
-      await loadProactivePolicies();
-      if (!valid()) return;
-      if (Date.now() - lastActivitySync >= 60000) {
-        await syncActivities(true);
-        lastActivitySync = Date.now();
-      }
+      // Receive and save messages before settings or activity requests can delay them.
       const response = await authenticatedAccountRequest<unknown[]>(
         `${endpoint}/inbox`,
       );
@@ -537,16 +553,7 @@ export function startProactiveService(
         await readProactiveNativeSeen(current.userId).catch(() => []),
       );
       if (!valid()) return;
-      const imported = await importProactiveInbox(
-        inbox,
-        current,
-        visibleChat(),
-      );
-      if (!valid()) return;
-      await markProactiveNativeSeen(
-        current.userId,
-        imported.map((item) => item.message.id),
-      ).catch(() => undefined);
+      const imported = await importProactiveInbox(inbox, current, readChat());
       if (!valid()) return;
       if (imported.some((item) => item.fresh))
         window.dispatchEvent(new Event("stellatalk:changed"));
@@ -560,53 +567,108 @@ export function startProactiveService(
           await router.replace(
             `/chats/${encodeURIComponent(message.conversationId)}`,
           );
-        if (!message.readAt && visibleChat() === message.conversationId)
+        if (!message.readAt && readChat() === message.conversationId)
           await authenticatedAccountRequest(
             `${endpoint}/inbox/${encodeURIComponent(message.id)}/read`,
             { method: "POST" },
           );
       }
-      const alertable = imported.filter(({ message, fresh }) => {
+      // Local policy changes update reactive state immediately. Refresh remote
+      // settings separately from the faster inbox cadence, and keep notices
+      // pending if a required refresh fails rather than using stale rules.
+      if (
+        lastPolicySync === undefined ||
+        Date.now() - lastPolicySync >= 60000
+      ) {
+        await loadProactivePolicies();
+        if (!valid()) return;
+        lastPolicySync = Date.now();
+      }
+      const canNotify = (message: ProactiveInboxMessage) => {
         const policy = proactiveState.policies.find(
           (item) => item.personaId === message.personaId,
         );
         return (
-          fresh &&
+          valid() &&
+          !isApplicationVisible() &&
           !nativeSeen.has(message.id) &&
           !message.readAt &&
           message.notificationsEnabled &&
-          policy?.enabled &&
+          policy?.enabled === true &&
           policy.notificationsEnabled &&
           !inQuietHours(policy) &&
-          visibleChat() !== message.conversationId &&
+          readChat() !== message.conversationId &&
           Date.now() - message.createdAt < 86400000
         );
-      });
+      };
+      const alertable = imported.filter(
+        ({ message, fresh }) => fresh && canNotify(message),
+      );
       if (!valid()) return;
-      if (!document.hidden && alertable.length) {
-        clearTimeout(bannerTimer);
-        proactiveState.incoming = alertable.at(-1)!.message;
-        bannerTimer = setTimeout(dismissIncomingMessage, 8000);
-      } else if (document.hidden) {
-        for (const { message } of alertable.slice(-3)) {
-          if (!valid()) return;
-          await showTaskCompletionNotification(
-            "主动来信",
-            `proactive-${message.id}`,
-            message.conversationId,
-            {
-              senderName: message.senderName,
-              avatar: message.avatar,
-              content: message.content,
-            },
-          );
+      const alertIds = new Set(alertable.map(({ message }) => message.id));
+      await acknowledge(
+        imported
+          .filter(({ message }) => !alertIds.has(message.id))
+          .map(({ message }) => message),
+      );
+      const byConversation = new Map<string, ProactiveInboxMessage[]>();
+      for (const { message } of alertable) {
+        const messages = byConversation.get(message.conversationId) ?? [];
+        messages.push(message);
+        byConversation.set(message.conversationId, messages);
+      }
+      const deliveries = [...byConversation.values()]
+        .map((messages) => ({
+          messages,
+          newest: messages.reduce((latest, message) =>
+            message.createdAt >= latest.createdAt ? message : latest,
+          ),
+        }))
+        .sort((left, right) => right.newest.createdAt - left.newest.createdAt)
+        .slice(0, 3);
+      let notificationFailed = false;
+      for (const { messages, newest: message } of deliveries) {
+        if (!valid()) return;
+        const background = backgroundNotificationGuard();
+        if (!canNotify(message)) {
+          await acknowledge(messages);
+          continue;
         }
+        const source = inbox.find((item) => item.id === message.id)!;
+        const notificationKey = `proactive:${current.userId}:${source.conversationId}`;
+        const shown = await showTaskCompletionNotification(
+          "主动来信",
+          notificationKey,
+          message.conversationId,
+          {
+            senderName: message.senderName,
+            avatar: message.avatar,
+            content: message.content,
+          },
+          () => canNotify(message) && background(),
+        );
+        if (!valid()) return;
+        if (shown)
+          await acknowledge(messages, [systemNotificationId(notificationKey)]);
+        else if (!canNotify(message) || !background())
+          await acknowledge(messages);
+        else notificationFailed = true;
+      }
+      const notificationError =
+        "系统通知未发送，请检查通知权限；来信已保存在聊天中。";
+      if (notificationFailed) proactiveState.nativeError = notificationError;
+      else if (proactiveState.nativeError === notificationError)
+        proactiveState.nativeError = "";
+      proactiveState.error = "";
+      if (Date.now() - lastActivitySync >= 60000) {
+        lastActivitySync = Date.now();
+        void syncActivities(true).catch(() => undefined);
       }
     } catch (cause) {
       if (valid())
         proactiveState.error =
           cause instanceof Error ? cause.message : "主动来信暂未同步。";
-      delay = 60000;
+      delay = document.hidden ? 30000 : 15000;
     } finally {
       polling = false;
       if (valid()) {
@@ -642,7 +704,6 @@ export function startProactiveService(
     stopped = true;
     clearTimeout(timer);
     clearTimeout(activityTimer);
-    dismissIncomingMessage();
     stopWatch();
     stopRouteWatch();
     activitySignatures.clear();

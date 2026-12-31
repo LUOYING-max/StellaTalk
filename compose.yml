@@ -1,0 +1,38 @@
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: stellatalk
+      MYSQL_USER: stellatalk
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Run node scripts/init-local.mjs}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Run node scripts/init-local.mjs}
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - stellatalk-mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", 'MYSQL_PWD="$$MYSQL_ROOT_PASSWORD" mysqladmin ping -h 127.0.0.1 -u root']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build:
+      context: ./backend
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      DB_URL: jdbc:mysql://mysql:3306/stellatalk?useUnicode=true&characterEncoding=UTF-8&serverTimezone=UTC
+      DB_USERNAME: stellatalk
+      DB_PASSWORD: ${DB_PASSWORD:?Run node scripts/init-local.mjs}
+      AUTH_CODE_PEPPER: ${AUTH_CODE_PEPPER:?Run node scripts/init-local.mjs}
+      MAIL_MODE: console
+      VAULT_ENCRYPTION_KEY: ${VAULT_ENCRYPTION_KEY:?Run node scripts/init-local.mjs}
+      CORS_ALLOWED_ORIGINS: http://localhost:4173,http://127.0.0.1:4173
+    ports:
+      - "127.0.0.1:8080:8080"
+
+volumes:
+  stellatalk-mysql:

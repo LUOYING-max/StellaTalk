@@ -1,0 +1,2728 @@
+{
+  "version": 1,
+  "packs": [
+    {
+      "id": "character-dusk-star",
+      "name": "暮星",
+      "description": "暮星的日常、出游与心情记录",
+      "items": [
+        {
+          "id": "image-train-window",
+          "kind": "image",
+          "name": "夜车窗边",
+          "category": "出行",
+          "tags": [
+            "火车",
+            "夜景",
+            "窗边",
+            "想你"
+          ],
+          "url": "/media-packs/character-dusk-star/images/train-window.webp"
+        },
+        {
+          "id": "image-breakfast",
+          "kind": "image",
+          "name": "早餐做好了",
+          "category": "美食",
+          "tags": [
+            "早餐",
+            "早安",
+            "吃饭"
+          ],
+          "url": "/media-packs/character-dusk-star/images/breakfast.webp"
+        },
+        {
+          "id": "image-notes-plan",
+          "kind": "image",
+          "name": "忙里偷闲摸个鱼",
+          "category": "学习工作",
+          "tags": [
+            "摸鱼",
+            "偷懒",
+            "工作",
+            "休息",
+            "上班"
+          ],
+          "url": "/media-packs/character-dusk-star/images/notes-plan.webp"
+        },
+        {
+          "id": "image-forest-stream",
+          "kind": "image",
+          "name": "林间溪水",
+          "category": "自然季节",
+          "tags": [
+            "森林",
+            "溪水",
+            "自然",
+            "放松",
+            "风景"
+          ],
+          "url": "/media-packs/character-dusk-star/images/forest-stream.webp"
+        },
+        {
+          "id": "image-game-night",
+          "kind": "image",
+          "name": "今晚玩游戏",
+          "category": "休闲爱好",
+          "tags": [
+            "游戏",
+            "周末",
+            "娱乐",
+            "陪你"
+          ],
+          "url": "/media-packs/character-dusk-star/images/game-night.webp"
+        },
+        {
+          "id": "image-puzzle",
+          "kind": "image",
+          "name": "公园慢跑",
+          "category": "休闲爱好",
+          "tags": [
+            "运动",
+            "跑步",
+            "慢跑",
+            "锻炼",
+            "健身"
+          ],
+          "url": "/media-packs/character-dusk-star/images/puzzle.webp"
+        },
+        {
+          "id": "image-miss-you",
+          "kind": "image",
+          "name": "有一点想念你",
+          "category": "情绪陪伴",
+          "tags": [
+            "想你",
+            "想念",
+            "思念",
+            "晚上",
+            "等待",
+            "孤单",
+            "孤独"
+          ],
+          "url": "/media-packs/character-dusk-star/images/miss-you.webp"
+        },
+        {
+          "id": "image-bedtime",
+          "kind": "image",
+          "name": "晚安好梦",
+          "category": "问候作息",
+          "tags": [
+            "晚安",
+            "睡觉",
+            "睡着",
+            "好梦",
+            "困了"
+          ],
+          "url": "/media-packs/character-dusk-star/images/bedtime.webp"
+        },
+        {
+          "id": "sticker-hello",
+          "kind": "sticker",
+          "name": "你好呀",
+          "category": "问候",
+          "tags": [
+            "你好",
+            "在吗",
+            "见面",
+            "热情"
+          ],
+          "url": "/media-packs/character-dusk-star/stickers/hello.webp?v=943cde406614"
+        },
+        {
+          "id": "sticker-thanks",
+          "kind": "sticker",
+          "name": "谢谢",
+          "category": "问候",
+          "tags": [
+            "谢谢",
+            "感谢",
+            "感动"
+          ],
+          "url": "/media-packs/character-dusk-star/stickers/thanks.webp?v=f6cc8cba864d"
+        },
+        {
+          "id": "sticker-hug",
+          "kind": "sticker",
+          "name": "抱抱",
+          "category": "亲密",
+          "tags": [
+            "抱抱",
+            "安慰",
+            "陪伴"
+          ],
+          "url": "/media-packs/character-dusk-star/stickers/hug.webp?v=b96108d92799"
+        },
+        {
+          "id": "sticker-miss",
+          "kind": "sticker",
+          "name": "想你啦",
+          "category": "亲密",
+          "tags": [
+            "想你",
+            "想念",
+            "思念",
+            "等待",
+            "孤单"
+          ],
+          "url": "/media-packs/character-dusk-star/stickers/miss.webp?v=405f001e80e5"
+        },
+        {
+          "id": "sticker-happy",
+          "kind": "sticker",
+          "name": "开心",
+          "category": "情绪",
+          "tags": [
+            "开心",
+            "高兴",
+            "快乐"
+          ],
+          "url": "/media-packs/character-dusk-star/stickers/happy.webp?v=c2e2bcc546be"
+        },
+        {
+          "id": "sticker-sad",
+          "kind": "sticker",
+          "name": "委屈",
+          "category": "情绪",
+          "tags": [
+            "委屈",
+            "难过",
+            "安慰",
+            "伤心"
+          ],
+          "url": "/media-packs/character-dusk-star/stickers/sad.webp?v=6b7a52ab2d60"
+        }
+      ]
+    },
+    {
+      "id": "character-crystal-cat",
+      "name": "紫晶",
+      "description": "紫晶的日常、出游与心情记录",
+      "items": [
+        {
+          "id": "image-train-window",
+          "kind": "image",
+          "name": "夜车窗边",
+          "category": "出行",
+          "tags": [
+            "火车",
+            "夜景",
+            "窗边",
+            "想你"
+          ],
+          "url": "/media-packs/character-crystal-cat/images/train-window.webp"
+        },
+        {
+          "id": "image-breakfast",
+          "kind": "image",
+          "name": "早餐做好了",
+          "category": "美食",
+          "tags": [
+            "早餐",
+            "早安",
+            "吃饭"
+          ],
+          "url": "/media-packs/character-crystal-cat/images/breakfast.webp"
+        },
+        {
+          "id": "image-notes-plan",
+          "kind": "image",
+          "name": "忙里偷闲摸个鱼",
+          "category": "学习工作",
+          "tags": [
+            "摸鱼",
+            "偷懒",
+            "工作",
+            "休息",
+            "上班"
+          ],
+          "url": "/media-packs/character-crystal-cat/images/notes-plan.webp"
+        },
+        {
+          "id": "image-forest-stream",
+          "kind": "image",
+          "name": "林间溪水",
+          "category": "自然季节",
+          "tags": [
+            "森林",
+            "溪水",
+            "自然",
+            "放松",
+            "风景"
+          ],
+          "url": "/media-packs/character-crystal-cat/images/forest-stream.webp"
+        },
+        {
+          "id": "image-game-night",
+          "kind": "image",
+          "name": "今晚玩游戏",
+          "category": "休闲爱好",
+          "tags": [
+            "游戏",
+            "周末",
+            "娱乐",
+            "陪你"
+          ],
+          "url": "/media-packs/character-crystal-cat/images/game-night.webp"
+        },
+        {
+          "id": "image-puzzle",
+          "kind": "image",
+          "name": "公园慢跑",
+          "category": "休闲爱好",
+          "tags": [
+            "运动",
+            "跑步",
+            "慢跑",
+            "锻炼",
+            "健身"
+          ],
+          "url": "/media-packs/character-crystal-cat/images/puzzle.webp"
+        },
+        {
+          "id": "image-cheer-up",
+          "kind": "image",
+          "name": "热情满满来见你",
+          "category": "情绪陪伴",
+          "tags": [
+            "热情",
+            "热烈",
+            "欢迎",
+            "兴奋",
+            "加油",
+            "活力",
+            "开心"
+          ],
+          "url": "/media-packs/character-crystal-cat/images/cheer-up.webp"
+        },
+        {
+          "id": "image-miss-you",
+          "kind": "image",
+          "name": "有一点想念你",
+          "category": "情绪陪伴",
+          "tags": [
+            "想你",
+            "想念",
+            "思念",
+            "晚上",
+            "等待",
+            "孤单",
+            "孤独"
+          ],
+          "url": "/media-packs/character-crystal-cat/images/miss-you.webp"
+        },
+        {
+          "id": "image-relieved",
+          "kind": "image",
+          "name": "伤心时的眼泪",
+          "category": "情绪陪伴",
+          "tags": [
+            "伤心",
+            "难过",
+            "哭泣",
+            "低落",
+            "委屈",
+            "安慰"
+          ],
+          "url": "/media-packs/character-crystal-cat/images/relieved.webp"
+        },
+        {
+          "id": "sticker-hello",
+          "kind": "sticker",
+          "name": "你好呀",
+          "category": "问候",
+          "tags": [
+            "你好",
+            "在吗",
+            "见面",
+            "热情"
+          ],
+          "url": "/media-packs/character-crystal-cat/stickers/hello.webp?v=2f1f5cce5b9c"
+        },
+        {
+          "id": "sticker-thanks",
+          "kind": "sticker",
+          "name": "谢谢",
+          "category": "问候",
+          "tags": [
+            "谢谢",
+            "感谢",
+            "感动"
+          ],
+          "url": "/media-packs/character-crystal-cat/stickers/thanks.webp?v=98483317a546"
+        },
+        {
+          "id": "sticker-hug",
+          "kind": "sticker",
+          "name": "抱抱",
+          "category": "亲密",
+          "tags": [
+            "抱抱",
+            "安慰",
+            "陪伴"
+          ],
+          "url": "/media-packs/character-crystal-cat/stickers/hug.webp?v=e1989de64bb5"
+        },
+        {
+          "id": "sticker-miss",
+          "kind": "sticker",
+          "name": "想你啦",
+          "category": "亲密",
+          "tags": [
+            "想你",
+            "想念",
+            "思念",
+            "等待",
+            "孤单"
+          ],
+          "url": "/media-packs/character-crystal-cat/stickers/miss.webp?v=f92016ef67db"
+        },
+        {
+          "id": "sticker-happy",
+          "kind": "sticker",
+          "name": "开心",
+          "category": "情绪",
+          "tags": [
+            "开心",
+            "高兴",
+            "快乐"
+          ],
+          "url": "/media-packs/character-crystal-cat/stickers/happy.webp?v=119653a8c644"
+        },
+        {
+          "id": "sticker-sad",
+          "kind": "sticker",
+          "name": "委屈",
+          "category": "情绪",
+          "tags": [
+            "委屈",
+            "难过",
+            "安慰",
+            "伤心"
+          ],
+          "url": "/media-packs/character-crystal-cat/stickers/sad.webp?v=aa8da2a40abf"
+        }
+      ]
+    },
+    {
+      "id": "character-frost-dragon",
+      "name": "霜珑",
+      "description": "霜珑的日常、出游与心情记录",
+      "items": [
+        {
+          "id": "image-train-window",
+          "kind": "image",
+          "name": "夜车窗边",
+          "category": "出行",
+          "tags": [
+            "火车",
+            "夜景",
+            "窗边",
+            "想你"
+          ],
+          "url": "/media-packs/character-frost-dragon/images/train-window.webp"
+        },
+        {
+          "id": "image-breakfast",
+          "kind": "image",
+          "name": "早餐做好了",
+          "category": "美食",
+          "tags": [
+            "早餐",
+            "早安",
+            "吃饭"
+          ],
+          "url": "/media-packs/character-frost-dragon/images/breakfast.webp"
+        },
+        {
+          "id": "image-forest-stream",
+          "kind": "image",
+          "name": "林间溪水",
+          "category": "自然季节",
+          "tags": [
+            "森林",
+            "溪水",
+            "自然",
+            "放松",
+            "风景"
+          ],
+          "url": "/media-packs/character-frost-dragon/images/forest-stream.webp"
+        },
+        {
+          "id": "image-game-night",
+          "kind": "image",
+          "name": "今晚玩游戏",
+          "category": "休闲爱好",
+          "tags": [
+            "游戏",
+            "周末",
+            "娱乐",
+            "陪你"
+          ],
+          "url": "/media-packs/character-frost-dragon/images/game-night.webp"
+        },
+        {
+          "id": "image-puzzle",
+          "kind": "image",
+          "name": "公园慢跑",
+          "category": "休闲爱好",
+          "tags": [
+            "运动",
+            "跑步",
+            "慢跑",
+            "锻炼",
+            "健身"
+          ],
+          "url": "/media-packs/character-frost-dragon/images/puzzle.webp"
+        },
+        {
+          "id": "image-cheer-up",
+          "kind": "image",
+          "name": "热情满满来见你",
+          "category": "情绪陪伴",
+          "tags": [
+            "热情",
+            "热烈",
+            "欢迎",
+            "兴奋",
+            "加油",
+            "活力",
+            "开心"
+          ],
+          "url": "/media-packs/character-frost-dragon/images/cheer-up.webp"
+        },
+        {
+          "id": "image-miss-you",
+          "kind": "image",
+          "name": "有一点想念你",
+          "category": "情绪陪伴",
+          "tags": [
+            "想你",
+            "想念",
+            "思念",
+            "晚上",
+            "等待",
+            "孤单",
+            "孤独"
+          ],
+          "url": "/media-packs/character-frost-dragon/images/miss-you.webp"
+        },
+        {
+          "id": "image-relieved",
+          "kind": "image",
+          "name": "伤心时的眼泪",
+          "category": "情绪陪伴",
+          "tags": [
+            "伤心",
+            "难过",
+            "哭泣",
+            "低落",
+            "委屈",
+            "安慰"
+          ],
+          "url": "/media-packs/character-frost-dragon/images/relieved.webp"
+        },
+        {
+          "id": "sticker-hello",
+          "kind": "sticker",
+          "name": "你好呀",
+          "category": "问候",
+          "tags": [
+            "你好",
+            "在吗",
+            "见面",
+            "热情"
+          ],
+          "url": "/media-packs/character-frost-dragon/stickers/hello.webp?v=901ece470a01"
+        },
+        {
+          "id": "sticker-thanks",
+          "kind": "sticker",
+          "name": "谢谢",
+          "category": "问候",
+          "tags": [
+            "谢谢",
+            "感谢",
+            "感动"
+          ],
+          "url": "/media-packs/character-frost-dragon/stickers/thanks.webp?v=83d5e6dd96cc"
+        },
+        {
+          "id": "sticker-hug",
+          "kind": "sticker",
+          "name": "抱抱",
+          "category": "亲密",
+          "tags": [
+            "抱抱",
+            "安慰",
+            "陪伴"
+          ],
+          "url": "/media-packs/character-frost-dragon/stickers/hug.webp?v=55d5e84b3945"
+        },
+        {
+          "id": "sticker-miss",
+          "kind": "sticker",
+          "name": "想你啦",
+          "category": "亲密",
+          "tags": [
+            "想你",
+            "想念",
+            "思念",
+            "等待",
+            "孤单"
+          ],
+          "url": "/media-packs/character-frost-dragon/stickers/miss.webp?v=9609910cb217"
+        },
+        {
+          "id": "sticker-happy",
+          "kind": "sticker",
+          "name": "开心",
+          "category": "情绪",
+          "tags": [
+            "开心",
+            "高兴",
+            "快乐"
+          ],
+          "url": "/media-packs/character-frost-dragon/stickers/happy.webp?v=fca3d2aebe62"
+        },
+        {
+          "id": "sticker-sad",
+          "kind": "sticker",
+          "name": "委屈",
+          "category": "情绪",
+          "tags": [
+            "委屈",
+            "难过",
+            "安慰",
+            "伤心"
+          ],
+          "url": "/media-packs/character-frost-dragon/stickers/sad.webp?v=b478dfa0d93b"
+        }
+      ]
+    },
+    {
+      "id": "character-crimson-moon",
+      "name": "绯月",
+      "description": "绯月的日常、出游与心情记录",
+      "items": [
+        {
+          "id": "image-train-window",
+          "kind": "image",
+          "name": "夜车窗边",
+          "category": "出行",
+          "tags": [
+            "火车",
+            "夜景",
+            "窗边",
+            "想你"
+          ],
+          "url": "/media-packs/character-crimson-moon/images/train-window.webp"
+        },
+        {
+          "id": "image-breakfast",
+          "kind": "image",
+          "name": "早餐做好了",
+          "category": "美食",
+          "tags": [
+            "早餐",
+            "早安",
+            "吃饭"
+          ],
+          "url": "/media-packs/character-crimson-moon/images/breakfast.webp"
+        },
+        {
+          "id": "image-notes-plan",
+          "kind": "image",
+          "name": "忙里偷闲摸个鱼",
+          "category": "学习工作",
+          "tags": [
+            "摸鱼",
+            "偷懒",
+            "工作",
+            "休息",
+            "上班"
+          ],
+          "url": "/media-packs/character-crimson-moon/images/notes-plan.webp"
+        },
+        {
+          "id": "image-forest-stream",
+          "kind": "image",
+          "name": "林间溪水",
+          "category": "自然季节",
+          "tags": [
+            "森林",
+            "溪水",
+            "自然",
+            "放松",
+            "风景"
+          ],
+          "url": "/media-packs/character-crimson-moon/images/forest-stream.webp"
+        },
+        {
+          "id": "image-puzzle",
+          "kind": "image",
+          "name": "公园慢跑",
+          "category": "休闲爱好",
+          "tags": [
+            "运动",
+            "跑步",
+            "慢跑",
+            "锻炼",
+            "健身"
+          ],
+          "url": "/media-packs/character-crimson-moon/images/puzzle.webp"
+        },
+        {
+          "id": "image-cheer-up",
+          "kind": "image",
+          "name": "热情满满来见你",
+          "category": "情绪陪伴",
+          "tags": [
+            "热情",
+            "热烈",
+            "欢迎",
+            "兴奋",
+            "加油",
+            "活力",
+            "开心"
+          ],
+          "url": "/media-packs/character-crimson-moon/images/cheer-up.webp"
+        },
+        {
+          "id": "image-miss-you",
+          "kind": "image",
+          "name": "有一点想念你",
+          "category": "情绪陪伴",
+          "tags": [
+            "想你",
+            "想念",
+            "思念",
+            "晚上",
+            "等待",
+            "孤单",
+            "孤独"
+          ],
+          "url": "/media-packs/character-crimson-moon/images/miss-you.webp"
+        },
+        {
+          "id": "image-relieved",
+          "kind": "image",
+          "name": "伤心时的眼泪",
+          "category": "情绪陪伴",
+          "tags": [
+            "伤心",
+            "难过",
+            "哭泣",
+            "低落",
+            "委屈",
+            "安慰"
+          ],
+          "url": "/media-packs/character-crimson-moon/images/relieved.webp"
+        },
+        {
+          "id": "image-bedtime",
+          "kind": "image",
+          "name": "晚安好梦",
+          "category": "问候作息",
+          "tags": [
+            "晚安",
+            "睡觉",
+            "睡着",
+            "好梦",
+            "困了"
+          ],
+          "url": "/media-packs/character-crimson-moon/images/bedtime.webp"
+        },
+        {
+          "id": "sticker-hello",
+          "kind": "sticker",
+          "name": "你好呀",
+          "category": "问候",
+          "tags": [
+            "你好",
+            "在吗",
+            "见面",
+            "热情"
+          ],
+          "url": "/media-packs/character-crimson-moon/stickers/hello.webp?v=79280f8421e8"
+        },
+        {
+          "id": "sticker-thanks",
+          "kind": "sticker",
+          "name": "谢谢",
+          "category": "问候",
+          "tags": [
+            "谢谢",
+            "感谢",
+            "感动"
+          ],
+          "url": "/media-packs/character-crimson-moon/stickers/thanks.webp?v=3a4451ea2a40"
+        },
+        {
+          "id": "sticker-hug",
+          "kind": "sticker",
+          "name": "抱抱",
+          "category": "亲密",
+          "tags": [
+            "抱抱",
+            "安慰",
+            "陪伴"
+          ],
+          "url": "/media-packs/character-crimson-moon/stickers/hug.webp?v=f4db8163b010"
+        },
+        {
+          "id": "sticker-miss",
+          "kind": "sticker",
+          "name": "想你啦",
+          "category": "亲密",
+          "tags": [
+            "想你",
+            "想念",
+            "思念",
+            "等待",
+            "孤单"
+          ],
+          "url": "/media-packs/character-crimson-moon/stickers/miss.webp?v=4d010ada4c06"
+        },
+        {
+          "id": "sticker-happy",
+          "kind": "sticker",
+          "name": "开心",
+          "category": "情绪",
+          "tags": [
+            "开心",
+            "高兴",
+            "快乐"
+          ],
+          "url": "/media-packs/character-crimson-moon/stickers/happy.webp?v=837061e9a1ad"
+        },
+        {
+          "id": "sticker-sad",
+          "kind": "sticker",
+          "name": "委屈",
+          "category": "情绪",
+          "tags": [
+            "委屈",
+            "难过",
+            "安慰",
+            "伤心"
+          ],
+          "url": "/media-packs/character-crimson-moon/stickers/sad.webp?v=990bad49718b"
+        }
+      ]
+    },
+    {
+      "id": "character-snowbell",
+      "name": "雪铃",
+      "description": "雪铃的日常、出游与心情记录",
+      "items": [
+        {
+          "id": "image-train-window",
+          "kind": "image",
+          "name": "夜车窗边",
+          "category": "出行",
+          "tags": [
+            "火车",
+            "夜景",
+            "窗边",
+            "想你"
+          ],
+          "url": "/media-packs/character-snowbell/images/train-window.webp"
+        },
+        {
+          "id": "image-breakfast",
+          "kind": "image",
+          "name": "早餐做好了",
+          "category": "美食",
+          "tags": [
+            "早餐",
+            "早安",
+            "吃饭"
+          ],
+          "url": "/media-packs/character-snowbell/images/breakfast.webp"
+        },
+        {
+          "id": "image-notes-plan",
+          "kind": "image",
+          "name": "忙里偷闲摸个鱼",
+          "category": "学习工作",
+          "tags": [
+            "摸鱼",
+            "偷懒",
+            "工作",
+            "休息",
+            "上班"
+          ],
+          "url": "/media-packs/character-snowbell/images/notes-plan.webp"
+        },
+        {
+          "id": "image-forest-stream",
+          "kind": "image",
+          "name": "林间溪水",
+          "category": "自然季节",
+          "tags": [
+            "森林",
+            "溪水",
+            "自然",
+            "放松",
+            "风景"
+          ],
+          "url": "/media-packs/character-snowbell/images/forest-stream.webp"
+        },
+        {
+          "id": "image-cheer-up",
+          "kind": "image",
+          "name": "热情满满来见你",
+          "category": "情绪陪伴",
+          "tags": [
+            "热情",
+            "热烈",
+            "欢迎",
+            "兴奋",
+            "加油",
+            "活力",
+            "开心"
+          ],
+          "url": "/media-packs/character-snowbell/images/cheer-up.webp"
+        },
+        {
+          "id": "image-miss-you",
+          "kind": "image",
+          "name": "有一点想念你",
+          "category": "情绪陪伴",
+          "tags": [
+            "想你",
+            "想念",
+            "思念",
+            "晚上",
+            "等待",
+            "孤单",
+            "孤独"
+          ],
+          "url": "/media-packs/character-snowbell/images/miss-you.webp"
+        },
+        {
+          "id": "image-relieved",
+          "kind": "image",
+          "name": "伤心时的眼泪",
+          "category": "情绪陪伴",
+          "tags": [
+            "伤心",
+            "难过",
+            "哭泣",
+            "低落",
+            "委屈",
+            "安慰"
+          ],
+          "url": "/media-packs/character-snowbell/images/relieved.webp"
+        },
+        {
+          "id": "image-bedtime",
+          "kind": "image",
+          "name": "晚安好梦",
+          "category": "问候作息",
+          "tags": [
+            "晚安",
+            "睡觉",
+            "睡着",
+            "好梦",
+            "困了"
+          ],
+          "url": "/media-packs/character-snowbell/images/bedtime.webp"
+        },
+        {
+          "id": "sticker-hello",
+          "kind": "sticker",
+          "name": "你好呀",
+          "category": "问候",
+          "tags": [
+            "你好",
+            "在吗",
+            "见面",
+            "热情"
+          ],
+          "url": "/media-packs/character-snowbell/stickers/hello.webp?v=e94eb11453e8"
+        },
+        {
+          "id": "sticker-thanks",
+          "kind": "sticker",
+          "name": "谢谢",
+          "category": "问候",
+          "tags": [
+            "谢谢",
+            "感谢",
+            "感动"
+          ],
+          "url": "/media-packs/character-snowbell/stickers/thanks.webp?v=5c7773c78e1c"
+        },
+        {
+          "id": "sticker-hug",
+          "kind": "sticker",
+          "name": "抱抱",
+          "category": "亲密",
+          "tags": [
+            "抱抱",
+            "安慰",
+            "陪伴"
+          ],
+          "url": "/media-packs/character-snowbell/stickers/hug.webp?v=3da6e7fa5aee"
+        },
+        {
+          "id": "sticker-miss",
+          "kind": "sticker",
+          "name": "想你啦",
+          "category": "亲密",
+          "tags": [
+            "想你",
+            "想念",
+            "思念",
+            "等待",
+            "孤单"
+          ],
+          "url": "/media-packs/character-snowbell/stickers/miss.webp?v=0e3fdc961b95"
+        },
+        {
+          "id": "sticker-happy",
+          "kind": "sticker",
+          "name": "开心",
+          "category": "情绪",
+          "tags": [
+            "开心",
+            "高兴",
+            "快乐"
+          ],
+          "url": "/media-packs/character-snowbell/stickers/happy.webp?v=da717fde0c27"
+        },
+        {
+          "id": "sticker-sad",
+          "kind": "sticker",
+          "name": "委屈",
+          "category": "情绪",
+          "tags": [
+            "委屈",
+            "难过",
+            "安慰",
+            "伤心"
+          ],
+          "url": "/media-packs/character-snowbell/stickers/sad.webp?v=fbc6435b5135"
+        }
+      ]
+    },
+    {
+      "id": "character-silver-cross",
+      "name": "银祈",
+      "description": "银祈的日常、出游与心情记录",
+      "items": [
+        {
+          "id": "image-train-window",
+          "kind": "image",
+          "name": "夜车窗边",
+          "category": "出行",
+          "tags": [
+            "火车",
+            "夜景",
+            "窗边",
+            "想你"
+          ],
+          "url": "/media-packs/character-silver-cross/images/train-window.webp"
+        },
+        {
+          "id": "image-breakfast",
+          "kind": "image",
+          "name": "早餐做好了",
+          "category": "美食",
+          "tags": [
+            "早餐",
+            "早安",
+            "吃饭"
+          ],
+          "url": "/media-packs/character-silver-cross/images/breakfast.webp"
+        },
+        {
+          "id": "image-notes-plan",
+          "kind": "image",
+          "name": "忙里偷闲摸个鱼",
+          "category": "学习工作",
+          "tags": [
+            "摸鱼",
+            "偷懒",
+            "工作",
+            "休息",
+            "上班"
+          ],
+          "url": "/media-packs/character-silver-cross/images/notes-plan.webp"
+        },
+        {
+          "id": "image-game-night",
+          "kind": "image",
+          "name": "今晚玩游戏",
+          "category": "休闲爱好",
+          "tags": [
+            "游戏",
+            "周末",
+            "娱乐",
+            "陪你"
+          ],
+          "url": "/media-packs/character-silver-cross/images/game-night.webp"
+        },
+        {
+          "id": "image-cheer-up",
+          "kind": "image",
+          "name": "热情满满来见你",
+          "category": "情绪陪伴",
+          "tags": [
+            "热情",
+            "热烈",
+            "欢迎",
+            "兴奋",
+            "加油",
+            "活力",
+            "开心"
+          ],
+          "url": "/media-packs/character-silver-cross/images/cheer-up.webp"
+        },
+        {
+          "id": "image-miss-you",
+          "kind": "image",
+          "name": "有一点想念你",
+          "category": "情绪陪伴",
+          "tags": [
+            "想你",
+            "想念",
+            "思念",
+            "晚上",
+            "等待",
+            "孤单",
+            "孤独"
+          ],
+          "url": "/media-packs/character-silver-cross/images/miss-you.webp"
+        },
+        {
+          "id": "image-relieved",
+          "kind": "image",
+          "name": "伤心时的眼泪",
+          "category": "情绪陪伴",
+          "tags": [
+            "伤心",
+            "难过",
+            "哭泣",
+            "低落",
+            "委屈",
+            "安慰"
+          ],
+          "url": "/media-packs/character-silver-cross/images/relieved.webp"
+        },
+        {
+          "id": "image-bedtime",
+          "kind": "image",
+          "name": "晚安好梦",
+          "category": "问候作息",
+          "tags": [
+            "晚安",
+            "睡觉",
+            "睡着",
+            "好梦",
+            "困了"
+          ],
+          "url": "/media-packs/character-silver-cross/images/bedtime.webp"
+        },
+        {
+          "id": "sticker-hello",
+          "kind": "sticker",
+          "name": "你好呀",
+          "category": "问候",
+          "tags": [
+            "你好",
+            "在吗",
+            "见面",
+            "热情"
+          ],
+          "url": "/media-packs/character-silver-cross/stickers/hello.webp?v=df7a14ea158a"
+        },
+        {
+          "id": "sticker-thanks",
+          "kind": "sticker",
+          "name": "谢谢",
+          "category": "问候",
+          "tags": [
+            "谢谢",
+            "感谢",
+            "感动"
+          ],
+          "url": "/media-packs/character-silver-cross/stickers/thanks.webp?v=8c7ffc8425b2"
+        },
+        {
+          "id": "sticker-hug",
+          "kind": "sticker",
+          "name": "抱抱",
+          "category": "亲密",
+          "tags": [
+            "抱抱",
+            "安慰",
+            "陪伴"
+          ],
+          "url": "/media-packs/character-silver-cross/stickers/hug.webp?v=20ee22caed9c"
+        },
+        {
+          "id": "sticker-miss",
+          "kind": "sticker",
+          "name": "想你啦",
+          "category": "亲密",
+          "tags": [
+            "想你",
+            "想念",
+            "思念",
+            "等待",
+            "孤单"
+          ],
+          "url": "/media-packs/character-silver-cross/stickers/miss.webp?v=edb85f710755"
+        },
+        {
+          "id": "sticker-happy",
+          "kind": "sticker",
+          "name": "开心",
+          "category": "情绪",
+          "tags": [
+            "开心",
+            "高兴",
+            "快乐"
+          ],
+          "url": "/media-packs/character-silver-cross/stickers/happy.webp?v=38a3bcd9f1e1"
+        },
+        {
+          "id": "sticker-sad",
+          "kind": "sticker",
+          "name": "委屈",
+          "category": "情绪",
+          "tags": [
+            "委屈",
+            "难过",
+            "安慰",
+            "伤心"
+          ],
+          "url": "/media-packs/character-silver-cross/stickers/sad.webp?v=51baeb1e6b33"
+        },
+        {
+          "id": "sticker-cheer",
+          "kind": "sticker",
+          "name": "加油",
+          "category": "鼓励",
+          "tags": [
+            "加油",
+            "努力",
+            "相信你"
+          ],
+          "url": "/media-packs/character-silver-cross/stickers/cheer.webp?v=0476c1ca131f"
+        }
+      ]
+    },
+    {
+      "id": "character-jade-rose",
+      "name": "青蔷",
+      "description": "青蔷的日常、出游与心情记录",
+      "items": [
+        {
+          "id": "image-train-window",
+          "kind": "image",
+          "name": "夜车窗边",
+          "category": "出行",
+          "tags": [
+            "火车",
+            "夜景",
+            "窗边",
+            "想你"
+          ],
+          "url": "/media-packs/character-jade-rose/images/train-window.webp"
+        },
+        {
+          "id": "image-breakfast",
+          "kind": "image",
+          "name": "早餐做好了",
+          "category": "美食",
+          "tags": [
+            "早餐",
+            "早安",
+            "吃饭"
+          ],
+          "url": "/media-packs/character-jade-rose/images/breakfast.webp"
+        },
+        {
+          "id": "image-notes-plan",
+          "kind": "image",
+          "name": "忙里偷闲摸个鱼",
+          "category": "学习工作",
+          "tags": [
+            "摸鱼",
+            "偷懒",
+            "工作",
+            "休息",
+            "上班"
+          ],
+          "url": "/media-packs/character-jade-rose/images/notes-plan.webp"
+        },
+        {
+          "id": "image-game-night",
+          "kind": "image",
+          "name": "今晚玩游戏",
+          "category": "休闲爱好",
+          "tags": [
+            "游戏",
+            "周末",
+            "娱乐",
+            "陪你"
+          ],
+          "url": "/media-packs/character-jade-rose/images/game-night.webp"
+        },
+        {
+          "id": "image-puzzle",
+          "kind": "image",
+          "name": "公园慢跑",
+          "category": "休闲爱好",
+          "tags": [
+            "运动",
+            "跑步",
+            "慢跑",
+            "锻炼",
+            "健身"
+          ],
+          "url": "/media-packs/character-jade-rose/images/puzzle.webp"
+        },
+        {
+          "id": "image-cheer-up",
+          "kind": "image",
+          "name": "热情满满来见你",
+          "category": "情绪陪伴",
+          "tags": [
+            "热情",
+            "热烈",
+            "欢迎",
+            "兴奋",
+            "加油",
+            "活力",
+            "开心"
+          ],
+          "url": "/media-packs/character-jade-rose/images/cheer-up.webp"
+        },
+        {
+          "id": "image-relieved",
+          "kind": "image",
+          "name": "伤心时的眼泪",
+          "category": "情绪陪伴",
+          "tags": [
+            "伤心",
+            "难过",
+            "哭泣",
+            "低落",
+            "委屈",
+            "安慰"
+          ],
+          "url": "/media-packs/character-jade-rose/images/relieved.webp"
+        },
+        {
+          "id": "image-bedtime",
+          "kind": "image",
+          "name": "晚安好梦",
+          "category": "问候作息",
+          "tags": [
+            "晚安",
+            "睡觉",
+            "睡着",
+            "好梦",
+            "困了"
+          ],
+          "url": "/media-packs/character-jade-rose/images/bedtime.webp"
+        },
+        {
+          "id": "sticker-hello",
+          "kind": "sticker",
+          "name": "你好呀",
+          "category": "问候",
+          "tags": [
+            "你好",
+            "在吗",
+            "见面",
+            "热情"
+          ],
+          "url": "/media-packs/character-jade-rose/stickers/hello.webp?v=d997b61f144b"
+        },
+        {
+          "id": "sticker-thanks",
+          "kind": "sticker",
+          "name": "谢谢",
+          "category": "问候",
+          "tags": [
+            "谢谢",
+            "感谢",
+            "感动"
+          ],
+          "url": "/media-packs/character-jade-rose/stickers/thanks.webp?v=9ce2909e4fe7"
+        },
+        {
+          "id": "sticker-goodnight",
+          "kind": "sticker",
+          "name": "晚安",
+          "category": "作息",
+          "tags": [
+            "晚安",
+            "睡觉",
+            "好梦"
+          ],
+          "url": "/media-packs/character-jade-rose/stickers/goodnight.webp?v=180d2ebe31bb"
+        },
+        {
+          "id": "sticker-hug",
+          "kind": "sticker",
+          "name": "抱抱",
+          "category": "亲密",
+          "tags": [
+            "抱抱",
+            "安慰",
+            "陪伴"
+          ],
+          "url": "/media-packs/character-jade-rose/stickers/hug.webp?v=78333cf9db5f"
+        },
+        {
+          "id": "sticker-miss",
+          "kind": "sticker",
+          "name": "想你啦",
+          "category": "亲密",
+          "tags": [
+            "想你",
+            "想念",
+            "思念",
+            "等待",
+            "孤单"
+          ],
+          "url": "/media-packs/character-jade-rose/stickers/miss.webp?v=2024c99dda1d"
+        },
+        {
+          "id": "sticker-happy",
+          "kind": "sticker",
+          "name": "开心",
+          "category": "情绪",
+          "tags": [
+            "开心",
+            "高兴",
+            "快乐"
+          ],
+          "url": "/media-packs/character-jade-rose/stickers/happy.webp?v=53c42e06e317"
+        },
+        {
+          "id": "sticker-sad",
+          "kind": "sticker",
+          "name": "委屈",
+          "category": "情绪",
+          "tags": [
+            "委屈",
+            "难过",
+            "安慰",
+            "伤心"
+          ],
+          "url": "/media-packs/character-jade-rose/stickers/sad.webp?v=40a78d967924"
+        }
+      ]
+    },
+    {
+      "id": "character-amber-bloom",
+      "name": "琥珀",
+      "description": "琥珀的日常、出游与心情记录",
+      "items": [
+        {
+          "id": "image-train-window",
+          "kind": "image",
+          "name": "夜车窗边",
+          "category": "出行",
+          "tags": [
+            "火车",
+            "夜景",
+            "窗边",
+            "想你"
+          ],
+          "url": "/media-packs/character-amber-bloom/images/train-window.webp"
+        },
+        {
+          "id": "image-breakfast",
+          "kind": "image",
+          "name": "早餐做好了",
+          "category": "美食",
+          "tags": [
+            "早餐",
+            "早安",
+            "吃饭"
+          ],
+          "url": "/media-packs/character-amber-bloom/images/breakfast.webp"
+        },
+        {
+          "id": "image-notes-plan",
+          "kind": "image",
+          "name": "忙里偷闲摸个鱼",
+          "category": "学习工作",
+          "tags": [
+            "摸鱼",
+            "偷懒",
+            "工作",
+            "休息",
+            "上班"
+          ],
+          "url": "/media-packs/character-amber-bloom/images/notes-plan.webp"
+        },
+        {
+          "id": "image-forest-stream",
+          "kind": "image",
+          "name": "林间溪水",
+          "category": "自然季节",
+          "tags": [
+            "森林",
+            "溪水",
+            "自然",
+            "放松",
+            "风景"
+          ],
+          "url": "/media-packs/character-amber-bloom/images/forest-stream.webp"
+        },
+        {
+          "id": "image-game-night",
+          "kind": "image",
+          "name": "今晚玩游戏",
+          "category": "休闲爱好",
+          "tags": [
+            "游戏",
+            "周末",
+            "娱乐",
+            "陪你"
+          ],
+          "url": "/media-packs/character-amber-bloom/images/game-night.webp"
+        },
+        {
+          "id": "image-puzzle",
+          "kind": "image",
+          "name": "公园慢跑",
+          "category": "休闲爱好",
+          "tags": [
+            "运动",
+            "跑步",
+            "慢跑",
+            "锻炼",
+            "健身"
+          ],
+          "url": "/media-packs/character-amber-bloom/images/puzzle.webp"
+        },
+        {
+          "id": "image-cheer-up",
+          "kind": "image",
+          "name": "热情满满来见你",
+          "category": "情绪陪伴",
+          "tags": [
+            "热情",
+            "热烈",
+            "欢迎",
+            "兴奋",
+            "加油",
+            "活力",
+            "开心"
+          ],
+          "url": "/media-packs/character-amber-bloom/images/cheer-up.webp"
+        },
+        {
+          "id": "image-bedtime",
+          "kind": "image",
+          "name": "晚安好梦",
+          "category": "问候作息",
+          "tags": [
+            "晚安",
+            "睡觉",
+            "睡着",
+            "好梦",
+            "困了"
+          ],
+          "url": "/media-packs/character-amber-bloom/images/bedtime.webp"
+        },
+        {
+          "id": "sticker-hello",
+          "kind": "sticker",
+          "name": "你好呀",
+          "category": "问候",
+          "tags": [
+            "你好",
+            "在吗",
+            "见面",
+            "热情"
+          ],
+          "url": "/media-packs/character-amber-bloom/stickers/hello.webp?v=8734e0be1e3f"
+        },
+        {
+          "id": "sticker-thanks",
+          "kind": "sticker",
+          "name": "谢谢",
+          "category": "问候",
+          "tags": [
+            "谢谢",
+            "感谢",
+            "感动"
+          ],
+          "url": "/media-packs/character-amber-bloom/stickers/thanks.webp?v=c7b22df14792"
+        },
+        {
+          "id": "sticker-hug",
+          "kind": "sticker",
+          "name": "抱抱",
+          "category": "亲密",
+          "tags": [
+            "抱抱",
+            "安慰",
+            "陪伴"
+          ],
+          "url": "/media-packs/character-amber-bloom/stickers/hug.webp?v=3cedb2829da4"
+        },
+        {
+          "id": "sticker-miss",
+          "kind": "sticker",
+          "name": "想你啦",
+          "category": "亲密",
+          "tags": [
+            "想你",
+            "想念",
+            "思念",
+            "等待",
+            "孤单"
+          ],
+          "url": "/media-packs/character-amber-bloom/stickers/miss.webp?v=83bb6216cb5b"
+        },
+        {
+          "id": "sticker-happy",
+          "kind": "sticker",
+          "name": "开心",
+          "category": "情绪",
+          "tags": [
+            "开心",
+            "高兴",
+            "快乐"
+          ],
+          "url": "/media-packs/character-amber-bloom/stickers/happy.webp?v=28ab4d732c1e"
+        },
+        {
+          "id": "sticker-sad",
+          "kind": "sticker",
+          "name": "委屈",
+          "category": "情绪",
+          "tags": [
+            "委屈",
+            "难过",
+            "安慰",
+            "伤心"
+          ],
+          "url": "/media-packs/character-amber-bloom/stickers/sad.webp?v=0a5c067fd558"
+        },
+        {
+          "id": "sticker-eat",
+          "kind": "sticker",
+          "name": "开饭啦",
+          "category": "美食",
+          "tags": [
+            "吃饭",
+            "饿了",
+            "开饭"
+          ],
+          "url": "/media-packs/character-amber-bloom/stickers/eat.webp?v=390e49c9d754"
+        }
+      ]
+    },
+    {
+      "id": "character-ruby-hood",
+      "name": "赤璃",
+      "description": "赤璃的日常、出游与心情记录",
+      "items": [
+        {
+          "id": "image-train-window",
+          "kind": "image",
+          "name": "夜车窗边",
+          "category": "出行",
+          "tags": [
+            "火车",
+            "夜景",
+            "窗边",
+            "想你"
+          ],
+          "url": "/media-packs/character-ruby-hood/images/train-window.webp"
+        },
+        {
+          "id": "image-breakfast",
+          "kind": "image",
+          "name": "早餐做好了",
+          "category": "美食",
+          "tags": [
+            "早餐",
+            "早安",
+            "吃饭"
+          ],
+          "url": "/media-packs/character-ruby-hood/images/breakfast.webp"
+        },
+        {
+          "id": "image-notes-plan",
+          "kind": "image",
+          "name": "忙里偷闲摸个鱼",
+          "category": "学习工作",
+          "tags": [
+            "摸鱼",
+            "偷懒",
+            "工作",
+            "休息",
+            "上班"
+          ],
+          "url": "/media-packs/character-ruby-hood/images/notes-plan.webp"
+        },
+        {
+          "id": "image-forest-stream",
+          "kind": "image",
+          "name": "林间溪水",
+          "category": "自然季节",
+          "tags": [
+            "森林",
+            "溪水",
+            "自然",
+            "放松",
+            "风景"
+          ],
+          "url": "/media-packs/character-ruby-hood/images/forest-stream.webp"
+        },
+        {
+          "id": "image-game-night",
+          "kind": "image",
+          "name": "今晚玩游戏",
+          "category": "休闲爱好",
+          "tags": [
+            "游戏",
+            "周末",
+            "娱乐",
+            "陪你"
+          ],
+          "url": "/media-packs/character-ruby-hood/images/game-night.webp"
+        },
+        {
+          "id": "image-puzzle",
+          "kind": "image",
+          "name": "公园慢跑",
+          "category": "休闲爱好",
+          "tags": [
+            "运动",
+            "跑步",
+            "慢跑",
+            "锻炼",
+            "健身"
+          ],
+          "url": "/media-packs/character-ruby-hood/images/puzzle.webp"
+        },
+        {
+          "id": "image-miss-you",
+          "kind": "image",
+          "name": "有一点想念你",
+          "category": "情绪陪伴",
+          "tags": [
+            "想你",
+            "想念",
+            "思念",
+            "晚上",
+            "等待",
+            "孤单",
+            "孤独"
+          ],
+          "url": "/media-packs/character-ruby-hood/images/miss-you.webp"
+        },
+        {
+          "id": "image-bedtime",
+          "kind": "image",
+          "name": "晚安好梦",
+          "category": "问候作息",
+          "tags": [
+            "晚安",
+            "睡觉",
+            "睡着",
+            "好梦",
+            "困了"
+          ],
+          "url": "/media-packs/character-ruby-hood/images/bedtime.webp"
+        },
+        {
+          "id": "sticker-hello",
+          "kind": "sticker",
+          "name": "你好呀",
+          "category": "问候",
+          "tags": [
+            "你好",
+            "在吗",
+            "见面",
+            "热情"
+          ],
+          "url": "/media-packs/character-ruby-hood/stickers/hello.webp?v=3806814c6d69"
+        },
+        {
+          "id": "sticker-thanks",
+          "kind": "sticker",
+          "name": "谢谢",
+          "category": "问候",
+          "tags": [
+            "谢谢",
+            "感谢",
+            "感动"
+          ],
+          "url": "/media-packs/character-ruby-hood/stickers/thanks.webp?v=64486159c603"
+        },
+        {
+          "id": "sticker-hug",
+          "kind": "sticker",
+          "name": "抱抱",
+          "category": "亲密",
+          "tags": [
+            "抱抱",
+            "安慰",
+            "陪伴"
+          ],
+          "url": "/media-packs/character-ruby-hood/stickers/hug.webp?v=8f8544065a58"
+        },
+        {
+          "id": "sticker-miss",
+          "kind": "sticker",
+          "name": "想你啦",
+          "category": "亲密",
+          "tags": [
+            "想你",
+            "想念",
+            "思念",
+            "等待",
+            "孤单"
+          ],
+          "url": "/media-packs/character-ruby-hood/stickers/miss.webp?v=6d333b107fc5"
+        },
+        {
+          "id": "sticker-happy",
+          "kind": "sticker",
+          "name": "开心",
+          "category": "情绪",
+          "tags": [
+            "开心",
+            "高兴",
+            "快乐"
+          ],
+          "url": "/media-packs/character-ruby-hood/stickers/happy.webp?v=6cf19060e5c1"
+        },
+        {
+          "id": "sticker-sad",
+          "kind": "sticker",
+          "name": "委屈",
+          "category": "情绪",
+          "tags": [
+            "委屈",
+            "难过",
+            "安慰",
+            "伤心"
+          ],
+          "url": "/media-packs/character-ruby-hood/stickers/sad.webp?v=3672bc6289ae"
+        },
+        {
+          "id": "sticker-gaming",
+          "kind": "sticker",
+          "name": "开黑吗",
+          "category": "日常",
+          "tags": [
+            "游戏",
+            "打游戏",
+            "开黑",
+            "手柄"
+          ],
+          "url": "/media-packs/character-ruby-hood/stickers/gaming.webp?v=259e2d073e0d"
+        }
+      ]
+    },
+    {
+      "id": "character-maple-witch",
+      "name": "枫绒",
+      "description": "枫绒的日常、出游与心情记录",
+      "items": [
+        {
+          "id": "image-train-window",
+          "kind": "image",
+          "name": "夜车窗边",
+          "category": "出行",
+          "tags": [
+            "火车",
+            "夜景",
+            "窗边",
+            "想你"
+          ],
+          "url": "/media-packs/character-maple-witch/images/train-window.webp"
+        },
+        {
+          "id": "image-breakfast",
+          "kind": "image",
+          "name": "早餐做好了",
+          "category": "美食",
+          "tags": [
+            "早餐",
+            "早安",
+            "吃饭"
+          ],
+          "url": "/media-packs/character-maple-witch/images/breakfast.webp"
+        },
+        {
+          "id": "image-notes-plan",
+          "kind": "image",
+          "name": "忙里偷闲摸个鱼",
+          "category": "学习工作",
+          "tags": [
+            "摸鱼",
+            "偷懒",
+            "工作",
+            "休息",
+            "上班"
+          ],
+          "url": "/media-packs/character-maple-witch/images/notes-plan.webp"
+        },
+        {
+          "id": "image-forest-stream",
+          "kind": "image",
+          "name": "林间溪水",
+          "category": "自然季节",
+          "tags": [
+            "森林",
+            "溪水",
+            "自然",
+            "放松",
+            "风景"
+          ],
+          "url": "/media-packs/character-maple-witch/images/forest-stream.webp"
+        },
+        {
+          "id": "image-game-night",
+          "kind": "image",
+          "name": "今晚玩游戏",
+          "category": "休闲爱好",
+          "tags": [
+            "游戏",
+            "周末",
+            "娱乐",
+            "陪你"
+          ],
+          "url": "/media-packs/character-maple-witch/images/game-night.webp"
+        },
+        {
+          "id": "image-puzzle",
+          "kind": "image",
+          "name": "公园慢跑",
+          "category": "休闲爱好",
+          "tags": [
+            "运动",
+            "跑步",
+            "慢跑",
+            "锻炼",
+            "健身"
+          ],
+          "url": "/media-packs/character-maple-witch/images/puzzle.webp"
+        },
+        {
+          "id": "image-miss-you",
+          "kind": "image",
+          "name": "有一点想念你",
+          "category": "情绪陪伴",
+          "tags": [
+            "想你",
+            "想念",
+            "思念",
+            "晚上",
+            "等待",
+            "孤单",
+            "孤独"
+          ],
+          "url": "/media-packs/character-maple-witch/images/miss-you.webp"
+        },
+        {
+          "id": "image-bedtime",
+          "kind": "image",
+          "name": "晚安好梦",
+          "category": "问候作息",
+          "tags": [
+            "晚安",
+            "睡觉",
+            "睡着",
+            "好梦",
+            "困了"
+          ],
+          "url": "/media-packs/character-maple-witch/images/bedtime.webp"
+        },
+        {
+          "id": "sticker-hello",
+          "kind": "sticker",
+          "name": "你好呀",
+          "category": "问候",
+          "tags": [
+            "你好",
+            "在吗",
+            "见面",
+            "热情"
+          ],
+          "url": "/media-packs/character-maple-witch/stickers/hello.webp?v=90a3dc16053b"
+        },
+        {
+          "id": "sticker-thanks",
+          "kind": "sticker",
+          "name": "谢谢",
+          "category": "问候",
+          "tags": [
+            "谢谢",
+            "感谢",
+            "感动"
+          ],
+          "url": "/media-packs/character-maple-witch/stickers/thanks.webp?v=2c34b42da7c8"
+        },
+        {
+          "id": "sticker-hug",
+          "kind": "sticker",
+          "name": "抱抱",
+          "category": "亲密",
+          "tags": [
+            "抱抱",
+            "安慰",
+            "陪伴"
+          ],
+          "url": "/media-packs/character-maple-witch/stickers/hug.webp?v=d66ed369b9f0"
+        },
+        {
+          "id": "sticker-miss",
+          "kind": "sticker",
+          "name": "想你啦",
+          "category": "亲密",
+          "tags": [
+            "想你",
+            "想念",
+            "思念",
+            "等待",
+            "孤单"
+          ],
+          "url": "/media-packs/character-maple-witch/stickers/miss.webp?v=51a89fe0bfa8"
+        },
+        {
+          "id": "sticker-happy",
+          "kind": "sticker",
+          "name": "开心",
+          "category": "情绪",
+          "tags": [
+            "开心",
+            "高兴",
+            "快乐"
+          ],
+          "url": "/media-packs/character-maple-witch/stickers/happy.webp?v=2bbbd6ffa6be"
+        },
+        {
+          "id": "sticker-sad",
+          "kind": "sticker",
+          "name": "委屈",
+          "category": "情绪",
+          "tags": [
+            "委屈",
+            "难过",
+            "安慰",
+            "伤心"
+          ],
+          "url": "/media-packs/character-maple-witch/stickers/sad.webp?v=a89ffc15491d"
+        }
+      ]
+    },
+    {
+      "id": "character-neon-chime",
+      "name": "霓音",
+      "description": "霓音的日常、出游与心情记录",
+      "items": [
+        {
+          "id": "image-train-window",
+          "kind": "image",
+          "name": "夜车窗边",
+          "category": "出行",
+          "tags": [
+            "火车",
+            "夜景",
+            "窗边",
+            "想你"
+          ],
+          "url": "/media-packs/character-neon-chime/images/train-window.webp"
+        },
+        {
+          "id": "image-notes-plan",
+          "kind": "image",
+          "name": "忙里偷闲摸个鱼",
+          "category": "学习工作",
+          "tags": [
+            "摸鱼",
+            "偷懒",
+            "工作",
+            "休息",
+            "上班"
+          ],
+          "url": "/media-packs/character-neon-chime/images/notes-plan.webp"
+        },
+        {
+          "id": "image-forest-stream",
+          "kind": "image",
+          "name": "林间溪水",
+          "category": "自然季节",
+          "tags": [
+            "森林",
+            "溪水",
+            "自然",
+            "放松",
+            "风景"
+          ],
+          "url": "/media-packs/character-neon-chime/images/forest-stream.webp"
+        },
+        {
+          "id": "image-game-night",
+          "kind": "image",
+          "name": "今晚玩游戏",
+          "category": "休闲爱好",
+          "tags": [
+            "游戏",
+            "周末",
+            "娱乐",
+            "陪你"
+          ],
+          "url": "/media-packs/character-neon-chime/images/game-night.webp"
+        },
+        {
+          "id": "image-puzzle",
+          "kind": "image",
+          "name": "公园慢跑",
+          "category": "休闲爱好",
+          "tags": [
+            "运动",
+            "跑步",
+            "慢跑",
+            "锻炼",
+            "健身"
+          ],
+          "url": "/media-packs/character-neon-chime/images/puzzle.webp"
+        },
+        {
+          "id": "image-miss-you",
+          "kind": "image",
+          "name": "有一点想念你",
+          "category": "情绪陪伴",
+          "tags": [
+            "想你",
+            "想念",
+            "思念",
+            "晚上",
+            "等待",
+            "孤单",
+            "孤独"
+          ],
+          "url": "/media-packs/character-neon-chime/images/miss-you.webp"
+        },
+        {
+          "id": "image-relieved",
+          "kind": "image",
+          "name": "伤心时的眼泪",
+          "category": "情绪陪伴",
+          "tags": [
+            "伤心",
+            "难过",
+            "哭泣",
+            "低落",
+            "委屈",
+            "安慰"
+          ],
+          "url": "/media-packs/character-neon-chime/images/relieved.webp"
+        },
+        {
+          "id": "image-bedtime",
+          "kind": "image",
+          "name": "晚安好梦",
+          "category": "问候作息",
+          "tags": [
+            "晚安",
+            "睡觉",
+            "睡着",
+            "好梦",
+            "困了"
+          ],
+          "url": "/media-packs/character-neon-chime/images/bedtime.webp"
+        },
+        {
+          "id": "sticker-hello",
+          "kind": "sticker",
+          "name": "你好呀",
+          "category": "问候",
+          "tags": [
+            "你好",
+            "在吗",
+            "见面",
+            "热情"
+          ],
+          "url": "/media-packs/character-neon-chime/stickers/hello.webp?v=6b68f8d137ee"
+        },
+        {
+          "id": "sticker-thanks",
+          "kind": "sticker",
+          "name": "谢谢",
+          "category": "问候",
+          "tags": [
+            "谢谢",
+            "感谢",
+            "感动"
+          ],
+          "url": "/media-packs/character-neon-chime/stickers/thanks.webp?v=73ddc5862c6d"
+        },
+        {
+          "id": "sticker-hug",
+          "kind": "sticker",
+          "name": "抱抱",
+          "category": "亲密",
+          "tags": [
+            "抱抱",
+            "安慰",
+            "陪伴"
+          ],
+          "url": "/media-packs/character-neon-chime/stickers/hug.webp?v=47314e725321"
+        },
+        {
+          "id": "sticker-miss",
+          "kind": "sticker",
+          "name": "想你啦",
+          "category": "亲密",
+          "tags": [
+            "想你",
+            "想念",
+            "思念",
+            "等待",
+            "孤单"
+          ],
+          "url": "/media-packs/character-neon-chime/stickers/miss.webp?v=14b55c8e4857"
+        },
+        {
+          "id": "sticker-happy",
+          "kind": "sticker",
+          "name": "开心",
+          "category": "情绪",
+          "tags": [
+            "开心",
+            "高兴",
+            "快乐"
+          ],
+          "url": "/media-packs/character-neon-chime/stickers/happy.webp?v=1e47d1868e19"
+        },
+        {
+          "id": "sticker-sad",
+          "kind": "sticker",
+          "name": "委屈",
+          "category": "情绪",
+          "tags": [
+            "委屈",
+            "难过",
+            "安慰",
+            "伤心"
+          ],
+          "url": "/media-packs/character-neon-chime/stickers/sad.webp?v=97cd467194a5"
+        }
+      ]
+    },
+    {
+      "id": "character-violet-aria",
+      "name": "绮梦",
+      "description": "绮梦的日常、出游与心情记录",
+      "items": [
+        {
+          "id": "image-train-window",
+          "kind": "image",
+          "name": "夜车窗边",
+          "category": "出行",
+          "tags": [
+            "火车",
+            "夜景",
+            "窗边",
+            "想你"
+          ],
+          "url": "/media-packs/character-violet-aria/images/train-window.webp"
+        },
+        {
+          "id": "image-breakfast",
+          "kind": "image",
+          "name": "早餐做好了",
+          "category": "美食",
+          "tags": [
+            "早餐",
+            "早安",
+            "吃饭"
+          ],
+          "url": "/media-packs/character-violet-aria/images/breakfast.webp"
+        },
+        {
+          "id": "image-notes-plan",
+          "kind": "image",
+          "name": "忙里偷闲摸个鱼",
+          "category": "学习工作",
+          "tags": [
+            "摸鱼",
+            "偷懒",
+            "工作",
+            "休息",
+            "上班"
+          ],
+          "url": "/media-packs/character-violet-aria/images/notes-plan.webp"
+        },
+        {
+          "id": "image-forest-stream",
+          "kind": "image",
+          "name": "林间溪水",
+          "category": "自然季节",
+          "tags": [
+            "森林",
+            "溪水",
+            "自然",
+            "放松",
+            "风景"
+          ],
+          "url": "/media-packs/character-violet-aria/images/forest-stream.webp"
+        },
+        {
+          "id": "image-game-night",
+          "kind": "image",
+          "name": "今晚玩游戏",
+          "category": "休闲爱好",
+          "tags": [
+            "游戏",
+            "周末",
+            "娱乐",
+            "陪你"
+          ],
+          "url": "/media-packs/character-violet-aria/images/game-night.webp"
+        },
+        {
+          "id": "image-puzzle",
+          "kind": "image",
+          "name": "公园慢跑",
+          "category": "休闲爱好",
+          "tags": [
+            "运动",
+            "跑步",
+            "慢跑",
+            "锻炼",
+            "健身"
+          ],
+          "url": "/media-packs/character-violet-aria/images/puzzle.webp"
+        },
+        {
+          "id": "image-miss-you",
+          "kind": "image",
+          "name": "有一点想念你",
+          "category": "情绪陪伴",
+          "tags": [
+            "想你",
+            "想念",
+            "思念",
+            "晚上",
+            "等待",
+            "孤单",
+            "孤独"
+          ],
+          "url": "/media-packs/character-violet-aria/images/miss-you.webp"
+        },
+        {
+          "id": "image-relieved",
+          "kind": "image",
+          "name": "伤心时的眼泪",
+          "category": "情绪陪伴",
+          "tags": [
+            "伤心",
+            "难过",
+            "哭泣",
+            "低落",
+            "委屈",
+            "安慰"
+          ],
+          "url": "/media-packs/character-violet-aria/images/relieved.webp"
+        },
+        {
+          "id": "sticker-hello",
+          "kind": "sticker",
+          "name": "你好呀",
+          "category": "问候",
+          "tags": [
+            "你好",
+            "在吗",
+            "见面",
+            "热情"
+          ],
+          "url": "/media-packs/character-violet-aria/stickers/hello.webp?v=2c5671643e82"
+        },
+        {
+          "id": "sticker-thanks",
+          "kind": "sticker",
+          "name": "谢谢",
+          "category": "问候",
+          "tags": [
+            "谢谢",
+            "感谢",
+            "感动"
+          ],
+          "url": "/media-packs/character-violet-aria/stickers/thanks.webp?v=c732cdcd7e1e"
+        },
+        {
+          "id": "sticker-hug",
+          "kind": "sticker",
+          "name": "抱抱",
+          "category": "亲密",
+          "tags": [
+            "抱抱",
+            "安慰",
+            "陪伴"
+          ],
+          "url": "/media-packs/character-violet-aria/stickers/hug.webp?v=62807806d067"
+        },
+        {
+          "id": "sticker-miss",
+          "kind": "sticker",
+          "name": "想你啦",
+          "category": "亲密",
+          "tags": [
+            "想你",
+            "想念",
+            "思念",
+            "等待",
+            "孤单"
+          ],
+          "url": "/media-packs/character-violet-aria/stickers/miss.webp?v=8c51bfea5792"
+        },
+        {
+          "id": "sticker-happy",
+          "kind": "sticker",
+          "name": "开心",
+          "category": "情绪",
+          "tags": [
+            "开心",
+            "高兴",
+            "快乐"
+          ],
+          "url": "/media-packs/character-violet-aria/stickers/happy.webp?v=214b70a0742e"
+        },
+        {
+          "id": "sticker-sad",
+          "kind": "sticker",
+          "name": "委屈",
+          "category": "情绪",
+          "tags": [
+            "委屈",
+            "难过",
+            "安慰",
+            "伤心"
+          ],
+          "url": "/media-packs/character-violet-aria/stickers/sad.webp?v=e7f238ef41e3"
+        }
+      ]
+    },
+    {
+      "id": "character-midnight-paw",
+      "name": "夜绒",
+      "description": "夜绒的日常、出游与心情记录",
+      "items": [
+        {
+          "id": "image-train-window",
+          "kind": "image",
+          "name": "夜车窗边",
+          "category": "出行",
+          "tags": [
+            "火车",
+            "夜景",
+            "窗边",
+            "想你"
+          ],
+          "url": "/media-packs/character-midnight-paw/images/train-window.webp"
+        },
+        {
+          "id": "image-breakfast",
+          "kind": "image",
+          "name": "早餐做好了",
+          "category": "美食",
+          "tags": [
+            "早餐",
+            "早安",
+            "吃饭"
+          ],
+          "url": "/media-packs/character-midnight-paw/images/breakfast.webp"
+        },
+        {
+          "id": "image-forest-stream",
+          "kind": "image",
+          "name": "林间溪水",
+          "category": "自然季节",
+          "tags": [
+            "森林",
+            "溪水",
+            "自然",
+            "放松",
+            "风景"
+          ],
+          "url": "/media-packs/character-midnight-paw/images/forest-stream.webp"
+        },
+        {
+          "id": "image-game-night",
+          "kind": "image",
+          "name": "今晚玩游戏",
+          "category": "休闲爱好",
+          "tags": [
+            "游戏",
+            "周末",
+            "娱乐",
+            "陪你"
+          ],
+          "url": "/media-packs/character-midnight-paw/images/game-night.webp"
+        },
+        {
+          "id": "image-puzzle",
+          "kind": "image",
+          "name": "公园慢跑",
+          "category": "休闲爱好",
+          "tags": [
+            "运动",
+            "跑步",
+            "慢跑",
+            "锻炼",
+            "健身"
+          ],
+          "url": "/media-packs/character-midnight-paw/images/puzzle.webp"
+        },
+        {
+          "id": "image-cheer-up",
+          "kind": "image",
+          "name": "热情满满来见你",
+          "category": "情绪陪伴",
+          "tags": [
+            "热情",
+            "热烈",
+            "欢迎",
+            "兴奋",
+            "加油",
+            "活力",
+            "开心"
+          ],
+          "url": "/media-packs/character-midnight-paw/images/cheer-up.webp"
+        },
+        {
+          "id": "image-miss-you",
+          "kind": "image",
+          "name": "有一点想念你",
+          "category": "情绪陪伴",
+          "tags": [
+            "想你",
+            "想念",
+            "思念",
+            "晚上",
+            "等待",
+            "孤单",
+            "孤独"
+          ],
+          "url": "/media-packs/character-midnight-paw/images/miss-you.webp"
+        },
+        {
+          "id": "image-relieved",
+          "kind": "image",
+          "name": "伤心时的眼泪",
+          "category": "情绪陪伴",
+          "tags": [
+            "伤心",
+            "难过",
+            "哭泣",
+            "低落",
+            "委屈",
+            "安慰"
+          ],
+          "url": "/media-packs/character-midnight-paw/images/relieved.webp"
+        },
+        {
+          "id": "sticker-hello",
+          "kind": "sticker",
+          "name": "你好呀",
+          "category": "问候",
+          "tags": [
+            "你好",
+            "在吗",
+            "见面",
+            "热情"
+          ],
+          "url": "/media-packs/character-midnight-paw/stickers/hello.webp?v=f715771febba"
+        },
+        {
+          "id": "sticker-thanks",
+          "kind": "sticker",
+          "name": "谢谢",
+          "category": "问候",
+          "tags": [
+            "谢谢",
+            "感谢",
+            "感动"
+          ],
+          "url": "/media-packs/character-midnight-paw/stickers/thanks.webp?v=9cbfe0b05cb6"
+        },
+        {
+          "id": "sticker-hug",
+          "kind": "sticker",
+          "name": "抱抱",
+          "category": "亲密",
+          "tags": [
+            "抱抱",
+            "安慰",
+            "陪伴"
+          ],
+          "url": "/media-packs/character-midnight-paw/stickers/hug.webp?v=8c0a901c5555"
+        },
+        {
+          "id": "sticker-miss",
+          "kind": "sticker",
+          "name": "想你啦",
+          "category": "亲密",
+          "tags": [
+            "想你",
+            "想念",
+            "思念",
+            "等待",
+            "孤单"
+          ],
+          "url": "/media-packs/character-midnight-paw/stickers/miss.webp?v=f44a9899c132"
+        },
+        {
+          "id": "sticker-happy",
+          "kind": "sticker",
+          "name": "开心",
+          "category": "情绪",
+          "tags": [
+            "开心",
+            "高兴",
+            "快乐"
+          ],
+          "url": "/media-packs/character-midnight-paw/stickers/happy.webp?v=fc3576ea4e7e"
+        },
+        {
+          "id": "sticker-sad",
+          "kind": "sticker",
+          "name": "委屈",
+          "category": "情绪",
+          "tags": [
+            "委屈",
+            "难过",
+            "安慰",
+            "伤心"
+          ],
+          "url": "/media-packs/character-midnight-paw/stickers/sad.webp?v=cf83c4480bd1"
+        }
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "id": "beach-outing",
+      "kind": "image",
+      "name": "伙伴们的海边假日",
+      "category": "伙伴聚会",
+      "tags": [
+        "大家",
+        "伙伴们",
+        "聚会",
+        "海边",
+        "玩水",
+        "夏天",
+        "出游"
+      ],
+      "participantIds": [
+        "character-frost-dragon",
+        "character-crystal-cat",
+        "character-snowbell",
+        "character-amber-bloom"
+      ],
+      "url": "/media-packs/groups/images/beach-outing.webp"
+    },
+    {
+      "id": "gaming-night",
+      "kind": "image",
+      "name": "伙伴们的游戏夜",
+      "category": "伙伴聚会",
+      "tags": [
+        "大家",
+        "伙伴们",
+        "聚会",
+        "游戏",
+        "开黑",
+        "打游戏",
+        "夜晚"
+      ],
+      "participantIds": [
+        "character-jade-rose",
+        "character-silver-cross",
+        "character-neon-chime",
+        "character-midnight-paw"
+      ],
+      "url": "/media-packs/groups/images/gaming-night.webp"
+    },
+    {
+      "id": "rooftop-sunset",
+      "kind": "image",
+      "name": "一起等一场晚霞",
+      "category": "伙伴聚会",
+      "tags": [
+        "大家",
+        "伙伴们",
+        "聚会",
+        "天台",
+        "晚霞",
+        "风景",
+        "放松"
+      ],
+      "participantIds": [
+        "character-jade-rose",
+        "character-silver-cross",
+        "character-frost-dragon",
+        "character-neon-chime"
+      ],
+      "url": "/media-packs/groups/images/rooftop-sunset.webp"
+    },
+    {
+      "id": "book-cafe",
+      "kind": "image",
+      "name": "书店咖啡馆小聚",
+      "category": "伙伴聚会",
+      "tags": [
+        "大家",
+        "伙伴们",
+        "聚会",
+        "书店",
+        "咖啡馆",
+        "阅读",
+        "下午茶"
+      ],
+      "participantIds": [
+        "character-snowbell",
+        "character-amber-bloom",
+        "character-crystal-cat",
+        "character-ruby-hood"
+      ],
+      "url": "/media-packs/groups/images/book-cafe.webp"
+    },
+    {
+      "id": "arcade-outing",
+      "kind": "image",
+      "name": "伙伴们一起逛游戏厅",
+      "category": "伙伴聚会",
+      "tags": [
+        "大家",
+        "伙伴们",
+        "聚会",
+        "游戏厅",
+        "街机",
+        "周末",
+        "出游"
+      ],
+      "participantIds": [
+        "character-midnight-paw",
+        "character-neon-chime",
+        "character-dusk-star",
+        "character-crimson-moon"
+      ],
+      "url": "/media-packs/groups/images/arcade-outing.webp"
+    }
+  ]
+}

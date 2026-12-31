@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "lavender-night",
+  "name": "薰衣草之夜",
+  "author": "樱绊主题示例",
+  "mode": "dark",
+  "colors": {
+    "background": "#171321",
+    "text": "#F4EFFA",
+    "accent": "#BBA0EF",
+    "panel": "#231D31",
+    "muted": "#B5A9C8",
+    "onAccent": "#20162F",
+    "border": "#40344F",
+    "userBubble": "#3B2F51",
+    "assistantBubble": "#231D31",
+    "sidebar": "#1D1729"
+  },
+  "effect": "stars",
+  "radius": 20
+}

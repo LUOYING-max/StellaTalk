@@ -19,6 +19,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -38,6 +39,7 @@ public class MomentsService {
             ProactiveGenerator generator, MomentsMediaService media, Clock clock) {
         this.store=store;this.vault=vault;this.cipher=cipher;this.mapper=mapper;
         this.generator=generator;this.media=media;this.clock=clock;
+
     }
 
     public List<ConfigView> configs(String owner) {
@@ -52,12 +54,15 @@ public class MomentsService {
         if(submitted==null || submitted.personas()==null || submitted.personas().size()>500) throw MomentsRules.invalid();
         String timezone=MomentsRules.timezone(submitted.timezone());
         Map<String,List<ContextMessage>> contexts=new HashMap<>();
+        Map<String,MediaPacks> mediaPacks=new HashMap<>();
         Set<String> ids=new HashSet<>();
         for(PersonaContext persona:submitted.personas()) {
             if(persona==null) throw MomentsRules.invalid();
             MomentsRules.id(persona.personaId());
             if(!ids.add(persona.personaId())) throw MomentsRules.invalid();
             if(persona.context()!=null) contexts.put(persona.personaId(),MomentsRules.context(persona.context(),now()));
+            MomentsRules.mediaPacks(persona.mediaPacks());
+            if(persona.mediaPacks()!=null) mediaPacks.put(persona.personaId(),persona.mediaPacks());
         }
         cipher.requireAvailable();
         return store.locked(owner,()->{
@@ -74,7 +79,7 @@ public class MomentsService {
                 if(!state.customTimezone && !oldTimezone.equals(timezone) && config.timezone().equals(oldTimezone)) {
                     state.version++;
                     config=new ConfigRequest(state.version,state.enabled,config.dailyLimit(),timezone,config.quietStart(),
-                            config.quietEnd(),config.mediaPolicy(),config.mediaServerId(),config.mediaToolName(),config.mediaArguments());
+                            config.quietEnd(),config.mediaPolicy(),config.mediaServerId(),config.mediaToolName(),config.mediaArguments(),config.mediaPacks());
                     state.nextPublishAt=MomentsRules.nextSlot(owner,state.personaId,config,now());
                     changed=true;
                 }
@@ -82,6 +87,11 @@ public class MomentsService {
                 // Omitted context and older offline clients cannot erase the server's newer conversation snapshot.
                 if(incoming!=null && latest(incoming)>=latest(context) && !incoming.equals(context)) {
                     context=incoming;state.contextRevision++;changed=true;
+                }
+                MediaPacks incomingPacks=mediaPacks.get(state.personaId);
+                if(incomingPacks!=null && !Objects.equals(incomingPacks,config.mediaPacks())) {
+                    config=config.withMediaPacks(incomingPacks);
+                    state.contextRevision++;changed=true;
                 }
                 if(changed) {
                     boolean cancelledGeneration=state.leaseId!=null;
@@ -109,14 +119,15 @@ public class MomentsService {
             if(!store.livePersonas(owner).contains(personaId)) throw notFound();
             MomentsState state=store.find(owner,personaId).orElse(null);
             if((state==null?0:state.version)!=request.version()) throw conflict();
-            List<ContextMessage> context=state==null?List.of():policy(state).context();
+            PolicyPayload previous=state==null?null:policy(state);
+            List<ContextMessage> context=previous==null?List.of():previous.context();
             if(state==null) state=new MomentsState(owner,personaId);
             state.version++;state.contextRevision++;state.enabled=request.enabled();
             state.customTimezone=true;
             state.nextPublishAt=MomentsRules.nextSlot(owner,personaId,request,now());
             state.leaseId=null;state.leaseUntil=0;
             state.lastOutcome=state.enabled?"scheduled":"disabled";state.errorMessage="";
-            persist(state,request,context);
+            persist(state,request.withMediaPacks(previous==null?null:previous.config().mediaPacks()),context);
             return view(state);
         });
     }
@@ -726,7 +737,7 @@ public class MomentsService {
     private PostPayload postPayload(MomentsStore.PostRow row) {return decode(row.owner(),"moments-post",row.id(),row.version(),row.ciphertext(),PostPayload.class);}
     private void persist(MomentsState s,ConfigRequest config,List<ContextMessage> context) {
         ConfigRequest saved=new ConfigRequest(s.version,s.enabled,config.dailyLimit(),config.timezone(),config.quietStart(),config.quietEnd(),
-                config.mediaPolicy(),config.mediaServerId(),config.mediaToolName(),config.mediaArguments());
+                config.mediaPolicy(),config.mediaServerId(),config.mediaToolName(),config.mediaArguments(),config.mediaPacks());
         s.ciphertext=encode(s.owner,"moments-policy",s.personaId,s.version,new PolicyPayload(saved,List.copyOf(context)));
         s.updatedAt=now();store.save(s);
     }

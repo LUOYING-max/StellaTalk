@@ -1,0 +1,53 @@
+name: Build iOS
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 25
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install and sync
+        run: |
+          : "${VITE_API_BASE_URL:?Set the VITE_API_BASE_URL repository variable}"
+          npm ci --no-audit --no-fund --registry=https://registry.npmjs.org --replace-registry-host=always
+          npm run ios:sync
+      - name: Build for iPhone
+        run: |
+          xcodebuild -version
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/stellatalk-xcode" \
+            CODE_SIGNING_ALLOWED=NO \
+            -quiet build
+      - name: Package unsigned IPA
+        run: |
+          app="$RUNNER_TEMP/stellatalk-xcode/Build/Products/Release-iphoneos/App.app"
+          payload="$RUNNER_TEMP/stellatalk-ipa/Payload"
+          test -x "$app/App"
+          test -f "$app/public/index.html"
+          mkdir -p "$payload" artifacts
+          ditto "$app" "$payload/App.app"
+          version=$(node -p 'require("./package.json").version')
+          ditto -c -k --keepParent "$payload" "artifacts/StellaTalk-${version}-ios-unsigned.ipa"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StellaTalk-iOS-unsigned
+          path: artifacts/*.ipa
+          if-no-files-found: error
+          retention-days: 7

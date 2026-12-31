@@ -47,6 +47,7 @@ public class ProactiveService {
         this.generator = generator;
         this.clock = clock;
         this.dice = dice;
+
     }
 
     public List<PolicyView> list(String owner) {

@@ -1,6 +1,6 @@
 import { reactive } from "vue";
 
-export const LEGAL_VERSION = "2026-11-12.2";
+export const LEGAL_VERSION = "2026-12-31.oss1";
 export const LEGAL_CONSENT_KEY_PREFIX = "stellatalk:legal-consent:v1:";
 export const legalConsentState = reactive({ revision: 0 });
 

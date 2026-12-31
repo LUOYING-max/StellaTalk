@@ -68,10 +68,12 @@ public class SecurityConfig {
         CorsConfiguration publicMedia = new CorsConfiguration();
         publicMedia.setAllowedOrigins(List.of("*"));
         publicMedia.setAllowedMethods(List.of("GET", "HEAD", "OPTIONS"));
-        publicMedia.setAllowedHeaders(List.of("Accept", "Content-Type"));
+        publicMedia.setAllowedHeaders(List.of("Accept", "Content-Type", "Range"));
+        publicMedia.setExposedHeaders(List.of("Content-Length", "Content-Range", "Accept-Ranges"));
         publicMedia.setAllowCredentials(false);
         publicMedia.setMaxAge(3600L);
         source.registerCorsConfiguration("/media-packs/**", publicMedia);
+        source.registerCorsConfiguration("/tutorial-videos/**", publicMedia);
         return source;
     }
 
@@ -87,6 +89,8 @@ public class SecurityConfig {
                                 "/api/v1/auth/resend-verification", "/api/v1/auth/forgot-password",
                                 "/api/v1/auth/reset-password", "/api/v1/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/version").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/tutorials/api-configuration", "/api/v1/tutorials/api-configuration/providers", "/tutorial-videos/**").permitAll()
+                        .requestMatchers(HttpMethod.HEAD, "/tutorial-videos/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/media-packs/**").permitAll()
                         .requestMatchers(HttpMethod.HEAD, "/media-packs/**").permitAll()
                         // These routes authenticate an opaque, server-stored device credential instead of a Bearer.

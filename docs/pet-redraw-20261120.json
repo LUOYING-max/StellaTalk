@@ -1,0 +1,1489 @@
+{
+  "version": 1,
+  "date": "2026-11-20",
+  "kind": "anatomy-corrected-companion-redraw",
+  "state": "installed-and-visually-reviewed",
+  "model": "gpt-image-2",
+  "toolMode": "user-authorized-imagegen-fallback-cli",
+  "apiGateway": "[configured image endpoint]",
+  "imageRequests": 5,
+  "baseAtlases": 4,
+  "interactionAtlases": 1,
+  "illustratedFrames": 48,
+  "characterIdsAndRuntimeGeometryPreserved": true,
+  "postprocessingNetworkCalls": 0,
+  "records": [
+    {
+      "characterId": "character-demonlord",
+      "kind": "base",
+      "source": {
+        "path": "output/imagegen/pet-redraw-20261120/male-demonlord-base.png",
+        "sha256": "ad3ccd29c0d31e00548242b030a32780f6d031b9fd02ef45ad2e9e3656be54dd",
+        "actualSize": [
+          1536,
+          1024
+        ],
+        "mode": "RGB"
+      },
+      "prompt": {
+        "path": "docs/conversation-pet-prompts/redraw-20261120/male-demonlord-base.txt",
+        "sha256": "fe75d7348c486d11c35cade699fd483a96db891d134681154e1819275e3d79d2"
+      },
+      "runtime": {
+        "path": "src/assets/pets/male-demonlord-atlas.png",
+        "sha256": "11db8456f1f791a1009162acd6d7b70fe7d3544bcf3e7c66c0f9082d006eadc0",
+        "bytes": 650968
+      },
+      "size": [
+        1536,
+        768
+      ],
+      "mode": "RGBA",
+      "normalization": {
+        "inputSize": [
+          1560,
+          1024
+        ],
+        "sourceCellSize": [
+          390,
+          512
+        ],
+        "cellSize": 384,
+        "baseline": 378,
+        "alphaFloor": 0,
+        "rowSeams": [
+          [
+            0,
+            390,
+            780,
+            1170,
+            1560
+          ],
+          [
+            0,
+            390,
+            780,
+            1170,
+            1560
+          ]
+        ],
+        "sharedHorizontalPadding": 0,
+        "sharedAlphaBounds": [
+          2,
+          16,
+          387,
+          486
+        ],
+        "uniformScale": 0.5808510638297872,
+        "normalizedGroupSize": [
+          224,
+          273
+        ],
+        "cellOffset": [
+          80,
+          105
+        ],
+        "outputSize": [
+          1536,
+          768
+        ],
+        "frameAlphaBounds": [
+          [
+            92,
+            107,
+            279,
+            377
+          ],
+          [
+            90,
+            107,
+            269,
+            376
+          ],
+          [
+            91,
+            107,
+            261,
+            378
+          ],
+          [
+            90,
+            107,
+            266,
+            378
+          ],
+          [
+            96,
+            105,
+            288,
+            378
+          ],
+          [
+            80,
+            130,
+            304,
+            368
+          ],
+          [
+            98,
+            105,
+            277,
+            367
+          ],
+          [
+            94,
+            106,
+            274,
+            378
+          ]
+        ],
+        "sourceAudit": {
+          "frames": 8,
+          "distinctVisibleFrames": 8,
+          "frameSha256": [
+            "830ee307958553968777976e382a8c737ae49419b457bf73d35da06f11e793a3",
+            "0f3d3a1291316901b31d3aaa4ef8f06194834fdad607e6031f56422a201d1118",
+            "ad2420f01b3e304424b619265531f181c6bfe07ba50a363136a253da0b8d0eb1",
+            "0665caaf79670ecfd9e4595b3ae38c57476ea5ec743ef03de45755d643bdb8fb",
+            "64b942f5bf35abf08882fb5c2cba8083c84b3e7e0826207d3b8767c3bd7990ae",
+            "b178ebd48eb0f505f9c914c113d4c7f32b29cf1049ec2344f2eb195b468e2889",
+            "f1a738d39cc50ee5f556764ef0f70159c6f9b5653a21efd504e365957d895512",
+            "0c4ac1d0bb7d85e9565ee7ceb533efe899600df7c397087c58fdfce926fc1a41"
+          ],
+          "frameAlphaBounds": [
+            [
+              27,
+              22,
+              339,
+              480
+            ],
+            [
+              23,
+              23,
+              323,
+              478
+            ],
+            [
+              26,
+              23,
+              309,
+              482
+            ],
+            [
+              23,
+              23,
+              318,
+              482
+            ],
+            [
+              33,
+              16,
+              355,
+              486
+            ],
+            [
+              2,
+              64,
+              387,
+              464
+            ],
+            [
+              37,
+              16,
+              337,
+              464
+            ],
+            [
+              31,
+              22,
+              332,
+              485
+            ]
+          ],
+          "sharedAlphaBounds": [
+            2,
+            16,
+            387,
+            486
+          ],
+          "fourEdgesAlphaZero": true,
+          "sourceCellSize": [
+            390,
+            512
+          ],
+          "maxFrameVisibleHeight": 470,
+          "visualActionCorrectness": "requires-human-review-hashes-are-not-proof-of-motion"
+        },
+        "artworkNeverUpscaled": true,
+        "registration": "one-shared-union-one-uniform-scale-one-fixed-offset"
+      },
+      "audit": {
+        "frames": 8,
+        "distinctVisibleFrames": 8,
+        "frameSha256": [
+          "f5db2ec6da2201532372fa5dc098a332085a40feb9994fbfb686c1a5a8184149",
+          "7663862180325ed28cf31ce703baf074e71d75f3f648c9dbb45ff722bb859471",
+          "ce070b26c91781bf5a3ba73fe59067af663455396a4818ff662c3b7aa7767e1b",
+          "ab45c7190492a0eeafddcce49968983b9ff6014e862ae3cb870893cfa5b12727",
+          "8ac397f07209344e2dc2398003a5d54da0155a8df8cbf45922a5be9f81cf02e9",
+          "1a100ce70cf6606507d1bb5182ab29b6ea750ec6e38bc445aa2d3e5cd37b0812",
+          "78badb79a9fdff5d55451bea506fd9fbf63abcc7fc3ff14d7b5f4f002cfa81e9",
+          "8413c74e303ab4a33a70bd56cbffdb3016c9d4c359331bff16abfcb6e033796a"
+        ],
+        "frameAlphaBounds": [
+          [
+            92,
+            107,
+            279,
+            377
+          ],
+          [
+            90,
+            107,
+            269,
+            376
+          ],
+          [
+            91,
+            107,
+            261,
+            378
+          ],
+          [
+            90,
+            107,
+            266,
+            378
+          ],
+          [
+            96,
+            105,
+            288,
+            378
+          ],
+          [
+            80,
+            130,
+            304,
+            368
+          ],
+          [
+            98,
+            105,
+            277,
+            367
+          ],
+          [
+            94,
+            106,
+            274,
+            378
+          ]
+        ],
+        "sharedAlphaBounds": [
+          80,
+          105,
+          304,
+          378
+        ],
+        "fourEdgesAlphaZero": true,
+        "sourceCellSize": [
+          384,
+          384
+        ],
+        "maxFrameVisibleHeight": 273,
+        "visualActionCorrectness": "requires-human-review-hashes-are-not-proof-of-motion"
+      },
+      "processingReport": "output/imagegen/pet-redraw-20261120/staged/character-demonlord-base/report.json",
+      "cleanupRule": "output/imagegen/pet-redraw-20261120/cleanup-rules/character-demonlord-base.json",
+      "visualReview": "two-anatomically-connected-arms-and-legs-no-extra-hands-or-shoes"
+    },
+    {
+      "characterId": "character-king",
+      "kind": "base",
+      "source": {
+        "path": "output/imagegen/pet-redraw-20261120/male-king-base.png",
+        "sha256": "17871d35765348745e79c6184e476659b026be1a2c374707a7c1e1d7f58c6917",
+        "actualSize": [
+          1536,
+          1024
+        ],
+        "mode": "RGB"
+      },
+      "prompt": {
+        "path": "docs/conversation-pet-prompts/redraw-20261120/male-king-base.txt",
+        "sha256": "b95b399d67d0475963db2b37cd2b0fbc5497649840d436336dec81ea2e4d7439"
+      },
+      "runtime": {
+        "path": "src/assets/pets/male-king-atlas.png",
+        "sha256": "5b76691f1d466ea5b337d1d08a0641ab9feb1f5251ca01174ed6816943c50be8",
+        "bytes": 600573
+      },
+      "size": [
+        1536,
+        768
+      ],
+      "mode": "RGBA",
+      "normalization": {
+        "inputSize": [
+          1568,
+          1024
+        ],
+        "sourceCellSize": [
+          392,
+          512
+        ],
+        "cellSize": 384,
+        "baseline": 378,
+        "alphaFloor": 0,
+        "rowSeams": [
+          [
+            0,
+            392,
+            784,
+            1176,
+            1568
+          ],
+          [
+            0,
+            392,
+            784,
+            1176,
+            1568
+          ]
+        ],
+        "sharedHorizontalPadding": 0,
+        "sharedAlphaBounds": [
+          2,
+          16,
+          359,
+          486
+        ],
+        "uniformScale": 0.5808510638297872,
+        "normalizedGroupSize": [
+          207,
+          273
+        ],
+        "cellOffset": [
+          88,
+          105
+        ],
+        "outputSize": [
+          1536,
+          768
+        ],
+        "frameAlphaBounds": [
+          [
+            106,
+            105,
+            262,
+            378
+          ],
+          [
+            103,
+            107,
+            254,
+            378
+          ],
+          [
+            104,
+            106,
+            268,
+            378
+          ],
+          [
+            108,
+            106,
+            263,
+            378
+          ],
+          [
+            110,
+            105,
+            269,
+            378
+          ],
+          [
+            88,
+            131,
+            295,
+            365
+          ],
+          [
+            99,
+            116,
+            281,
+            359
+          ],
+          [
+            117,
+            105,
+            278,
+            378
+          ]
+        ],
+        "sourceAudit": {
+          "frames": 8,
+          "distinctVisibleFrames": 8,
+          "frameSha256": [
+            "b2523e4f73c2ae05bd33e33266365b70228ba8cc299dba2c3f171db491b76e4e",
+            "56089a52bc957dfebd81576c339f7b9b67c5ac27460a1dd9b6066a424f8b5b1e",
+            "903fa4514fcf14ecdb0f45b825aeb604bbfc5583dda3c8ec036deae1fb303130",
+            "cd422d425e1268b3e01acb616f0800803d0315ee4538bb2c123e62a11464e324",
+            "0e233d770aa9d48f9c57155d0b1085be24178d297c156d12e0842a93aa4be585",
+            "f429b8a4debbfa86949b5f42e5ac5da1a722217874609f5c7235153380ffe6a7",
+            "dd685908891d38ed7a25dacf4d689459a019f385a3d88ad72faecd4745448438",
+            "49fc61a9af897105b0dfafd916fce3127b61c2fc38e9685f5b36d20ea2bfedf7"
+          ],
+          "frameAlphaBounds": [
+            [
+              37,
+              20,
+              297,
+              486
+            ],
+            [
+              32,
+              24,
+              284,
+              486
+            ],
+            [
+              34,
+              21,
+              308,
+              485
+            ],
+            [
+              40,
+              21,
+              300,
+              486
+            ],
+            [
+              45,
+              16,
+              309,
+              484
+            ],
+            [
+              2,
+              65,
+              359,
+              460
+            ],
+            [
+              26,
+              39,
+              330,
+              449
+            ],
+            [
+              57,
+              17,
+              325,
+              483
+            ]
+          ],
+          "sharedAlphaBounds": [
+            2,
+            16,
+            359,
+            486
+          ],
+          "fourEdgesAlphaZero": true,
+          "sourceCellSize": [
+            392,
+            512
+          ],
+          "maxFrameVisibleHeight": 468,
+          "visualActionCorrectness": "requires-human-review-hashes-are-not-proof-of-motion"
+        },
+        "artworkNeverUpscaled": true,
+        "registration": "one-shared-union-one-uniform-scale-one-fixed-offset"
+      },
+      "audit": {
+        "frames": 8,
+        "distinctVisibleFrames": 8,
+        "frameSha256": [
+          "495ac6f002e4b428d059de6863009b4dc1b0cf96523b10651d0d4eda6c199a5c",
+          "bc3b0d941caa01a7d622c87507c5a93e612a9f9fb16b58fa340ea08ce9e5df02",
+          "587e1743e120fab24f146c29c20273061b6ef9eccb460e8e388bb45c29a263ea",
+          "58c7cb52ecd54c66d617ce56841725cacadb4a99011a1787e4d64b7f28bdbbb7",
+          "51a8588695556dd7e5b629c054fdb1bd3a9e5eccb572e8e1a759799f8497456a",
+          "97bd97ab64c9ab3e89be701ad0489c06dab91fcbc5d82351a5701912438ac558",
+          "60b93ea23bb19169e8b4c99e17a47aaae2ad06a9ef64401127bda5d6eb9bc095",
+          "2c9b4bb47a7eadf9bf1eb0943f805e3052c0a160914213d0da445d528236e5dc"
+        ],
+        "frameAlphaBounds": [
+          [
+            106,
+            105,
+            262,
+            378
+          ],
+          [
+            103,
+            107,
+            254,
+            378
+          ],
+          [
+            104,
+            106,
+            268,
+            378
+          ],
+          [
+            108,
+            106,
+            263,
+            378
+          ],
+          [
+            110,
+            105,
+            269,
+            378
+          ],
+          [
+            88,
+            131,
+            295,
+            365
+          ],
+          [
+            99,
+            116,
+            281,
+            359
+          ],
+          [
+            117,
+            105,
+            278,
+            378
+          ]
+        ],
+        "sharedAlphaBounds": [
+          88,
+          105,
+          295,
+          378
+        ],
+        "fourEdgesAlphaZero": true,
+        "sourceCellSize": [
+          384,
+          384
+        ],
+        "maxFrameVisibleHeight": 273,
+        "visualActionCorrectness": "requires-human-review-hashes-are-not-proof-of-motion"
+      },
+      "processingReport": "output/imagegen/pet-redraw-20261120/staged/character-king-base/report.json",
+      "cleanupRule": "output/imagegen/pet-redraw-20261120/cleanup-rules/character-king-base.json",
+      "visualReview": "two-anatomically-connected-arms-and-legs-no-extra-hands-or-shoes"
+    },
+    {
+      "characterId": "character-knight",
+      "kind": "base",
+      "source": {
+        "path": "output/imagegen/pet-redraw-20261120/male-knight-base.png",
+        "sha256": "aa136379cccbdf0f987f5f467dcb835a8501d0e38357a1b56b17721cc7f3926e",
+        "actualSize": [
+          1536,
+          1024
+        ],
+        "mode": "RGB"
+      },
+      "prompt": {
+        "path": "docs/conversation-pet-prompts/redraw-20261120/male-knight-base.txt",
+        "sha256": "7c4ca0b1d60b23c05dc2b7498a31e57285acb7a6d1339262cda8985c0fa459a4"
+      },
+      "runtime": {
+        "path": "src/assets/pets/male-knight-atlas.png",
+        "sha256": "4c30c0b27c4d49d7aebcfa30c881c962296047d6db23a3bf9aaf992d504276a5",
+        "bytes": 577223
+      },
+      "size": [
+        1536,
+        768
+      ],
+      "mode": "RGBA",
+      "normalization": {
+        "inputSize": [
+          1536,
+          1024
+        ],
+        "sourceCellSize": [
+          384,
+          512
+        ],
+        "cellSize": 384,
+        "baseline": 378,
+        "alphaFloor": 0,
+        "rowSeams": [
+          [
+            0,
+            384,
+            768,
+            1152,
+            1536
+          ],
+          [
+            0,
+            384,
+            768,
+            1152,
+            1536
+          ]
+        ],
+        "sharedHorizontalPadding": 0,
+        "sharedAlphaBounds": [
+          15,
+          7,
+          361,
+          485
+        ],
+        "uniformScale": 0.5711297071129707,
+        "normalizedGroupSize": [
+          198,
+          273
+        ],
+        "cellOffset": [
+          93,
+          105
+        ],
+        "outputSize": [
+          1536,
+          768
+        ],
+        "frameAlphaBounds": [
+          [
+            101,
+            109,
+            269,
+            371
+          ],
+          [
+            97,
+            111,
+            264,
+            370
+          ],
+          [
+            99,
+            110,
+            273,
+            371
+          ],
+          [
+            97,
+            110,
+            268,
+            371
+          ],
+          [
+            115,
+            105,
+            269,
+            378
+          ],
+          [
+            93,
+            151,
+            291,
+            378
+          ],
+          [
+            105,
+            105,
+            284,
+            359
+          ],
+          [
+            109,
+            105,
+            283,
+            378
+          ]
+        ],
+        "sourceAudit": {
+          "frames": 8,
+          "distinctVisibleFrames": 8,
+          "frameSha256": [
+            "9a2b4846dbd87dd48d04ceadb8937a278cb614415ac726b91d0d219da08129ec",
+            "2715f6138907c786398f4e033aab272d810013b7477f9a87591c57727f7019a9",
+            "ffd26512752e9e2de57fce978b20f713939603c6fd2d4ccab9da0535ef2c1ed4",
+            "249dc26850664d591d349aae099f812a3cafedfe860c210f1f262966fb4db74d",
+            "0668147a7270782dcdce61c38f8a6929fa230accc7b51c12a99a80da8fc38dd4",
+            "fee292778839b6e9948d33bb21e4324acd84e5720e628044cf2f0b6cb0562c31",
+            "a42f79b986381e970913d3349ac2b06bfabf9918c709f32807406119fd2f03a7",
+            "747a0df1932e83e824b6cdfa8427c2d5b07726f6be04b7822476859a27bf41a8"
+          ],
+          "frameAlphaBounds": [
+            [
+              33,
+              19,
+              318,
+              468
+            ],
+            [
+              27,
+              21,
+              310,
+              467
+            ],
+            [
+              30,
+              20,
+              326,
+              468
+            ],
+            [
+              27,
+              20,
+              317,
+              468
+            ],
+            [
+              57,
+              8,
+              318,
+              485
+            ],
+            [
+              15,
+              92,
+              361,
+              482
+            ],
+            [
+              40,
+              7,
+              344,
+              448
+            ],
+            [
+              48,
+              9,
+              342,
+              485
+            ]
+          ],
+          "sharedAlphaBounds": [
+            15,
+            7,
+            361,
+            485
+          ],
+          "fourEdgesAlphaZero": true,
+          "sourceCellSize": [
+            384,
+            512
+          ],
+          "maxFrameVisibleHeight": 477,
+          "visualActionCorrectness": "requires-human-review-hashes-are-not-proof-of-motion"
+        },
+        "artworkNeverUpscaled": true,
+        "registration": "one-shared-union-one-uniform-scale-one-fixed-offset"
+      },
+      "audit": {
+        "frames": 8,
+        "distinctVisibleFrames": 8,
+        "frameSha256": [
+          "f58c6dfaee2f7a752abf0248df52ea1991ba1fe87dffbba5e04f62896e0279c6",
+          "2eb7b9c3138bf6478d8a1c237e1890b1208ec5149de7c3fd0958f6b46ec69f4f",
+          "f3762bfacf0f2e3d8743cc9f47ed3954b17ba83c2e0e91edc5416a922dadb365",
+          "3f9105bbe59c0cbd3220149eec305db708be28d7a48667b31f70178f38cc702d",
+          "929ac40dec980cf6395972a94ce32617d46ca3499cfd9d5d58bd451722ed3857",
+          "bfb20c82f59e493e76d113471fa0f06f07ad27b1145143de0e733e28ffcde310",
+          "9edd45e68d8b64d8a48711f111f4e31c70fe30366648340b84578e51e679331c",
+          "4022929b6774225bfb05515d85c1c6839ea8fce5776ed5b3d2a77c65824edea3"
+        ],
+        "frameAlphaBounds": [
+          [
+            101,
+            109,
+            269,
+            371
+          ],
+          [
+            97,
+            111,
+            264,
+            370
+          ],
+          [
+            99,
+            110,
+            273,
+            371
+          ],
+          [
+            97,
+            110,
+            268,
+            371
+          ],
+          [
+            115,
+            105,
+            269,
+            378
+          ],
+          [
+            93,
+            151,
+            291,
+            378
+          ],
+          [
+            105,
+            105,
+            284,
+            359
+          ],
+          [
+            109,
+            105,
+            283,
+            378
+          ]
+        ],
+        "sharedAlphaBounds": [
+          93,
+          105,
+          291,
+          378
+        ],
+        "fourEdgesAlphaZero": true,
+        "sourceCellSize": [
+          384,
+          384
+        ],
+        "maxFrameVisibleHeight": 273,
+        "visualActionCorrectness": "requires-human-review-hashes-are-not-proof-of-motion"
+      },
+      "processingReport": "output/imagegen/pet-redraw-20261120/staged/character-knight-base/report.json",
+      "cleanupRule": "output/imagegen/pet-redraw-20261120/cleanup-rules/character-knight-base.json",
+      "visualReview": "two-anatomically-connected-arms-and-legs-no-extra-hands-or-shoes"
+    },
+    {
+      "characterId": "character-maple-witch",
+      "kind": "base",
+      "source": {
+        "path": "output/imagegen/pet-redraw-20261120/character-maple-witch-base.png",
+        "sha256": "62add049cbdff057b340fe4e45db8471f62648bc5f04354d7975a7ee5e58e6e6",
+        "actualSize": [
+          1536,
+          1024
+        ],
+        "mode": "RGB"
+      },
+      "prompt": {
+        "path": "docs/conversation-pet-prompts/redraw-20261120/character-maple-witch-base.txt",
+        "sha256": "50675b60ac4bcd0a9266fd1ad6f85ff40266a66818a9ee562003bb3612b5ffa9"
+      },
+      "runtime": {
+        "path": "src/assets/pets/character-maple-witch.png",
+        "sha256": "9308a91e94f31c90aa261a16353598a88f75db3b6a340c8a264dc296ddc322e7",
+        "bytes": 748967
+      },
+      "size": [
+        1536,
+        768
+      ],
+      "mode": "RGBA",
+      "normalization": {
+        "inputSize": [
+          1536,
+          1024
+        ],
+        "sourceCellSize": [
+          384,
+          512
+        ],
+        "cellSize": 384,
+        "baseline": 378,
+        "alphaFloor": 0,
+        "rowSeams": [
+          [
+            0,
+            384,
+            768,
+            1152,
+            1536
+          ],
+          [
+            0,
+            384,
+            768,
+            1152,
+            1536
+          ]
+        ],
+        "sharedHorizontalPadding": 0,
+        "sharedAlphaBounds": [
+          28,
+          16,
+          350,
+          496
+        ],
+        "uniformScale": 0.56875,
+        "normalizedGroupSize": [
+          183,
+          273
+        ],
+        "cellOffset": [
+          100,
+          105
+        ],
+        "outputSize": [
+          1536,
+          768
+        ],
+        "frameAlphaBounds": [
+          [
+            100,
+            110,
+            283,
+            378
+          ],
+          [
+            100,
+            110,
+            283,
+            378
+          ],
+          [
+            100,
+            110,
+            283,
+            378
+          ],
+          [
+            100,
+            110,
+            282,
+            378
+          ],
+          [
+            100,
+            105,
+            276,
+            370
+          ],
+          [
+            100,
+            126,
+            283,
+            369
+          ],
+          [
+            100,
+            105,
+            278,
+            359
+          ],
+          [
+            100,
+            105,
+            281,
+            370
+          ]
+        ],
+        "sourceAudit": {
+          "frames": 8,
+          "distinctVisibleFrames": 8,
+          "frameSha256": [
+            "c69ba0805fef86f95b726e47fc2ef7f5dc26d2fa1079a4b1d3dde8b90c7ffdde",
+            "43e93e712abde688ef01d70212d845f1e9e266eef97f8c4277e4d1ab61765727",
+            "c7acd43f0a95c77d05180e147a49a1bba7e3eb8390e509bf3c57f1578979d32e",
+            "ad2be7d67a1f9be72ef1946d6399fa5fac8d8431bc8e06ac7ee297c0fc0423dc",
+            "9629354b6d7265a072b2b78bd67e17667f1f0edfba41e9f62aaec2b2b37fe2be",
+            "5c8efd44f740b3698afd681ee7ea1183be70f12c97587278e0cc0dc77183b39c",
+            "0609a9db0be9152af45c904687660acb589e1f823912296b42194697abccfbc4",
+            "ff833e0668f2c18bbaa80c78492647eb2608d0593825b58bb9e548c53248c1db"
+          ],
+          "frameAlphaBounds": [
+            [
+              29,
+              29,
+              350,
+              496
+            ],
+            [
+              31,
+              30,
+              350,
+              496
+            ],
+            [
+              30,
+              30,
+              346,
+              496
+            ],
+            [
+              31,
+              30,
+              344,
+              496
+            ],
+            [
+              28,
+              21,
+              335,
+              478
+            ],
+            [
+              30,
+              57,
+              349,
+              476
+            ],
+            [
+              30,
+              16,
+              336,
+              459
+            ],
+            [
+              32,
+              21,
+              342,
+              478
+            ]
+          ],
+          "sharedAlphaBounds": [
+            28,
+            16,
+            350,
+            496
+          ],
+          "fourEdgesAlphaZero": true,
+          "sourceCellSize": [
+            384,
+            512
+          ],
+          "maxFrameVisibleHeight": 467,
+          "visualActionCorrectness": "requires-human-review-hashes-are-not-proof-of-motion"
+        },
+        "artworkNeverUpscaled": true,
+        "registration": "one-shared-union-one-uniform-scale-one-fixed-offset"
+      },
+      "audit": {
+        "frames": 8,
+        "distinctVisibleFrames": 8,
+        "frameSha256": [
+          "1a9f8a45cc7ff401136e34e500eacb7050f5f150579f5cb2c8bd1261176d82e5",
+          "46963d378edadc5530f1dd99d80128f38991b9b3ddac2683a0cd382146169a98",
+          "bddf4091da5734e75c9a31f9bb6082cf738cabae5bec201d5f0dc99d383a9fee",
+          "d432797c7278a662392fbf7595c2205d4887739306e79192fe3ea66b34743b3e",
+          "d4f5a5564afca47cb210db0fa260f38b6d1aee6a1a680a72fd5a562971f5286e",
+          "a857f2980e7bb4b39bd8cbacdddce42b08f5482a763985d130385f3a61169eb7",
+          "7a4697193bfb19241ff9d996125a71340d63767c1b6e9cca8202f29d78ccf2dc",
+          "73c2b1dab31f69cc1fa9acd090a1089db2646c779a4227572263d91a7f5d3f68"
+        ],
+        "frameAlphaBounds": [
+          [
+            100,
+            110,
+            283,
+            378
+          ],
+          [
+            100,
+            110,
+            283,
+            378
+          ],
+          [
+            100,
+            110,
+            283,
+            378
+          ],
+          [
+            100,
+            110,
+            282,
+            378
+          ],
+          [
+            100,
+            105,
+            276,
+            370
+          ],
+          [
+            100,
+            126,
+            283,
+            369
+          ],
+          [
+            100,
+            105,
+            278,
+            359
+          ],
+          [
+            100,
+            105,
+            281,
+            370
+          ]
+        ],
+        "sharedAlphaBounds": [
+          100,
+          105,
+          283,
+          378
+        ],
+        "fourEdgesAlphaZero": true,
+        "sourceCellSize": [
+          384,
+          384
+        ],
+        "maxFrameVisibleHeight": 268,
+        "visualActionCorrectness": "requires-human-review-hashes-are-not-proof-of-motion"
+      },
+      "processingReport": "output/imagegen/pet-redraw-20261120/staged/character-maple-witch-base/report.json",
+      "cleanupRule": "output/imagegen/pet-redraw-20261120/cleanup-rules/character-maple-witch-base.json",
+      "visualReview": "two-anatomically-connected-arms-and-legs-no-extra-hands-or-shoes"
+    },
+    {
+      "characterId": "character-maple-witch",
+      "kind": "interactions",
+      "source": {
+        "path": "output/imagegen/pet-redraw-20261120/character-maple-witch-interactions.png",
+        "sha256": "a7e1e4c0a0a7a1fbf71cc4946b1d36e1ce1f795cd92d5d02f28903576144f007",
+        "actualSize": [
+          1536,
+          1536
+        ],
+        "mode": "RGB"
+      },
+      "prompt": {
+        "path": "docs/conversation-pet-prompts/redraw-20261120/character-maple-witch-interactions.txt",
+        "sha256": "c1454d8361a832c56cfd6e7fa0e4ce73dad1af759d9556dbb67447e0808a8f80"
+      },
+      "runtime": {
+        "path": "src/assets/pets/character-maple-witch-interactions.png",
+        "sha256": "bdee5eff3070c4f374598ca873965d6fa5768935656804551285e27deea0e362",
+        "bytes": 1933721
+      },
+      "size": [
+        1536,
+        1536
+      ],
+      "mode": "RGBA",
+      "normalization": {
+        "inputSize": [
+          1536,
+          1536
+        ],
+        "columns": 4,
+        "rows": 4,
+        "cellSize": 384,
+        "baseline": 378,
+        "registration": "grid",
+        "frameRegistrations": [],
+        "sourceCellSize": [
+          384,
+          384
+        ],
+        "alphaFloor": 0,
+        "rowSeams": [
+          [
+            0,
+            384,
+            768,
+            1152,
+            1536
+          ],
+          [
+            0,
+            384,
+            768,
+            1152,
+            1536
+          ],
+          [
+            0,
+            384,
+            768,
+            1152,
+            1536
+          ],
+          [
+            0,
+            384,
+            768,
+            1152,
+            1536
+          ]
+        ],
+        "rowBoundaries": [
+          0,
+          384,
+          768,
+          1152,
+          1536
+        ],
+        "sharedHorizontalPadding": 1,
+        "sharedVerticalPadding": 1,
+        "sharedAlphaBounds": [
+          52,
+          21,
+          354,
+          383
+        ],
+        "uniformScale": 0.7541436464088398,
+        "normalizedGroupSize": [
+          228,
+          273
+        ],
+        "cellOffset": [
+          78,
+          105
+        ],
+        "outputSize": [
+          1536,
+          1536
+        ],
+        "frameAlphaBounds": [
+          [
+            78,
+            105,
+            306,
+            378
+          ],
+          [
+            78,
+            105,
+            306,
+            378
+          ],
+          [
+            78,
+            105,
+            306,
+            378
+          ],
+          [
+            78,
+            105,
+            306,
+            378
+          ],
+          [
+            78,
+            105,
+            306,
+            378
+          ],
+          [
+            78,
+            105,
+            306,
+            378
+          ],
+          [
+            78,
+            105,
+            306,
+            378
+          ],
+          [
+            78,
+            105,
+            306,
+            378
+          ],
+          [
+            78,
+            105,
+            306,
+            378
+          ],
+          [
+            78,
+            105,
+            306,
+            378
+          ],
+          [
+            78,
+            105,
+            306,
+            378
+          ],
+          [
+            78,
+            105,
+            306,
+            378
+          ],
+          [
+            78,
+            105,
+            306,
+            378
+          ],
+          [
+            78,
+            105,
+            306,
+            378
+          ],
+          [
+            78,
+            105,
+            306,
+            378
+          ],
+          [
+            78,
+            105,
+            306,
+            378
+          ]
+        ],
+        "artworkNeverUpscaled": true
+      },
+      "audit": {
+        "frames": 16,
+        "distinctVisibleFrames": 16,
+        "frameSha256": [
+          "ed9d1e5497e4dece5e8e20ac091eec087cb5de8e64133d4fcf52d7336cc37f9c",
+          "d548e30286841550edcff4e49e5c6ed69b11abed67fddf7d3fdbfb73124b555d",
+          "71539b55165d07a7fb7629076ae0f68c2aaf16caefedb90def424b9a8e67914b",
+          "1c9e4ed8d5823241c164021f5e371eedeca05f3db3815c347e0c47fd7675cd96",
+          "e8c0fa1aa736b7002c71000dc5017f990c07e1387e75fea65451a6bbaa0d0986",
+          "4b6f0e1e91d503263c8ad53733c09c6e6f61423a4b8b2843f4c8eaa0b1a9795e",
+          "f2bc2d1585a64bc2b3b31435099705fc80aca12360b64b65a9fc688a31b8a7d6",
+          "4518d9003ec206e8ff851ec8dfce2938042b28ea1b6ad7d2302cafe31c6673dd",
+          "587a09338663b28e4883af9f929850ab85a19161861da404e1aeea984031e6a6",
+          "61c9c27aad7588097ced39f3f63cc49767e552e5acddb1035aeec726bbb0b47a",
+          "808a4107965f8e31544e110c5b301c668cc7a188404d3d1d4f6bf9a02f8ce6fa",
+          "3407045dd445e5095b8a2925ce54b3594f28aa67c681eaf642da72239b97855f",
+          "26b5da804b5bd7d382db880857b99b2466ac4a38288d50ef1ea7b72b6d97eac3",
+          "e3e6457c83b244c8dc25b5652c5aaf6f3fab6c83799d12560abd4daf2102c1c7",
+          "c9d694c32355c5d77b4999393a574c99204231d712ddd91d99a0f38c813afe61",
+          "f6a32e05d67da2c1c63ad8938d127018c9446eb83595d3c7ac41628fd0a9e18b"
+        ],
+        "frameAlphaBounds": [
+          [
+            78,
+            105,
+            306,
+            378
+          ],
+          [
+            78,
+            105,
+            306,
+            378
+          ],
+          [
+            78,
+            105,
+            306,
+            378
+          ],
+          [
+            78,
+            105,
+            306,
+            378
+          ],
+          [
+            78,
+            105,
+            306,
+            378
+          ],
+          [
+            78,
+            105,
+            306,
+            378
+          ],
+          [
+            78,
+            105,
+            306,
+            378
+          ],
+          [
+            78,
+            105,
+            306,
+            378
+          ],
+          [
+            78,
+            105,
+            306,
+            378
+          ],
+          [
+            78,
+            105,
+            306,
+            378
+          ],
+          [
+            78,
+            105,
+            306,
+            378
+          ],
+          [
+            78,
+            105,
+            306,
+            378
+          ],
+          [
+            78,
+            105,
+            306,
+            378
+          ],
+          [
+            78,
+            105,
+            306,
+            378
+          ],
+          [
+            78,
+            105,
+            306,
+            378
+          ],
+          [
+            78,
+            105,
+            306,
+            378
+          ]
+        ],
+        "sharedAlphaBounds": [
+          78,
+          105,
+          306,
+          378
+        ],
+        "fourEdgesAlphaZero": true,
+        "visualActionCorrectness": "pending-human-limb-identity-and-motion-review"
+      },
+      "processingReport": "output/imagegen/pet-redraw-20261120/staged/character-maple-witch-interactions/report.json",
+      "cleanupRule": "output/imagegen/pet-redraw-20261120/cleanup-rules/character-maple-witch-interactions.json",
+      "visualReview": "two-anatomically-connected-arms-and-legs-no-extra-hands-or-shoes"
+    }
+  ]
+}

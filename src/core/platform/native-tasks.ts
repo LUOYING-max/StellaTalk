@@ -47,6 +47,7 @@ export interface NativeTaskStatus {
 
 /** Only credential references cross this bridge; Android reads its own vault. */
 export interface NativeTaskSnapshot {
+  accountId: string;
   schedule: Schedule;
   settings: { historyEnabled: boolean };
   conversation: Conversation;
@@ -225,6 +226,8 @@ function limitedJson(value: unknown, limit = MAX_JSON_BYTES): void {
 }
 
 async function snapshotTasks(): Promise<NativeTaskSnapshot[]> {
+  const accountId = authState.user?.id;
+  if (!accountId) throw new Error("请登录后同步系统定时任务。");
   const data = await repo.all();
   const settings = await repo.getSettings();
   const tasks: NativeTaskSnapshot[] = [];
@@ -321,6 +324,7 @@ async function snapshotTasks(): Promise<NativeTaskSnapshot[]> {
       lastMessageAt: now,
     });
     const snapshot: NativeTaskSnapshot = {
+      accountId,
       schedule,
       settings: { historyEnabled: settings.historyEnabled },
       conversation: validateRecord<Conversation>(

@@ -1,0 +1,245 @@
+{
+  "version": 1,
+  "pets": [
+    {
+      "id": "character-dusk-star",
+      "name": "暮星",
+      "layout": "atlas",
+      "mimeType": "image/png",
+      "byteSize": 700015,
+      "width": 1536,
+      "height": 768,
+      "sha256": "59b7a30220dcc9513072c5daabbaf260be11042f43a9f6a717caa44631217c61"
+    },
+    {
+      "id": "character-crystal-cat",
+      "name": "紫晶",
+      "layout": "atlas",
+      "mimeType": "image/png",
+      "byteSize": 713365,
+      "width": 1536,
+      "height": 768,
+      "sha256": "f565e32d4583240858f5ba0a3505e1ce760bac8bca310c2f93db906dace1dd55"
+    },
+    {
+      "id": "character-frost-dragon",
+      "name": "霜珑",
+      "layout": "atlas",
+      "mimeType": "image/png",
+      "byteSize": 715697,
+      "width": 1536,
+      "height": 768,
+      "sha256": "038edcc57b168a72555fb886e1ca69d35ba697965988082276335084912b5546"
+    },
+    {
+      "id": "character-crimson-moon",
+      "name": "绯月",
+      "layout": "atlas",
+      "mimeType": "image/png",
+      "byteSize": 704265,
+      "width": 1536,
+      "height": 768,
+      "sha256": "c3ccca9a579761caf132eae8c1c01000debe9b06cc71bfc16e04e272a010267b"
+    },
+    {
+      "id": "character-snowbell",
+      "name": "雪铃",
+      "layout": "atlas",
+      "mimeType": "image/png",
+      "byteSize": 717010,
+      "width": 1536,
+      "height": 768,
+      "sha256": "d32c2dacff753d2dcc0af5eb6c4379f40e508aa45dbaf1ef6331c60c9da98e13"
+    },
+    {
+      "id": "character-silver-cross",
+      "name": "银祈",
+      "layout": "atlas",
+      "mimeType": "image/png",
+      "byteSize": 693300,
+      "width": 1536,
+      "height": 768,
+      "sha256": "9bf95fb6cbed61e705e506f2b9449168b60c3ea796714f3222da29955373aa3e"
+    },
+    {
+      "id": "character-jade-rose",
+      "name": "青蔷",
+      "layout": "atlas",
+      "mimeType": "image/png",
+      "byteSize": 761434,
+      "width": 1536,
+      "height": 768,
+      "sha256": "e65994d64af0e9dec660f2518fac71cc560f42cf861ef14f42eec11af0663082"
+    },
+    {
+      "id": "character-amber-bloom",
+      "name": "琥珀",
+      "layout": "atlas",
+      "mimeType": "image/png",
+      "byteSize": 713478,
+      "width": 1536,
+      "height": 768,
+      "sha256": "7355e1a796d85d537709865717f6bbfa6ad07608eecdb5a0d14fed4c639dc16b"
+    },
+    {
+      "id": "character-ruby-hood",
+      "name": "赤璃",
+      "layout": "atlas",
+      "mimeType": "image/png",
+      "byteSize": 634060,
+      "width": 1536,
+      "height": 768,
+      "sha256": "f573c7898c21fecaee9d5b4753ba847d725819b56705a92a7dff34b7eeb6b231"
+    },
+    {
+      "id": "character-maple-witch",
+      "name": "枫绒",
+      "layout": "atlas",
+      "mimeType": "image/png",
+      "byteSize": 748967,
+      "width": 1536,
+      "height": 768,
+      "sha256": "9308a91e94f31c90aa261a16353598a88f75db3b6a340c8a264dc296ddc322e7"
+    },
+    {
+      "id": "character-neon-chime",
+      "name": "霓音",
+      "layout": "atlas",
+      "mimeType": "image/png",
+      "byteSize": 693559,
+      "width": 1536,
+      "height": 768,
+      "sha256": "116e96efea294acc761daed2da1cdf6c265eb01b52f75077e7d3fe423469657e"
+    },
+    {
+      "id": "character-violet-aria",
+      "name": "绮梦",
+      "layout": "atlas",
+      "mimeType": "image/png",
+      "byteSize": 749944,
+      "width": 1536,
+      "height": 768,
+      "sha256": "060c067594fe65aa0d3b3cb0c972a6009c70f6d09e6ac718149c41bfff8c3296"
+    },
+    {
+      "id": "character-midnight-paw",
+      "name": "夜绒",
+      "layout": "atlas",
+      "mimeType": "image/png",
+      "byteSize": 717520,
+      "width": 1536,
+      "height": 768,
+      "sha256": "cc0683b69aa02be389d0168e01c4ee4568286f2bc81a41040592e99a46e3b992"
+    },
+    {
+      "id": "character-jiangshu",
+      "name": "江述",
+      "layout": "atlas",
+      "mimeType": "image/png",
+      "byteSize": 350443,
+      "width": 1536,
+      "height": 768,
+      "sha256": "562c011d6b3786357f273476126242337d7364af2c986ae9f262ac122e4fa241"
+    },
+    {
+      "id": "character-luzhi",
+      "name": "陆执",
+      "layout": "atlas",
+      "mimeType": "image/png",
+      "byteSize": 402277,
+      "width": 1536,
+      "height": 768,
+      "sha256": "c1a6c55fd3b54a351ada7fd148457d533bcf9871fe4226c91da63c3fdcbf441f"
+    },
+    {
+      "id": "character-xieguanlan",
+      "name": "谢观澜",
+      "layout": "atlas",
+      "mimeType": "image/png",
+      "byteSize": 590138,
+      "width": 1536,
+      "height": 768,
+      "sha256": "c95f9c2e50e53c3930e21cf374567e88c4a88250c0ab3832990a4b0a786ad691"
+    },
+    {
+      "id": "character-knight",
+      "name": "圣骑士",
+      "layout": "atlas",
+      "mimeType": "image/png",
+      "byteSize": 577223,
+      "width": 1536,
+      "height": 768,
+      "sha256": "4c30c0b27c4d49d7aebcfa30c881c962296047d6db23a3bf9aaf992d504276a5"
+    },
+    {
+      "id": "character-mage",
+      "name": "大法师",
+      "layout": "atlas",
+      "mimeType": "image/png",
+      "byteSize": 852244,
+      "width": 1536,
+      "height": 768,
+      "sha256": "2c850e28d694a365f7723bbee66b2966e121448ed7132d1401581f62d61accd2"
+    },
+    {
+      "id": "character-demonlord",
+      "name": "魔王",
+      "layout": "atlas",
+      "mimeType": "image/png",
+      "byteSize": 650968,
+      "width": 1536,
+      "height": 768,
+      "sha256": "11db8456f1f791a1009162acd6d7b70fe7d3544bcf3e7c66c0f9082d006eadc0"
+    },
+    {
+      "id": "character-dragknight",
+      "name": "龙骑士",
+      "layout": "atlas",
+      "mimeType": "image/png",
+      "byteSize": 698841,
+      "width": 1536,
+      "height": 768,
+      "sha256": "3205494f1f542e48797934657c970272bac4ba40f684b0e17d1e65ec55ed2c22"
+    },
+    {
+      "id": "character-elfprince",
+      "name": "精灵王子",
+      "layout": "atlas",
+      "mimeType": "image/png",
+      "byteSize": 705345,
+      "width": 1536,
+      "height": 768,
+      "sha256": "925042a12aa474258e7e3afa3944b4585893173489dc6bb99be1ed1bf6120419"
+    },
+    {
+      "id": "character-priest",
+      "name": "神官",
+      "layout": "atlas",
+      "mimeType": "image/png",
+      "byteSize": 804397,
+      "width": 1536,
+      "height": 768,
+      "sha256": "0059f6bca1faa2df325ae11a3b32ddfd3c874054d7aecd6d0791df21d809b173"
+    },
+    {
+      "id": "character-assassin",
+      "name": "刺客",
+      "layout": "atlas",
+      "mimeType": "image/png",
+      "byteSize": 616712,
+      "width": 1536,
+      "height": 768,
+      "sha256": "1604d63d3a776b45a95e831d4439708ab721df7e324b3a6ef8ec174042a77934"
+    },
+    {
+      "id": "character-king",
+      "name": "国王",
+      "layout": "atlas",
+      "mimeType": "image/png",
+      "byteSize": 600573,
+      "width": 1536,
+      "height": 768,
+      "sha256": "5b76691f1d466ea5b337d1d08a0641ab9feb1f5251ca01174ed6816943c50be8"
+    }
+  ]
+}

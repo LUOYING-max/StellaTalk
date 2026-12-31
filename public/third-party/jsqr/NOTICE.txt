@@ -1,0 +1,11 @@
+jsQR 1.4.0
+
+Project: https://github.com/cozmo/jsQR
+Package: https://www.npmjs.com/package/jsqr
+License: Apache License, Version 2.0. The unmodified license supplied with the
+installed package is included as LICENSE in this directory.
+
+This application uses jsQR to decode QR codes on the user's device.
+The jsQR package lists Cosmo Wolfe and Jefff Nelson as contributors.
+This notice identifies an actual third-party dependency and does not imply
+that its authors endorse this application.

@@ -37,6 +37,13 @@ const progressVisible = computed(
 const busy = computed(
   () => phase.value === "downloading" || phase.value === "installing",
 );
+const notes = computed(() =>
+  (update.value?.releaseNotes || "")
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^[-•·]\s*/, "").trim())
+    .filter(Boolean)
+    .slice(0, 12),
+);
 
 onMounted(() => {
   // Never let an update check disturb or delay the first screen.
@@ -231,6 +238,13 @@ function close() {
           <i :style="{ width: `${percent}%` }"></i>
         </div>
         <span>{{ percent }}%</span>
+      </div>
+
+      <div v-if="notes.length" class="app-update-changelog">
+        <strong>本次更新</strong>
+        <ul>
+          <li v-for="line in notes" :key="line">{{ line }}</li>
+        </ul>
       </div>
 
       <p v-if="update.releaseNotesUrl" class="app-update-notes">

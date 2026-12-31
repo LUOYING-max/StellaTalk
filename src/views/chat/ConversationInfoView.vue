@@ -12,14 +12,25 @@ import {
   PawPrint,
   RotateCcw,
   Settings2,
+  Sparkles,
+  TextQuote,
   Trash2,
 } from "lucide-vue-next";
 import { ElMessageBox } from "element-plus";
 import UserAvatar from "../../components/UserAvatar.vue";
+import ConversationPetPicker from "../../components/ConversationPetPicker.vue";
+import PetPreview from "../../components/PetPreview.vue";
+import type { CustomConversationPet } from "../../core/pet/custom";
+import PersonaMediaLibrary from "../../components/PersonaMediaLibrary.vue";
 import { useWorkspaceStore } from "../../stores/workspace";
 import { repository } from "../../data/repositories";
 import { activeAccountId } from "../../data/db";
+import { authState } from "../../core/auth/session";
 import { navigateBack } from "../../core/platform/navigation";
+import {
+  getConversationPet,
+  type ConversationPetId,
+} from "../../core/pet/catalog";
 import {
   chatRuntime,
   getEphemeralMessages,
@@ -34,6 +45,37 @@ const preview = inject("stellatalk:swipe-preview", false);
 const id = computed(() => String(route.params.id));
 const conversation = computed(() =>
   store.conversations.find((chat) => chat.id === id.value),
+);
+const selectedPet = computed(() =>
+  getConversationPet(conversation.value?.chatPetId),
+);
+const petPickerOpen = ref(false);
+const narrationSaving = ref(false);
+let petPickerAccount: string | undefined;
+function openPetPicker() {
+  petPickerAccount = activeAccountId();
+  petPickerOpen.value = true;
+}
+const selectedPetName = computed(
+  () => conversation.value?.customChatPet?.name || selectedPet.value.name,
+);
+watch(
+  [id, () => authState.user?.id, () => authState.accessToken],
+  () => {
+    petPickerOpen.value = false;
+  },
+  { flush: "sync" },
+);
+watch(
+  () => store.conversations,
+  () => {
+    if (
+      petPickerAccount !== activeAccountId() ||
+      !conversation.value?.chatPetEnabled
+    )
+      petPickerOpen.value = false;
+  },
+  { flush: "sync" },
 );
 const persona = computed(() =>
   store.personas.find((item) => item.id === conversation.value?.personaId),
@@ -85,14 +127,112 @@ async function togglePet() {
   const enabled = conversation.value.chatPetEnabled !== true;
   petSaving.value = true;
   try {
-    await repository.setConversationPetEnabled(snapshot, enabled);
-    if (activeAccountId() !== account) return;
-    const saved = store.conversations.find((item) => item.id === snapshot);
-    if (saved) saved.chatPetEnabled = enabled;
+    await store.setConversationPetEnabled(snapshot, enabled);
   } catch (cause) {
     if (activeAccountId() === account && id.value === snapshot)
       store.notify(
         cause instanceof Error ? cause.message : "无法保存宠物设置，请重试。",
+        "error",
+      );
+  } finally {
+    petSaving.value = false;
+  }
+}
+async function toggleNarration() {
+  if (
+    preview ||
+    narrationSaving.value ||
+    deleting.value ||
+    space.value ||
+    !persona.value
+  )
+    return;
+  const selected = persona.value;
+  const account = activeAccountId();
+  narrationSaving.value = true;
+  try {
+    const saved = await repository.setPersonaNarrationEnabled(
+      selected.id,
+      selected.narrationEnabled !== true,
+    );
+    if (activeAccountId() !== account) return;
+    const current = store.personas.find((item) => item.id === saved.id);
+    if (current) Object.assign(current, saved);
+  } catch (cause) {
+    if (activeAccountId() === account && persona.value?.id === selected.id)
+      store.notify(
+        cause instanceof Error ? cause.message : "无法保存旁白设置，请重试。",
+        "error",
+      );
+  } finally {
+    narrationSaving.value = false;
+  }
+}
+async function selectPet(petId: ConversationPetId) {
+  if (petPickerAccount !== activeAccountId()) {
+    petPickerOpen.value = false;
+    return;
+  }
+  if (
+    preview ||
+    petSaving.value ||
+    deleting.value ||
+    !conversation.value?.chatPetEnabled ||
+    (!conversation.value?.customChatPet && selectedPet.value.id === petId)
+  ) {
+    petPickerOpen.value = false;
+    return;
+  }
+  const snapshot = conversation.value.id;
+  const account = activeAccountId();
+  petSaving.value = true;
+  try {
+    await repository.setConversationPet(snapshot, petId);
+    if (activeAccountId() !== account) return;
+    const saved = store.conversations.find((item) => item.id === snapshot);
+    if (saved) {
+      saved.chatPetId = petId;
+      delete saved.customChatPet;
+    }
+    if (id.value === snapshot) petPickerOpen.value = false;
+  } catch (cause) {
+    if (activeAccountId() === account && id.value === snapshot)
+      store.notify(
+        cause instanceof Error ? cause.message : "无法保存宠物角色，请重试。",
+        "error",
+      );
+  } finally {
+    petSaving.value = false;
+  }
+}
+async function selectCustomPet(pet: CustomConversationPet) {
+  if (petPickerAccount !== activeAccountId()) {
+    petPickerOpen.value = false;
+    return;
+  }
+  if (
+    preview ||
+    petSaving.value ||
+    deleting.value ||
+    !conversation.value?.chatPetEnabled
+  )
+    return;
+  const snapshot = conversation.value.id;
+  const account = activeAccountId();
+  petSaving.value = true;
+  try {
+    await repository.setCustomConversationPet(snapshot, pet);
+    if (activeAccountId() !== account) return;
+    const saved = store.conversations.find((item) => item.id === snapshot);
+    if (saved) {
+      saved.customChatPet = { ...pet };
+      delete saved.chatPetId;
+    }
+    if (id.value === snapshot) petPickerOpen.value = false;
+  } catch (cause) {
+    if (activeAccountId() === account && id.value === snapshot)
+      store.notify(
+        cause instanceof Error ? cause.message : "无法保存自定义宠物，请重试。",
         "error",
       );
   } finally {
@@ -104,6 +244,7 @@ async function remove() {
     preview ||
     deleting.value ||
     petSaving.value ||
+    narrationSaving.value ||
     running.value ||
     !conversation.value
   )
@@ -153,6 +294,22 @@ async function remove() {
         <span>{{ space ? "群聊" : "AI 伙伴" }}</span>
       </section>
       <section class="info-group" aria-label="聊天设置">
+        <PersonaMediaLibrary
+          v-if="persona && !space"
+          :key="`${persona.id}:image`"
+          :persona="persona"
+          :conversation="conversation"
+          kind="image"
+          row
+        />
+        <PersonaMediaLibrary
+          v-if="persona && !space"
+          :key="`${persona.id}:sticker`"
+          :persona="persona"
+          :conversation="conversation"
+          kind="sticker"
+          row
+        />
         <RouterLink
           v-if="conversation.kind === 'private'"
           :to="{ path: '/proactive', query: { conversation: id } }"
@@ -160,7 +317,14 @@ async function remove() {
           ><Dice5 :size="20" /><span>摇骰子 · 主动来信</span
           ><ChevronRight :size="18"
         /></RouterLink>
-        <button class="info-row" @click="perform('history')">
+        <RouterLink
+          v-if="persona && !space"
+          class="info-row"
+          :to="'/personas/' + encodeURIComponent(persona.id)"
+          ><Sparkles :size="20" /><span>伙伴主页与动态</span
+          ><ChevronRight :size="18"
+        /></RouterLink>
+        <button v-else class="info-row" @click="perform('history')">
           <History :size="20" /><span>查看聊天记录</span
           ><ChevronRight :size="18" />
         </button>
@@ -182,6 +346,27 @@ async function remove() {
           <span class="pet-setting-label">会话宠物<small>试用</small></span>
           <i class="pet-setting-switch" aria-hidden="true" />
         </button>
+        <div v-if="conversation.chatPetEnabled === true" class="pet-current">
+          <PetPreview
+            :image="conversation.customChatPet?.image || selectedPet.spriteUrl"
+            :atlas="
+              conversation.customChatPet
+                ? conversation.customChatPet.layout === 'atlas'
+                : selectedPet.layout === 'atlas'
+            "
+          />
+          <div>
+            <small>当前宠物</small><strong>{{ selectedPetName }}</strong>
+          </div>
+          <button
+            class="btn small secondary"
+            type="button"
+            :disabled="preview || petSaving || deleting"
+            @click="openPetPicker"
+          >
+            更换宠物
+          </button>
+        </div>
         <button
           v-if="conversation.chatBackground"
           class="info-row"
@@ -189,6 +374,31 @@ async function remove() {
         >
           <RotateCcw :size="20" /><span>恢复默认背景</span
           ><ChevronRight :size="18" />
+        </button>
+      </section>
+      <section
+        v-if="persona && !space"
+        class="info-group"
+        aria-label="旁白设置"
+      >
+        <button
+          class="info-row pet-setting"
+          type="button"
+          role="switch"
+          aria-label="旁白描写"
+          :aria-checked="persona.narrationEnabled === true"
+          :aria-busy="narrationSaving"
+          :disabled="preview || narrationSaving || deleting"
+          @click="toggleNarration"
+        >
+          <TextQuote :size="20" />
+          <span class="pet-setting-label">
+            旁白描写
+            <small>{{
+              persona.narrationEnabled === true ? "已开启" : "已关闭"
+            }}</small>
+          </span>
+          <i class="pet-setting-switch" aria-hidden="true" />
         </button>
       </section>
       <section class="info-group" aria-label="消息与伙伴">
@@ -208,12 +418,26 @@ async function remove() {
           <Download :size="20" /><span>导出当前消息</span
           ><ChevronRight :size="18" />
         </button>
+        <button
+          v-if="persona && !space"
+          class="info-row"
+          @click="perform('history')"
+        >
+          <History :size="20" /><span>查看聊天记录</span
+          ><ChevronRight :size="18" />
+        </button>
         <RouterLink
           class="info-row"
           :to="
             space
-              ? '/spaces/' + space.id + '/edit'
-              : { path: '/settings/personas', query: { edit: persona?.id } }
+              ? {
+                  path: '/spaces/' + encodeURIComponent(space.id) + '/edit',
+                  query: { returnTo: route.fullPath },
+                }
+              : {
+                  path: '/settings/personas',
+                  query: { edit: persona?.id, conversation: id },
+                }
           "
           ><Settings2 :size="20" /><span>{{
             space ? "编辑群聊" : "编辑 AI"
@@ -224,7 +448,7 @@ async function remove() {
       <section class="info-group danger-group" aria-label="管理对话">
         <button
           class="info-row"
-          :disabled="running || deleting || petSaving"
+          :disabled="running || deleting || petSaving || narrationSaving"
           @click="remove"
         >
           <Trash2 :size="20" /><span>{{
@@ -237,6 +461,15 @@ async function remove() {
       <p>对话已不存在</p>
       <RouterLink to="/chats">返回聊天列表</RouterLink>
     </div>
+    <ConversationPetPicker
+      v-if="petPickerOpen && conversation"
+      :selected-id="conversation.chatPetId || selectedPet.id"
+      :custom-pet="conversation.customChatPet"
+      :busy="petSaving"
+      @close="!petSaving && (petPickerOpen = false)"
+      @select="selectPet"
+      @custom="selectCustomPet"
+    />
   </div>
 </template>
 
@@ -320,7 +553,8 @@ async function remove() {
   font-size: 14px;
   text-align: left;
 }
-.info-row + .info-row {
+.info-row + .info-row,
+.pet-current + .info-row {
   border-top: 1px solid var(--line);
 }
 .info-row > span {
@@ -380,11 +614,32 @@ async function remove() {
   outline: 2px solid var(--accent);
   outline-offset: -3px;
 }
-@media (prefers-reduced-motion: reduce) {
-  .pet-setting-switch,
-  .pet-setting-switch::after {
-    transition: none;
-  }
+.pet-current {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 18px 18px;
+  min-width: 0;
+}
+.pet-current > div {
+  display: grid;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+.pet-current small {
+  color: var(--muted);
+  font-size: 11px;
+}
+.pet-current strong {
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  font-weight: 500;
+}
+.pet-current > button {
+  flex-shrink: 0;
+  padding: 8px 10px;
+  font-size: 12px;
 }
 .danger-group .info-row {
   color: var(--danger);

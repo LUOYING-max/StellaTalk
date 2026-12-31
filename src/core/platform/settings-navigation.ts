@@ -4,6 +4,7 @@ import type { RouteLocationNormalizedLoaded } from "vue-router";
 export function settingsParentPath(
   route: Pick<RouteLocationNormalizedLoaded, "path" | "query">,
 ): string | undefined {
+  if (route.path === "/settings/about") return "/settings/data";
   if (route.path === "/chats/official-feedback") return "/settings/data";
   if (route.path !== "/settings/data") return;
   if (route.query.section === "background")

@@ -10,8 +10,12 @@ import {
 } from "../auth/session";
 import { resolveAgentConfiguration } from "../agent/configuration";
 import { withRuntimeJob } from "../security/runtime";
-import { validatePersonaCover } from "../media/cover";
-import { isPersonaMediaLibrary } from "../media/persona-library";
+import { validatePersonaBackground as validatePersonaCover } from "../media/background";
+import { isPersonaMediaLibrary, MAX_PERSONA_MEDIA_ITEMS } from "../media/persona-library";
+import {
+  isPersonaMediaPackChoice,
+  personaMediaPackChoice,
+} from "../media/pack-selection";
 
 type Kind = "connection" | "persona";
 type Payload = Record<string, unknown>;
@@ -29,6 +33,7 @@ interface Baseline {
 }
 type Scope = ReturnType<typeof captureAccount>;
 const META_PREFIX = "cloud:vault:v1:";
+const LEGACY_MEDIA_PREFIX = "local:legacy-persona-media:v1:";
 const queues = new Map<string, Promise<unknown>>();
 
 function captureAccount() {
@@ -96,6 +101,11 @@ async function fingerprint(value: Payload, kind: Kind): Promise<string> {
   // Do not leave an offline guess-check hash of the API key in IndexedDB.
   const comparable = { ...value };
   if (kind === "connection") delete comparable.apiKey;
+  if (kind === "persona") {
+    delete comparable.mediaLibrary;
+    delete comparable.mediaPackId;
+    delete comparable.mediaPackIds;
+  }
   const bytes = await crypto.subtle.digest(
     "SHA-256",
     new TextEncoder().encode(canonical(comparable)),
@@ -126,7 +136,15 @@ async function remember(
   });
 }
 function personaPayload(persona: Persona): Payload {
-  return { ...validateRecord<Persona>("personas", persona, false) };
+  const data: Payload = { ...validateRecord<Persona>("personas", persona, false) };
+  // Older vault APIs still require this retired field. It is wire compatibility
+  // only. Interactive and native chat never read it as an output limit.
+  data.maxOutputTokens = 2048;
+  // Uploaded and downloaded user media belong to this device, not the vault.
+  delete data.mediaLibrary;
+  delete data.mediaPackId;
+  delete data.mediaPackIds;
+  return data;
 }
 function connectionPayload(
   connection: AiConnection,
@@ -252,7 +270,17 @@ async function applyLocal(scope: Scope, record: VaultRecord) {
     if (record.kind === "persona") await repository.deletePersona(record.id);
     else await repository.deleteConnection(record.id);
   } else if (record.kind === "persona") {
-    await repository.savePersona(record.data as unknown as Persona);
+    const existing = await db.personas.get(record.id);
+    assertAccount(scope);
+    const remote = record.data as unknown as Persona;
+    await repository.savePersona({
+      ...remote,
+      ...(existing ? {
+        mediaLibrary: existing.mediaLibrary,
+        mediaPackId: existing.mediaPackId,
+        mediaPackIds: existing.mediaPackIds,
+      } : { mediaPackId: undefined, mediaPackIds: undefined }),
+    });
   } else {
     const { apiKey, ...configuration } = record.data!;
     const existing = await db.ai_connections.get(record.id);
@@ -292,7 +320,14 @@ async function persistPersona(
       data,
     );
   assertAccount(scope);
-  await repository.savePersona(persona);
+  const latest = await db.personas.get(persona.id);
+  assertAccount(scope);
+  await repository.savePersona(latest ? {
+    ...persona,
+    mediaLibrary: latest.mediaLibrary,
+    mediaPackId: latest.mediaPackId,
+    mediaPackIds: latest.mediaPackIds,
+  } : persona);
   if (record) await remember(scope, record, await fingerprint(data, "persona"));
 }
 export async function saveCloudPersona(persona: Persona): Promise<void> {
@@ -314,13 +349,13 @@ export function saveCloudPersonaCover(
   return saveCloudPersonaFields(id, () => ({ cover }), isCurrent);
 }
 
-export function saveCloudPersonaMediaLibrary(
+export function saveLocalPersonaMediaLibrary(
   id: string,
   kind: PersonaMedia["kind"],
   items: readonly PersonaMedia[],
   isCurrent: () => boolean = () => true,
 ): Promise<Persona> {
-  const draft = items.map((item) => ({ ...item }));
+  const draft = items.map((item) => ({ ...item, ...(item.tags ? { tags: [...item.tags] } : {}) }));
   if (!isPersonaMediaLibrary(draft) || draft.some((item) => item.kind !== kind))
     return Promise.reject(new AuthApiError("素材格式无效或超过大小限制。", "VALIDATION"));
   return saveCloudPersonaFields(id, (current) => {
@@ -329,21 +364,41 @@ export function saveCloudPersonaMediaLibrary(
       ...draft,
     ];
     if (!isPersonaMediaLibrary(mediaLibrary))
-      throw new AuthApiError("图片与表情合计最多 100 项，总大小不能超过 18.75 MiB，请移除部分素材。", "VALIDATION");
-    const agent = resolveAgentConfiguration(current.agent);
-    return {
-      mediaLibrary,
-      ...(agent.enabled && !agent.mediaExplicitlyDisabled && draft.length
-        ? { agent: { ...agent, tools: [...new Set([...agent.tools, "send_media"])] } }
-        : {}),
+      throw new AuthApiError(`图片库和表情库各最多 ${MAX_PERSONA_MEDIA_ITEMS} 项，请移除部分素材。`, "VALIDATION");
+    return { mediaLibrary };
+  }, isCurrent, true);
+}
+
+/** Compatibility for existing callers; this operation now saves only locally. */
+export const saveCloudPersonaMediaLibrary = saveLocalPersonaMediaLibrary;
+
+export function saveLocalPersonaMediaPack(
+  id: string,
+  packId: string | undefined,
+  isCurrent: () => boolean = () => true,
+  kind?: PersonaMedia["kind"],
+): Promise<Persona> {
+  if (packId !== undefined && !isPersonaMediaPackChoice(packId, kind ?? "image"))
+    return Promise.reject(new AuthApiError("角色素材包无效，请重新选择。", "VALIDATION"));
+  return saveCloudPersonaFields(id, (current) => {
+    if (!kind) return { mediaPackId: undefined, mediaPackIds: packId ? { image: packId, sticker: packId } : {} };
+    const image = personaMediaPackChoice(current, "image");
+    const sticker = personaMediaPackChoice(current, "sticker");
+    const mediaPackIds = {
+      ...(image ? { image } : {}),
+      ...(sticker ? { sticker } : {}),
     };
-  }, isCurrent);
+    if (packId) mediaPackIds[kind] = packId;
+    else delete mediaPackIds[kind];
+    return { mediaPackId: undefined, mediaPackIds };
+  }, isCurrent, true);
 }
 
 function saveCloudPersonaFields(
   id: string,
   patch: (current: Persona) => Partial<Persona>,
   isCurrent: () => boolean,
+  localOnly = false,
 ): Promise<Persona> {
   const scope = captureAccount();
   const database = db.settings.db as StellaDatabase;
@@ -378,7 +433,7 @@ function saveCloudPersonaFields(
           "SESSION_CHANGED",
         );
       let record: VaultRecord | undefined;
-      if (scope)
+      if (scope && !localOnly)
         record = await writeRemote(scope, "persona", id, version, data);
       const hash = record ? await fingerprint(data, "persona") : undefined;
       assertScope();
@@ -397,18 +452,19 @@ function saveCloudPersonaFields(
               "此伙伴已被删除或替换，封面未写入。",
               "NOT_FOUND",
             );
+          const committedFields = localOnly ? patch(latest) : fields;
           const saved = validateRecord<Persona>(
             "personas",
             {
               ...latest,
-              ...fields,
-              updatedAt: Math.max(updatedAt, latest.updatedAt + 1),
+              ...committedFields,
+              updatedAt: localOnly ? latest.updatedAt : Math.max(updatedAt, latest.updatedAt + 1),
             },
             false,
           );
           // update, rather than put, cannot resurrect a deleted partner.
           await database.personas.update(id, {
-            ...fields,
+            ...committedFields,
             updatedAt: saved.updatedAt,
           });
           assertScope();
@@ -527,6 +583,58 @@ export const deleteCloudPersona = (id: string) =>
 export const deleteCloudConnection = (id: string) =>
   deleteCloudRecord("connection", id);
 
+/** Keep a durable, account-isolated recovery copy before removing old uploads. */
+async function archiveLegacyPersonaMedia(scope: Scope, record: VaultRecord) {
+  if (record.kind !== "persona" || !record.data || !Array.isArray(record.data.mediaLibrary)) return;
+  const mediaLibrary = record.data.mediaLibrary;
+  if (!isPersonaMediaLibrary(mediaLibrary)) throw invalidResponse();
+  const database = db.settings.db as StellaDatabase;
+  await database.transaction("rw", database.personas, database.settings, async () => {
+    assertAccount(scope);
+    if (db.settings.db !== database) throw invalidResponse();
+    const key = `${LEGACY_MEDIA_PREFIX}${identifier(record.id)}:${record.version}`;
+    if (!(await database.settings.get(key)))
+      await database.settings.put({ key, value: {
+        personaId: record.id, version: record.version, mediaLibrary,
+        archivedAt: Date.now(),
+      } });
+    const current = await database.personas.get(record.id);
+    assertAccount(scope);
+    if (current && current.mediaLibrary === undefined)
+      await database.personas.update(record.id, { mediaLibrary });
+    assertAccount(scope);
+  });
+  assertAccount(scope);
+}
+
+/** Optional recovery/import UI can retrieve the original cloud library locally. */
+export async function readLegacyPersonaMediaLibrary(id: string): Promise<PersonaMedia[] | undefined> {
+  const scope = captureAccount();
+  const database = db.settings.db as StellaDatabase;
+  const entries = await database.settings.where("key")
+    .startsWith(`${LEGACY_MEDIA_PREFIX}${identifier(id)}:`).toArray();
+  assertAccount(scope);
+  if (db.settings.db !== database)
+    throw new AuthApiError("账号已切换，请重新读取历史素材。", "SESSION_CHANGED");
+  const copies = entries.map((entry) => entry.value as {
+    version?: number; mediaLibrary?: unknown;
+  }).filter((entry) => Number.isSafeInteger(entry?.version) && isPersonaMediaLibrary(entry.mediaLibrary))
+    .sort((a, b) => b.version! - a.version!);
+  const library = copies[0]?.mediaLibrary as PersonaMedia[] | undefined;
+  return library?.map((item) => ({ ...item, ...(item.tags ? { tags: [...item.tags] } : {}) }));
+}
+
+async function rememberSyncedRecord(scope: Scope, record: VaultRecord, hash: string | null) {
+  if (record.kind === "persona" && record.data &&
+    (Object.hasOwn(record.data, "mediaLibrary") || Object.hasOwn(record.data, "mediaPackId") ||
+      Object.hasOwn(record.data, "mediaPackIds"))) {
+    // archiveLegacyPersonaMedia and applyLocal have already committed locally.
+    const clean = personaPayload(record.data as unknown as Persona);
+    const sanitized = await writeRemote(scope, "persona", record.id, record.version, clean);
+    await remember(scope, sanitized, await fingerprint(clean, "persona"));
+  } else await remember(scope, record, hash);
+}
+
 async function sync(preference?: "local" | "cloud") {
   const scope = captureAccount();
   if (!scope) return;
@@ -563,6 +671,7 @@ async function sync(preference?: "local" | "cloud") {
     for (const item of [...all.values()].sort((a, b) => rank(a) - rank(b))) {
       assertAccount(scope);
       const cloud = remote.get(metaKey(item.kind, item.id));
+      if (cloud) await archiveLegacyPersonaMedia(scope, cloud);
       const base = await baseline(item.kind, item.id);
       const data = await localData(item.kind, item.id);
       assertAccount(scope);
@@ -578,7 +687,7 @@ async function sync(preference?: "local" | "cloud") {
         ? await fingerprint(cloud.data, item.kind)
         : null;
       if (cloud && hash === cloudHash && base?.version === cloud.version) {
-        await remember(scope, cloud, hash);
+        await rememberSyncedRecord(scope, cloud, hash);
         continue;
       }
       // Missing local rows (including a local-only reset) restore from the server.
@@ -607,7 +716,7 @@ async function sync(preference?: "local" | "cloud") {
           }
           throw error;
         }
-        await remember(scope, cloud, cloudHash);
+        await rememberSyncedRecord(scope, cloud, cloudHash);
       } else if (data) {
         const saved = await writeRemote(
           scope,

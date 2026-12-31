@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">樱绊</string>
+    <string name="task_notification_ai_avatar">AI 头像</string>
+    <string name="title_activity_main">樱绊</string>
+    <string name="package_name">com.stellatalk.app</string>
+    <string name="custom_url_scheme">com.stellatalk.app</string>
+</resources>

@@ -26,6 +26,7 @@ public class VaultController {
     public VaultController(VaultService service, AuthRateLimiter limiter) {
         this.service = service;
         this.limiter = limiter;
+
     }
     @GetMapping
     public ResponseEntity<ApiEnvelope<List<VaultService.EntryView>>> list(Authentication authentication,

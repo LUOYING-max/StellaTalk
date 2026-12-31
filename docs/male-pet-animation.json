@@ -1,0 +1,7364 @@
+{
+  "version": 1,
+  "kind": "male-chibi-base-animation-atlases",
+  "state": "installed-and-catalog-integrated",
+  "date": "2026-11-19",
+  "generatedAtlases": 11,
+  "genuinelyIllustratedFrames": 88,
+  "generation": {
+    "model": "gpt-image-2",
+    "endpoint": "[configured image endpoint]",
+    "requests": 11,
+    "serial": true,
+    "requestedSize": [
+      1536,
+      768
+    ],
+    "actualSourceSize": [
+      1536,
+      1024
+    ],
+    "credentialsRecorded": false,
+    "localGenerationRecord": "output/imagegen/male-pets/generation-record.json"
+  },
+  "styleReference": {
+    "role": "style-only-not-character-identity",
+    "path": "output/imagegen/male-pets/references/female-dusk-star-standing-style-only.png",
+    "sha256": "a4cfb0f1b1de21c4bc5fbe040fae2439752c01932a116897b69dbf9d92513ae1",
+    "source": "src/assets/pets/character-dusk-star.png",
+    "sourceSha256": "59b7a30220dcc9513072c5daabbaf260be11042f43a9f6a717caa44631217c61",
+    "sourceFrame": {
+      "row": 1,
+      "column": 0,
+      "state": "idle"
+    },
+    "crop": [
+      0,
+      384,
+      384,
+      768
+    ],
+    "size": [
+      384,
+      384
+    ],
+    "mode": "RGBA",
+    "alphaBounds": [
+      101,
+      105,
+      287,
+      378
+    ],
+    "derivation": "Exact unscaled crop; no compositing, recoloring, or frame synthesis"
+  },
+  "runtime": {
+    "size": [
+      1536,
+      768
+    ],
+    "mode": "RGBA",
+    "columns": 4,
+    "rows": 2,
+    "cellSize": [
+      384,
+      384
+    ],
+    "frames": [
+      "walk1",
+      "walk2",
+      "walk3",
+      "walk4",
+      "idle",
+      "sit",
+      "drag",
+      "react"
+    ],
+    "walkingFacing": "screen-right",
+    "walkingFps": 8,
+    "sharedVisibleHeight": 273,
+    "baseline": 378,
+    "sharedScaleAndOffsetPerAtlas": true,
+    "upsamplingAllowed": false
+  },
+  "postprocessing": {
+    "script": "scripts/process-male-pet-atlases.py",
+    "scriptSha256": "f2ec3f07a425e9a0fdd0ad4f86da20884fe87bc0f7d1bb320b03bd895a6bf888",
+    "networkCalls": 0,
+    "localArtifacts": "output/imagegen/male-pets",
+    "offlineChecksPassed": 12,
+    "runtimeIntegration": "targeted-unit-browser-and-build-passed"
+  },
+  "items": [
+    {
+      "id": "character-jiangshu",
+      "slug": "jiangshu",
+      "name": "江述",
+      "layout": "atlas",
+      "identitySourceSha256": "8040c716edad95166d1c258c96690d0d62bc03f369d805d3b26a7aad0aeb8d14",
+      "inputImages": [
+        {
+          "index": 1,
+          "role": "complete-male-identity-turnaround",
+          "path": "output/imagegen/male-pets/references/male-jiangshu-identity-turnaround.png",
+          "sha256": "8040c716edad95166d1c258c96690d0d62bc03f369d805d3b26a7aad0aeb8d14",
+          "preservation": "Complete original bytes; all three views; no crop or downscale"
+        },
+        {
+          "index": 2,
+          "role": "style-only-not-character-identity",
+          "path": "output/imagegen/male-pets/references/female-dusk-star-standing-style-only.png",
+          "sha256": "a4cfb0f1b1de21c4bc5fbe040fae2439752c01932a116897b69dbf9d92513ae1"
+        }
+      ],
+      "prompt": {
+        "path": "docs/conversation-pet-prompts/male-jiangshu.txt",
+        "sha256": "6aceb6ca75a3367c5ecb4d6a102c9f3fef05e5b88b51e4e9ff4ff4aa5679fde3",
+        "bytes": 5743
+      },
+      "source": {
+        "path": "output/imagegen/male-pets/raw/male-jiangshu-source.png",
+        "sha256": "493cbce50e3741a05c57f45a8791794159ed42fdca2b5ce9e820b2ffe8efdbbd",
+        "bytes": 1697448,
+        "actualSize": [
+          1536,
+          1024
+        ],
+        "mode": "RGB",
+        "originalPreserved": true
+      },
+      "backgroundKey": "#00FF00",
+      "runtime": {
+        "path": "src/assets/pets/male-jiangshu-atlas.png",
+        "sha256": "562c011d6b3786357f273476126242337d7364af2c986ae9f262ac122e4fa241",
+        "bytes": 350443
+      },
+      "normalization": {
+        "inputSize": [
+          1536,
+          1076
+        ],
+        "sourceCellSize": [
+          384,
+          538
+        ],
+        "cellSize": 384,
+        "baseline": 378,
+        "alphaFloor": 0,
+        "rowSeams": [
+          [
+            0,
+            384,
+            768,
+            1152,
+            1536
+          ],
+          [
+            0,
+            384,
+            768,
+            1152,
+            1536
+          ]
+        ],
+        "sharedHorizontalPadding": 0,
+        "sharedAlphaBounds": [
+          67,
+          12,
+          325,
+          504
+        ],
+        "uniformScale": 0.5548780487804879,
+        "normalizedGroupSize": [
+          143,
+          273
+        ],
+        "cellOffset": [
+          120,
+          105
+        ],
+        "outputSize": [
+          1536,
+          768
+        ],
+        "frameAlphaBounds": [
+          [
+            138,
+            114,
+            256,
+            375
+          ],
+          [
+            135,
+            114,
+            253,
+            376
+          ],
+          [
+            129,
+            114,
+            253,
+            377
+          ],
+          [
+            128,
+            114,
+            251,
+            377
+          ],
+          [
+            138,
+            105,
+            252,
+            378
+          ],
+          [
+            134,
+            137,
+            263,
+            351
+          ],
+          [
+            120,
+            105,
+            257,
+            335
+          ],
+          [
+            135,
+            108,
+            253,
+            378
+          ]
+        ],
+        "sourceAudit": {
+          "frames": 8,
+          "distinctVisibleFrames": 8,
+          "frameSha256": [
+            "1479133186e7c78d01a0ddef2b9969fa062b5ef2a56ae42c6b446b9e95ff8fe2",
+            "559ddda204676672e25e5273e86d813f2cd179b08b1937f32ff33c93a164b645",
+            "aaaa186d36e988de9a80c6a86e33e18a0df5a0938760055d713987536ac48a57",
+            "1ee1774bdbc4422b382d0786f2437e0df913cd1af11b93c94f603a2a9dba0236",
+            "d77cee6fc61836b2888acbb11bdb908aed01c55d9891f8211e17fa371a50fede",
+            "9b2b297a1282777c0af7399bc6c4c428611b5bdff93b8ca0de0911b2bdd669f7",
+            "f7347f746557670b0f40801c4dfbf667fc601efa21299e03f60d584c47b27940",
+            "71a75279bc588e5ab6790dea131eaa6a66cdc9cd2051d71c889bf064d3122952"
+          ],
+          "frameAlphaBounds": [
+            [
+              104,
+              32,
+              308,
+              494
+            ],
+            [
+              99,
+              32,
+              304,
+              496
+            ],
+            [
+              88,
+              32,
+              302,
+              497
+            ],
+            [
+              85,
+              32,
+              299,
+              497
+            ],
+            [
+              103,
+              17,
+              301,
+              501
+            ],
+            [
+              97,
+              74,
+              325,
+              450
+            ],
+            [
+              67,
+              12,
+              310,
+              422
+            ],
+            [
+              99,
+              22,
+              303,
+              504
+            ]
+          ],
+          "sharedAlphaBounds": [
+            67,
+            12,
+            325,
+            504
+          ],
+          "fourEdgesAlphaZero": true,
+          "sourceCellSize": [
+            384,
+            538
+          ],
+          "maxFrameVisibleHeight": 484,
+          "visualActionCorrectness": "requires-human-review-hashes-are-not-proof-of-motion"
+        },
+        "artworkNeverUpscaled": true,
+        "registration": "one-shared-union-one-uniform-scale-one-fixed-offset"
+      },
+      "audit": {
+        "frames": 8,
+        "distinctVisibleFrames": 8,
+        "frameSha256": [
+          "f6bc2c1a09e80c8e7b3670881a17626c97ef2dd54ebcb6f4f1ec26cfb229a564",
+          "7fdb8a2524e33751368286f1267360933d0de33499bf85c86c4682f017f8ec44",
+          "ba558f00c785193a1cf02c3697545e727393ad2ea765782cf9d337cbe464a63c",
+          "8d3fca1bd4642003e03bcde8e98a3776c7d85563c44f27d3c066c7d820f2d4ac",
+          "7dee2389b27573a5e5b77e2e7965175931b19ec1d79d5a9868e6daf4cc6b0411",
+          "d345e92b12f8e90c16f28294f26668f945f1388ddd7b523f0efdee8daa78386f",
+          "7e05666a888dede5190464b3395b6ac68c77468c6ba18f5669f1b3ec399a6853",
+          "6ef39e3f7260c8248f3c4f964edb4d2f7ede105447507f2925bf2ed44868d996"
+        ],
+        "frameAlphaBounds": [
+          [
+            138,
+            114,
+            256,
+            375
+          ],
+          [
+            135,
+            114,
+            253,
+            376
+          ],
+          [
+            129,
+            114,
+            253,
+            377
+          ],
+          [
+            128,
+            114,
+            251,
+            377
+          ],
+          [
+            138,
+            105,
+            252,
+            378
+          ],
+          [
+            134,
+            137,
+            263,
+            351
+          ],
+          [
+            120,
+            105,
+            257,
+            335
+          ],
+          [
+            135,
+            108,
+            253,
+            378
+          ]
+        ],
+        "sharedAlphaBounds": [
+          120,
+          105,
+          263,
+          378
+        ],
+        "fourEdgesAlphaZero": true,
+        "sourceCellSize": [
+          384,
+          384
+        ],
+        "maxFrameVisibleHeight": 273,
+        "visualActionCorrectness": "requires-human-review-hashes-are-not-proof-of-motion"
+      },
+      "cleanup": {
+        "background": {
+          "method": "edge-connected-sampled-key-family-residue-only",
+          "sampleBoxes": [
+            [
+              0,
+              0,
+              16,
+              16
+            ],
+            [
+              1520,
+              0,
+              1536,
+              16
+            ],
+            [
+              0,
+              1008,
+              16,
+              1024
+            ],
+            [
+              1520,
+              1008,
+              1536,
+              1024
+            ],
+            [
+              0,
+              490,
+              1536,
+              500
+            ]
+          ],
+          "observedRgbEnvelope": [
+            [
+              0,
+              44
+            ],
+            [
+              228,
+              255
+            ],
+            [
+              0,
+              44
+            ]
+          ],
+          "colorEnvelopePadding": 12,
+          "maxResidualAlphaAllowed": 64,
+          "removedPixels": 269,
+          "maximumRemovedAlpha": 26,
+          "opaqueArtworkRemovalAllowed": false
+        },
+        "isolatedComponents": [
+          {
+            "seed": [
+              844,
+              636
+            ],
+            "searchBox": [
+              821,
+              618,
+              867,
+              654
+            ],
+            "expectedBounds": [
+              832,
+              629,
+              856,
+              643
+            ],
+            "expectedPixelCount": 209,
+            "expectedPixelSha256": "9e6f8f14a90b87c50c093396912e3d59e39af1a63124ac04bf1990ebf993b0ad",
+            "rootReviewedCandidateBox": [
+              829,
+              626,
+              859,
+              646
+            ],
+            "reason": "Root reviewed isolated non-character expression symbol jiangshu-0; remove only this exact seeded component, not the surrounding bbox.",
+            "actual": {
+              "bounds": [
+                832,
+                629,
+                856,
+                643
+              ],
+              "pixelCount": 209,
+              "pixelSha256": "9e6f8f14a90b87c50c093396912e3d59e39af1a63124ac04bf1990ebf993b0ad"
+            },
+            "method": "bounded-seeded-connected-component-only"
+          },
+          {
+            "seed": [
+              850,
+              659
+            ],
+            "searchBox": [
+              829,
+              641,
+              871,
+              678
+            ],
+            "expectedBounds": [
+              839,
+              652,
+              860,
+              667
+            ],
+            "expectedPixelCount": 167,
+            "expectedPixelSha256": "c3520424265e29353aed90d206fe73975f32381280ec5ddc5a2e14d12b4363e7",
+            "rootReviewedCandidateBox": [
+              837,
+              649,
+              863,
+              670
+            ],
+            "reason": "Root reviewed isolated non-character expression symbol jiangshu-1; remove only this exact seeded component, not the surrounding bbox.",
+            "actual": {
+              "bounds": [
+                839,
+                652,
+                860,
+                667
+              ],
+              "pixelCount": 167,
+              "pixelSha256": "c3520424265e29353aed90d206fe73975f32381280ec5ddc5a2e14d12b4363e7"
+            },
+            "method": "bounded-seeded-connected-component-only"
+          }
+        ],
+        "isolatedRectangles": []
+      },
+      "cleanupOverrides": {
+        "sourceSha256": "493cbce50e3741a05c57f45a8791794159ed42fdca2b5ce9e820b2ffe8efdbbd",
+        "reason": "Root visually reviewed this original male atlas and identified non-character symbols; background samples are corner-only, source pixels remain preserved.",
+        "backgroundCleanup": {
+          "sampleBoxes": [
+            [
+              0,
+              0,
+              16,
+              16
+            ],
+            [
+              1520,
+              0,
+              1536,
+              16
+            ],
+            [
+              0,
+              1008,
+              16,
+              1024
+            ],
+            [
+              1520,
+              1008,
+              1536,
+              1024
+            ],
+            [
+              0,
+              490,
+              1536,
+              500
+            ]
+          ],
+          "colorEnvelopePadding": 12,
+          "maxResidualAlpha": 64
+        },
+        "eraseComponents": [
+          {
+            "seed": [
+              844,
+              636
+            ],
+            "searchBox": [
+              821,
+              618,
+              867,
+              654
+            ],
+            "expectedBounds": [
+              832,
+              629,
+              856,
+              643
+            ],
+            "expectedPixelCount": 209,
+            "expectedPixelSha256": "9e6f8f14a90b87c50c093396912e3d59e39af1a63124ac04bf1990ebf993b0ad",
+            "rootReviewedCandidateBox": [
+              829,
+              626,
+              859,
+              646
+            ],
+            "reason": "Root reviewed isolated non-character expression symbol jiangshu-0; remove only this exact seeded component, not the surrounding bbox."
+          },
+          {
+            "seed": [
+              850,
+              659
+            ],
+            "searchBox": [
+              829,
+              641,
+              871,
+              678
+            ],
+            "expectedBounds": [
+              839,
+              652,
+              860,
+              667
+            ],
+            "expectedPixelCount": 167,
+            "expectedPixelSha256": "c3520424265e29353aed90d206fe73975f32381280ec5ddc5a2e14d12b4363e7",
+            "rootReviewedCandidateBox": [
+              837,
+              649,
+              863,
+              670
+            ],
+            "reason": "Root reviewed isolated non-character expression symbol jiangshu-1; remove only this exact seeded component, not the surrounding bbox."
+          }
+        ],
+        "unresolvedSymbolCandidates": [],
+        "rowSplitY": 500,
+        "transparentRowEvidence": {
+          "ideal": 512,
+          "selected": 500,
+          "verifiedEmptyRows": [
+            484,
+            485,
+            486,
+            487,
+            488,
+            489,
+            490,
+            491,
+            492,
+            493,
+            494,
+            495,
+            496,
+            497,
+            498,
+            499,
+            500,
+            501,
+            502,
+            503,
+            504,
+            505,
+            506,
+            507,
+            508,
+            509,
+            510
+          ]
+        },
+        "columnSplitsByRow": [
+          [
+            384,
+            768,
+            1152
+          ],
+          [
+            384,
+            768,
+            1152
+          ]
+        ]
+      },
+      "edgeDespill": {
+        "method": "Original source G-max(R,B)>4 intersected with seven-source-pixel alpha edge and visible alpha; replace only G by floor((R+B)/2)",
+        "changedPixels": 24888,
+        "alphaUnchanged": true,
+        "redAndBlueUnchanged": true,
+        "alphaSha256": "974bc89006349410683506f2f189f818bd6c6affeed6b2d4ea61ec993da04117",
+        "maskSha256": "b13d63b16439cdf5ba8d547ef5df353d23cc39611ef79534d678382343648b73"
+      },
+      "rowRepartition": {
+        "idealRowSplitY": 512,
+        "actualRowSplitY": 500,
+        "sharedVerticalPadding": 13,
+        "preparedSize": [
+          1536,
+          1076
+        ],
+        "originalLocalCoordinatesPreserved": true,
+        "rowAlphaSumPreserved": true,
+        "chosenSeamFullyTransparent": true
+      },
+      "columnRepartition": {
+        "idealColumnSplits": [
+          384,
+          768,
+          1152
+        ],
+        "actualColumnSplitsByRow": [
+          [
+            384,
+            768,
+            1152
+          ],
+          [
+            384,
+            768,
+            1152
+          ]
+        ],
+        "sharedHorizontalPadding": 0,
+        "preparedSize": [
+          1536,
+          1076
+        ]
+      },
+      "visualAcceptance": "root-reviewed-light-dark-and-cleanup",
+      "localProcessingReport": "output/imagegen/male-pets/reports/male-jiangshu-normalization.json"
+    },
+    {
+      "id": "character-luzhi",
+      "slug": "luzhi",
+      "name": "陆执",
+      "layout": "atlas",
+      "identitySourceSha256": "b591013c3fd7669e6dbce37240f43861f3ccf5ed8e75e34ae55dc285cb24514c",
+      "inputImages": [
+        {
+          "index": 1,
+          "role": "complete-male-identity-turnaround",
+          "path": "output/imagegen/male-pets/references/male-luzhi-identity-turnaround.png",
+          "sha256": "b591013c3fd7669e6dbce37240f43861f3ccf5ed8e75e34ae55dc285cb24514c",
+          "preservation": "Complete original bytes; all three views; no crop or downscale"
+        },
+        {
+          "index": 2,
+          "role": "style-only-not-character-identity",
+          "path": "output/imagegen/male-pets/references/female-dusk-star-standing-style-only.png",
+          "sha256": "a4cfb0f1b1de21c4bc5fbe040fae2439752c01932a116897b69dbf9d92513ae1"
+        }
+      ],
+      "prompt": {
+        "path": "docs/conversation-pet-prompts/male-luzhi.txt",
+        "sha256": "b8c23d7b1993599c433e56629e00dbf2721b2cfd8c3aa64975db1a2180df75e6",
+        "bytes": 5748
+      },
+      "source": {
+        "path": "output/imagegen/male-pets/raw/male-luzhi-source.png",
+        "sha256": "705f9ba2bd274f3bec5e6204be9a1ca9c32c83a64cef0003c6eb38df874ea225",
+        "bytes": 1814755,
+        "actualSize": [
+          1536,
+          1024
+        ],
+        "mode": "RGB",
+        "originalPreserved": true
+      },
+      "backgroundKey": "#00FF00",
+      "runtime": {
+        "path": "src/assets/pets/male-luzhi-atlas.png",
+        "sha256": "c1a6c55fd3b54a351ada7fd148457d533bcf9871fe4226c91da63c3fdcbf441f",
+        "bytes": 402277
+      },
+      "normalization": {
+        "inputSize": [
+          1536,
+          1024
+        ],
+        "sourceCellSize": [
+          384,
+          512
+        ],
+        "cellSize": 384,
+        "baseline": 378,
+        "alphaFloor": 0,
+        "rowSeams": [
+          [
+            0,
+            384,
+            768,
+            1152,
+            1536
+          ],
+          [
+            0,
+            384,
+            768,
+            1152,
+            1536
+          ]
+        ],
+        "sharedHorizontalPadding": 0,
+        "sharedAlphaBounds": [
+          73,
+          6,
+          351,
+          495
+        ],
+        "uniformScale": 0.558282208588957,
+        "normalizedGroupSize": [
+          155,
+          273
+        ],
+        "cellOffset": [
+          114,
+          105
+        ],
+        "outputSize": [
+          1536,
+          768
+        ],
+        "frameAlphaBounds": [
+          [
+            127,
+            105,
+            244,
+            378
+          ],
+          [
+            124,
+            105,
+            244,
+            378
+          ],
+          [
+            124,
+            105,
+            248,
+            378
+          ],
+          [
+            125,
+            105,
+            243,
+            378
+          ],
+          [
+            128,
+            105,
+            241,
+            378
+          ],
+          [
+            116,
+            142,
+            269,
+            374
+          ],
+          [
+            114,
+            105,
+            253,
+            342
+          ],
+          [
+            125,
+            105,
+            246,
+            378
+          ]
+        ],
+        "sourceAudit": {
+          "frames": 8,
+          "distinctVisibleFrames": 8,
+          "frameSha256": [
+            "0c25815d1513855ac45ece6ca344ae337003b425b2697345555af6207b6c871e",
+            "cfed630aa1b180ced9eee032d571aec910a795f680cbad0307dc4ad8516ebf3a",
+            "89850317ff40b33719ddc295ff37b089aa9a86ffd747ebf9feeafd5c2ffd7ab0",
+            "4ba3a86152b670cf3c2e768af5eea9d33ccb435388ad8373d33452424bb6353b",
+            "fa31dd986a93bd8612391d4ef8294e0d9a8907e685069cc2ef49191cc066893e",
+            "c8bf9cc32f0557111231f3b17b342575de75473c8b1341bdb82bb30952683adc",
+            "dfde4680f13f440b25ebbc0f664fbd90a03c943da03ba3bba2403751f46641f4",
+            "0b63e8e1f8af6f1da70edd6998d271064fb2a1b4a88ae25a83cc478b472dce84"
+          ],
+          "frameAlphaBounds": [
+            [
+              101,
+              8,
+              303,
+              494
+            ],
+            [
+              95,
+              8,
+              302,
+              494
+            ],
+            [
+              95,
+              9,
+              308,
+              494
+            ],
+            [
+              97,
+              9,
+              301,
+              494
+            ],
+            [
+              102,
+              6,
+              297,
+              494
+            ],
+            [
+              81,
+              76,
+              351,
+              483
+            ],
+            [
+              73,
+              6,
+              318,
+              426
+            ],
+            [
+              97,
+              10,
+              306,
+              495
+            ]
+          ],
+          "sharedAlphaBounds": [
+            73,
+            6,
+            351,
+            495
+          ],
+          "fourEdgesAlphaZero": true,
+          "sourceCellSize": [
+            384,
+            512
+          ],
+          "maxFrameVisibleHeight": 488,
+          "visualActionCorrectness": "requires-human-review-hashes-are-not-proof-of-motion"
+        },
+        "artworkNeverUpscaled": true,
+        "registration": "one-shared-union-one-uniform-scale-one-fixed-offset"
+      },
+      "audit": {
+        "frames": 8,
+        "distinctVisibleFrames": 8,
+        "frameSha256": [
+          "648e36e747f70151dc937c081a8a469b7a24eceac07f4c4cc6fe5e7dab8b5214",
+          "b202d48936e5d019535c77c875d66fc0a148b1c9717b61ac9c0160eda3fee57b",
+          "cc05c9fab5c468441cf6e4420182641a04fec1ee46c0662009ffa9837081c065",
+          "7e19e41ad25b3958e7b74bd4a73bda30bd3a73de95528010936096ab5acaae95",
+          "f7990985e96dd667065ba8e4d28f4f5f4d06c8a25ef8c9d571bfe677fc16aa90",
+          "7498ccf5606c652c89af0715c23123d9624cbbda1c1c418bc566ae2415d6c6e7",
+          "85fe004354a7251e5361be245ace5abbf9b091c7a00672801c2128c1bd4f4a2c",
+          "16d2a05c4d0e8d24f05b63aa1c223c6af7f8797890d0f8dca446fedb3145361f"
+        ],
+        "frameAlphaBounds": [
+          [
+            127,
+            105,
+            244,
+            378
+          ],
+          [
+            124,
+            105,
+            244,
+            378
+          ],
+          [
+            124,
+            105,
+            248,
+            378
+          ],
+          [
+            125,
+            105,
+            243,
+            378
+          ],
+          [
+            128,
+            105,
+            241,
+            378
+          ],
+          [
+            116,
+            142,
+            269,
+            374
+          ],
+          [
+            114,
+            105,
+            253,
+            342
+          ],
+          [
+            125,
+            105,
+            246,
+            378
+          ]
+        ],
+        "sharedAlphaBounds": [
+          114,
+          105,
+          269,
+          378
+        ],
+        "fourEdgesAlphaZero": true,
+        "sourceCellSize": [
+          384,
+          384
+        ],
+        "maxFrameVisibleHeight": 273,
+        "visualActionCorrectness": "requires-human-review-hashes-are-not-proof-of-motion"
+      },
+      "cleanup": {
+        "background": {
+          "method": "edge-connected-sampled-key-family-residue-only",
+          "sampleBoxes": [
+            [
+              0,
+              0,
+              16,
+              16
+            ],
+            [
+              1520,
+              0,
+              1536,
+              16
+            ],
+            [
+              0,
+              1008,
+              16,
+              1024
+            ],
+            [
+              1520,
+              1008,
+              1536,
+              1024
+            ]
+          ],
+          "observedRgbEnvelope": [
+            [
+              11,
+              65
+            ],
+            [
+              226,
+              255
+            ],
+            [
+              7,
+              50
+            ]
+          ],
+          "colorEnvelopePadding": 12,
+          "maxResidualAlphaAllowed": 64,
+          "removedPixels": 442,
+          "maximumRemovedAlpha": 31,
+          "opaqueArtworkRemovalAllowed": false
+        },
+        "isolatedComponents": [
+          {
+            "seed": [
+              1074,
+              559
+            ],
+            "searchBox": [
+              1057,
+              540,
+              1091,
+              578
+            ],
+            "expectedBounds": [
+              1068,
+              550,
+              1081,
+              571
+            ],
+            "expectedPixelCount": 141,
+            "expectedPixelSha256": "ed06b9f01fbe798de0dca89ffb21c1033502b774aa3f30f9054a4ea3f9b52617",
+            "rootReviewedCandidateBox": [
+              1065,
+              548,
+              1083,
+              570
+            ],
+            "reason": "Root reviewed isolated non-character expression symbol luzhi-0; remove only this exact seeded component, not the surrounding bbox.",
+            "actual": {
+              "bounds": [
+                1068,
+                550,
+                1081,
+                571
+              ],
+              "pixelCount": 141,
+              "pixelSha256": "ed06b9f01fbe798de0dca89ffb21c1033502b774aa3f30f9054a4ea3f9b52617"
+            },
+            "method": "bounded-seeded-connected-component-only"
+          },
+          {
+            "seed": [
+              1081,
+              568
+            ],
+            "searchBox": [
+              1063,
+              551,
+              1099,
+              586
+            ],
+            "expectedBounds": [
+              1073,
+              561,
+              1089,
+              576
+            ],
+            "expectedPixelCount": 138,
+            "expectedPixelSha256": "809a74e333d56fbe3c075de7eec4b8dd84e8b50f962b46258644e21fa3b3d2e9",
+            "rootReviewedCandidateBox": [
+              1071,
+              559,
+              1091,
+              578
+            ],
+            "reason": "Root reviewed isolated non-character expression symbol luzhi-1; remove only this exact seeded component, not the surrounding bbox.",
+            "actual": {
+              "bounds": [
+                1073,
+                561,
+                1089,
+                576
+              ],
+              "pixelCount": 138,
+              "pixelSha256": "809a74e333d56fbe3c075de7eec4b8dd84e8b50f962b46258644e21fa3b3d2e9"
+            },
+            "method": "bounded-seeded-connected-component-only"
+          },
+          {
+            "seed": [
+              1084,
+              583
+            ],
+            "searchBox": [
+              1065,
+              568,
+              1104,
+              598
+            ],
+            "expectedBounds": [
+              1075,
+              578,
+              1093,
+              588
+            ],
+            "expectedPixelCount": 136,
+            "expectedPixelSha256": "5937bf59bb765bc3aad93f86c0d6caaef3959e74a98dcd0c3e80fa7c378d3274",
+            "rootReviewedCandidateBox": [
+              1073,
+              576,
+              1096,
+              590
+            ],
+            "reason": "Root reviewed isolated non-character expression symbol luzhi-2; remove only this exact seeded component, not the surrounding bbox.",
+            "actual": {
+              "bounds": [
+                1075,
+                578,
+                1093,
+                588
+              ],
+              "pixelCount": 136,
+              "pixelSha256": "5937bf59bb765bc3aad93f86c0d6caaef3959e74a98dcd0c3e80fa7c378d3274"
+            },
+            "method": "bounded-seeded-connected-component-only"
+          },
+          {
+            "seed": [
+              1450,
+              646
+            ],
+            "searchBox": [
+              1434,
+              627,
+              1466,
+              666
+            ],
+            "expectedBounds": [
+              1445,
+              637,
+              1456,
+              656
+            ],
+            "expectedPixelCount": 121,
+            "expectedPixelSha256": "969e7e928bceb53d5868516680dd4e119b6e2ff89b5e34c6f5418e9c0f5a52a8",
+            "rootReviewedCandidateBox": [
+              1442,
+              635,
+              1458,
+              658
+            ],
+            "reason": "Root reviewed isolated non-character expression symbol luzhi-3; remove only this exact seeded component, not the surrounding bbox.",
+            "actual": {
+              "bounds": [
+                1445,
+                637,
+                1456,
+                656
+              ],
+              "pixelCount": 121,
+              "pixelSha256": "969e7e928bceb53d5868516680dd4e119b6e2ff89b5e34c6f5418e9c0f5a52a8"
+            },
+            "method": "bounded-seeded-connected-component-only"
+          },
+          {
+            "seed": [
+              1462,
+              652
+            ],
+            "searchBox": [
+              1444,
+              634,
+              1480,
+              671
+            ],
+            "expectedBounds": [
+              1455,
+              644,
+              1470,
+              661
+            ],
+            "expectedPixelCount": 131,
+            "expectedPixelSha256": "586e19e1a2104cb21fcc944c2e383c3dbccc50bca3bf3645c8c680b616bbdc27",
+            "rootReviewedCandidateBox": [
+              1452,
+              642,
+              1472,
+              663
+            ],
+            "reason": "Root reviewed isolated non-character expression symbol luzhi-4; remove only this exact seeded component, not the surrounding bbox.",
+            "actual": {
+              "bounds": [
+                1455,
+                644,
+                1470,
+                661
+              ],
+              "pixelCount": 131,
+              "pixelSha256": "586e19e1a2104cb21fcc944c2e383c3dbccc50bca3bf3645c8c680b616bbdc27"
+            },
+            "method": "bounded-seeded-connected-component-only"
+          },
+          {
+            "seed": [
+              1466,
+              665
+            ],
+            "searchBox": [
+              1449,
+              650,
+              1484,
+              680
+            ],
+            "expectedBounds": [
+              1459,
+              661,
+              1474,
+              670
+            ],
+            "expectedPixelCount": 92,
+            "expectedPixelSha256": "9ac42b6a269802bf425e3fda949eed2f2ca31eefc6c48d2f474acc58df534090",
+            "rootReviewedCandidateBox": [
+              1457,
+              658,
+              1476,
+              672
+            ],
+            "reason": "Root reviewed isolated non-character expression symbol luzhi-5; remove only this exact seeded component, not the surrounding bbox.",
+            "actual": {
+              "bounds": [
+                1459,
+                661,
+                1474,
+                670
+              ],
+              "pixelCount": 92,
+              "pixelSha256": "9ac42b6a269802bf425e3fda949eed2f2ca31eefc6c48d2f474acc58df534090"
+            },
+            "method": "bounded-seeded-connected-component-only"
+          }
+        ],
+        "isolatedRectangles": []
+      },
+      "cleanupOverrides": {
+        "sourceSha256": "705f9ba2bd274f3bec5e6204be9a1ca9c32c83a64cef0003c6eb38df874ea225",
+        "reason": "Root visually reviewed this original male atlas and identified non-character symbols; background samples are corner-only, source pixels remain preserved.",
+        "backgroundCleanup": {
+          "sampleBoxes": [
+            [
+              0,
+              0,
+              16,
+              16
+            ],
+            [
+              1520,
+              0,
+              1536,
+              16
+            ],
+            [
+              0,
+              1008,
+              16,
+              1024
+            ],
+            [
+              1520,
+              1008,
+              1536,
+              1024
+            ]
+          ],
+          "colorEnvelopePadding": 12,
+          "maxResidualAlpha": 64
+        },
+        "eraseComponents": [
+          {
+            "seed": [
+              1074,
+              559
+            ],
+            "searchBox": [
+              1057,
+              540,
+              1091,
+              578
+            ],
+            "expectedBounds": [
+              1068,
+              550,
+              1081,
+              571
+            ],
+            "expectedPixelCount": 141,
+            "expectedPixelSha256": "ed06b9f01fbe798de0dca89ffb21c1033502b774aa3f30f9054a4ea3f9b52617",
+            "rootReviewedCandidateBox": [
+              1065,
+              548,
+              1083,
+              570
+            ],
+            "reason": "Root reviewed isolated non-character expression symbol luzhi-0; remove only this exact seeded component, not the surrounding bbox."
+          },
+          {
+            "seed": [
+              1081,
+              568
+            ],
+            "searchBox": [
+              1063,
+              551,
+              1099,
+              586
+            ],
+            "expectedBounds": [
+              1073,
+              561,
+              1089,
+              576
+            ],
+            "expectedPixelCount": 138,
+            "expectedPixelSha256": "809a74e333d56fbe3c075de7eec4b8dd84e8b50f962b46258644e21fa3b3d2e9",
+            "rootReviewedCandidateBox": [
+              1071,
+              559,
+              1091,
+              578
+            ],
+            "reason": "Root reviewed isolated non-character expression symbol luzhi-1; remove only this exact seeded component, not the surrounding bbox."
+          },
+          {
+            "seed": [
+              1084,
+              583
+            ],
+            "searchBox": [
+              1065,
+              568,
+              1104,
+              598
+            ],
+            "expectedBounds": [
+              1075,
+              578,
+              1093,
+              588
+            ],
+            "expectedPixelCount": 136,
+            "expectedPixelSha256": "5937bf59bb765bc3aad93f86c0d6caaef3959e74a98dcd0c3e80fa7c378d3274",
+            "rootReviewedCandidateBox": [
+              1073,
+              576,
+              1096,
+              590
+            ],
+            "reason": "Root reviewed isolated non-character expression symbol luzhi-2; remove only this exact seeded component, not the surrounding bbox."
+          },
+          {
+            "seed": [
+              1450,
+              646
+            ],
+            "searchBox": [
+              1434,
+              627,
+              1466,
+              666
+            ],
+            "expectedBounds": [
+              1445,
+              637,
+              1456,
+              656
+            ],
+            "expectedPixelCount": 121,
+            "expectedPixelSha256": "969e7e928bceb53d5868516680dd4e119b6e2ff89b5e34c6f5418e9c0f5a52a8",
+            "rootReviewedCandidateBox": [
+              1442,
+              635,
+              1458,
+              658
+            ],
+            "reason": "Root reviewed isolated non-character expression symbol luzhi-3; remove only this exact seeded component, not the surrounding bbox."
+          },
+          {
+            "seed": [
+              1462,
+              652
+            ],
+            "searchBox": [
+              1444,
+              634,
+              1480,
+              671
+            ],
+            "expectedBounds": [
+              1455,
+              644,
+              1470,
+              661
+            ],
+            "expectedPixelCount": 131,
+            "expectedPixelSha256": "586e19e1a2104cb21fcc944c2e383c3dbccc50bca3bf3645c8c680b616bbdc27",
+            "rootReviewedCandidateBox": [
+              1452,
+              642,
+              1472,
+              663
+            ],
+            "reason": "Root reviewed isolated non-character expression symbol luzhi-4; remove only this exact seeded component, not the surrounding bbox."
+          },
+          {
+            "seed": [
+              1466,
+              665
+            ],
+            "searchBox": [
+              1449,
+              650,
+              1484,
+              680
+            ],
+            "expectedBounds": [
+              1459,
+              661,
+              1474,
+              670
+            ],
+            "expectedPixelCount": 92,
+            "expectedPixelSha256": "9ac42b6a269802bf425e3fda949eed2f2ca31eefc6c48d2f474acc58df534090",
+            "rootReviewedCandidateBox": [
+              1457,
+              658,
+              1476,
+              672
+            ],
+            "reason": "Root reviewed isolated non-character expression symbol luzhi-5; remove only this exact seeded component, not the surrounding bbox."
+          }
+        ],
+        "unresolvedSymbolCandidates": [],
+        "rowSplitY": 512,
+        "transparentRowEvidence": {
+          "ideal": 512,
+          "selected": 512,
+          "verifiedEmptyRows": [
+            494,
+            495,
+            496,
+            497,
+            498,
+            499,
+            500,
+            501,
+            502,
+            503,
+            504,
+            505,
+            506,
+            507,
+            508,
+            509,
+            510,
+            511,
+            512,
+            513,
+            514,
+            515,
+            516,
+            517
+          ]
+        },
+        "columnSplitsByRow": [
+          [
+            384,
+            768,
+            1152
+          ],
+          [
+            384,
+            768,
+            1152
+          ]
+        ]
+      },
+      "edgeDespill": {
+        "method": "Original source G-max(R,B)>4 intersected with seven-source-pixel alpha edge and visible alpha; replace only G by floor((R+B)/2)",
+        "changedPixels": 25419,
+        "alphaUnchanged": true,
+        "redAndBlueUnchanged": true,
+        "alphaSha256": "73f83ffce58a2158aa7096b4f65d0ed0def8915ede026bbe812f78ce27ad59cf",
+        "maskSha256": "dcdcd52199d84b7d272b6035e723cf3e738455913706e5de2771259a8262cc17"
+      },
+      "rowRepartition": {
+        "idealRowSplitY": 512,
+        "actualRowSplitY": 512,
+        "sharedVerticalPadding": 0,
+        "preparedSize": [
+          1536,
+          1024
+        ]
+      },
+      "columnRepartition": {
+        "idealColumnSplits": [
+          384,
+          768,
+          1152
+        ],
+        "actualColumnSplitsByRow": [
+          [
+            384,
+            768,
+            1152
+          ],
+          [
+            384,
+            768,
+            1152
+          ]
+        ],
+        "sharedHorizontalPadding": 0,
+        "preparedSize": [
+          1536,
+          1024
+        ]
+      },
+      "visualAcceptance": "root-reviewed-light-dark-and-cleanup",
+      "localProcessingReport": "output/imagegen/male-pets/reports/male-luzhi-normalization.json"
+    },
+    {
+      "id": "character-xieguanlan",
+      "slug": "xieguanlan",
+      "name": "谢观澜",
+      "layout": "atlas",
+      "identitySourceSha256": "2af9674f4acfefc9d3ee2ee3150d67a73c299fc0d5cc55728a005ce0130773e8",
+      "inputImages": [
+        {
+          "index": 1,
+          "role": "complete-male-identity-turnaround",
+          "path": "output/imagegen/male-pets/references/male-xieguanlan-identity-turnaround.png",
+          "sha256": "2af9674f4acfefc9d3ee2ee3150d67a73c299fc0d5cc55728a005ce0130773e8",
+          "preservation": "Complete original bytes; all three views; no crop or downscale"
+        },
+        {
+          "index": 2,
+          "role": "style-only-not-character-identity",
+          "path": "output/imagegen/male-pets/references/female-dusk-star-standing-style-only.png",
+          "sha256": "a4cfb0f1b1de21c4bc5fbe040fae2439752c01932a116897b69dbf9d92513ae1"
+        }
+      ],
+      "prompt": {
+        "path": "docs/conversation-pet-prompts/male-xieguanlan.txt",
+        "sha256": "a15e4da6285f4e0b96f02860d59d8b99e23fd3232bb242ed9a783cbc06d0968f",
+        "bytes": 5752
+      },
+      "source": {
+        "path": "output/imagegen/male-pets/raw/male-xieguanlan-source.png",
+        "sha256": "29734bffde7ce31420cbce120675a998c57b3855591d2ae79d54624f05e90729",
+        "bytes": 2093811,
+        "actualSize": [
+          1536,
+          1024
+        ],
+        "mode": "RGB",
+        "originalPreserved": true
+      },
+      "backgroundKey": "#00FF00",
+      "runtime": {
+        "path": "src/assets/pets/male-xieguanlan-atlas.png",
+        "sha256": "c95f9c2e50e53c3930e21cf374567e88c4a88250c0ab3832990a4b0a786ad691",
+        "bytes": 590138
+      },
+      "normalization": {
+        "inputSize": [
+          1536,
+          1024
+        ],
+        "sourceCellSize": [
+          384,
+          512
+        ],
+        "cellSize": 384,
+        "baseline": 378,
+        "alphaFloor": 0,
+        "rowSeams": [
+          [
+            0,
+            384,
+            768,
+            1152,
+            1536
+          ],
+          [
+            0,
+            384,
+            768,
+            1152,
+            1536
+          ]
+        ],
+        "sharedHorizontalPadding": 0,
+        "sharedAlphaBounds": [
+          15,
+          4,
+          370,
+          492
+        ],
+        "uniformScale": 0.5594262295081968,
+        "normalizedGroupSize": [
+          199,
+          273
+        ],
+        "cellOffset": [
+          92,
+          105
+        ],
+        "outputSize": [
+          1536,
+          768
+        ],
+        "frameAlphaBounds": [
+          [
+            107,
+            111,
+            278,
+            377
+          ],
+          [
+            101,
+            112,
+            276,
+            376
+          ],
+          [
+            99,
+            111,
+            265,
+            378
+          ],
+          [
+            92,
+            112,
+            259,
+            378
+          ],
+          [
+            105,
+            105,
+            260,
+            378
+          ],
+          [
+            92,
+            149,
+            291,
+            366
+          ],
+          [
+            97,
+            105,
+            262,
+            350
+          ],
+          [
+            105,
+            108,
+            255,
+            378
+          ]
+        ],
+        "sourceAudit": {
+          "frames": 8,
+          "distinctVisibleFrames": 8,
+          "frameSha256": [
+            "1ac47a10031622de4b1e0210c91c0fced72e317fcbb1d40fea98f015905992a1",
+            "718a5a8bbf33e426a955820acee51cb837137a60491479a3465f98f7b964ada2",
+            "308dbade2dc85f6ae9bdcd9fd54dd682282f5ac5953d2ded45a390180e12c007",
+            "9692e0fa3c9a2933027870c751a784d2f8cebd63852f6aa2f75706adba5d5591",
+            "8abce7a42b1706a584703b74d37a97cea222daaefd0a0422067cd4e13dcdfdcb",
+            "582928049c35afbb3281fbf33eccc095c246bd3bca6d162d7d6f1b4486ab35fc",
+            "847e74670fec825a6920eb411271c9b03706cfa78872610cbf5cba9d57ed08c2",
+            "64b27df8fed7bf71f2be69a642dda9d2ebacba809b950a9b3fee323dcd4839e9"
+          ],
+          "frameAlphaBounds": [
+            [
+              45,
+              19,
+              343,
+              485
+            ],
+            [
+              34,
+              21,
+              339,
+              485
+            ],
+            [
+              32,
+              19,
+              319,
+              489
+            ],
+            [
+              15,
+              21,
+              310,
+              489
+            ],
+            [
+              43,
+              8,
+              310,
+              492
+            ],
+            [
+              15,
+              87,
+              370,
+              466
+            ],
+            [
+              28,
+              4,
+              315,
+              438
+            ],
+            [
+              43,
+              13,
+              301,
+              491
+            ]
+          ],
+          "sharedAlphaBounds": [
+            15,
+            4,
+            370,
+            492
+          ],
+          "fourEdgesAlphaZero": true,
+          "sourceCellSize": [
+            384,
+            512
+          ],
+          "maxFrameVisibleHeight": 484,
+          "visualActionCorrectness": "requires-human-review-hashes-are-not-proof-of-motion"
+        },
+        "artworkNeverUpscaled": true,
+        "registration": "one-shared-union-one-uniform-scale-one-fixed-offset"
+      },
+      "audit": {
+        "frames": 8,
+        "distinctVisibleFrames": 8,
+        "frameSha256": [
+          "58d20dbdf9e59a8539de094106a42de590bbb7fc55aad836d9943635006a110a",
+          "06a7edba7a12fd0e033dcfb434c7dded4f07cca6ce324d6493b8836933cfbae1",
+          "c6dcaf519867f7d04ea5421ada9ec2951096750d61f833edbabee64c8364d05d",
+          "44fc8e8be3de29c078708b9f6e03454512fd4635af8d526f44f40bae7a61bead",
+          "228845ecc03b999880949d1c44c59b74dbbfbc5286c5abad833e99ebaec76709",
+          "260b36d160593b5698a97c7ed9903e4855fe45e3e3a687acb87e9243ec531845",
+          "f14a00e71d7d8c4b4eb949de095b14a3aa1dbe5411823bc36ec433c4d8c89afe",
+          "8c4aed355f5cdf0845e933a81a96f1afe6b798e698f98a51da1ab1f453e7e277"
+        ],
+        "frameAlphaBounds": [
+          [
+            107,
+            111,
+            278,
+            377
+          ],
+          [
+            101,
+            112,
+            276,
+            376
+          ],
+          [
+            99,
+            111,
+            265,
+            378
+          ],
+          [
+            92,
+            112,
+            259,
+            378
+          ],
+          [
+            105,
+            105,
+            260,
+            378
+          ],
+          [
+            92,
+            149,
+            291,
+            366
+          ],
+          [
+            97,
+            105,
+            262,
+            350
+          ],
+          [
+            105,
+            108,
+            255,
+            378
+          ]
+        ],
+        "sharedAlphaBounds": [
+          92,
+          105,
+          291,
+          378
+        ],
+        "fourEdgesAlphaZero": true,
+        "sourceCellSize": [
+          384,
+          384
+        ],
+        "maxFrameVisibleHeight": 273,
+        "visualActionCorrectness": "requires-human-review-hashes-are-not-proof-of-motion"
+      },
+      "cleanup": {
+        "background": {
+          "method": "edge-connected-sampled-key-family-residue-only",
+          "sampleBoxes": [
+            [
+              0,
+              0,
+              16,
+              16
+            ],
+            [
+              1520,
+              0,
+              1536,
+              16
+            ],
+            [
+              0,
+              1008,
+              16,
+              1024
+            ],
+            [
+              1520,
+              1008,
+              1536,
+              1024
+            ]
+          ],
+          "observedRgbEnvelope": [
+            [
+              2,
+              52
+            ],
+            [
+              228,
+              255
+            ],
+            [
+              0,
+              29
+            ]
+          ],
+          "colorEnvelopePadding": 12,
+          "maxResidualAlphaAllowed": 64,
+          "removedPixels": 298,
+          "maximumRemovedAlpha": 24,
+          "opaqueArtworkRemovalAllowed": false
+        },
+        "isolatedComponents": [],
+        "isolatedRectangles": []
+      },
+      "cleanupOverrides": {
+        "sourceSha256": "29734bffde7ce31420cbce120675a998c57b3855591d2ae79d54624f05e90729",
+        "reason": "Root visually reviewed this original male atlas and identified non-character symbols; background samples are corner-only, source pixels remain preserved.",
+        "backgroundCleanup": {
+          "sampleBoxes": [
+            [
+              0,
+              0,
+              16,
+              16
+            ],
+            [
+              1520,
+              0,
+              1536,
+              16
+            ],
+            [
+              0,
+              1008,
+              16,
+              1024
+            ],
+            [
+              1520,
+              1008,
+              1536,
+              1024
+            ]
+          ],
+          "colorEnvelopePadding": 12,
+          "maxResidualAlpha": 64
+        },
+        "eraseComponents": [],
+        "unresolvedSymbolCandidates": [],
+        "rowSplitY": 512,
+        "transparentRowEvidence": {
+          "ideal": 512,
+          "selected": 512,
+          "verifiedEmptyRows": [
+            489,
+            490,
+            491,
+            492,
+            493,
+            494,
+            495,
+            496,
+            497,
+            498,
+            499,
+            500,
+            501,
+            502,
+            503,
+            504,
+            505,
+            506,
+            507,
+            508,
+            509,
+            510,
+            511,
+            512,
+            513,
+            514,
+            515
+          ]
+        },
+        "columnSplitsByRow": [
+          [
+            384,
+            768,
+            1152
+          ],
+          [
+            384,
+            768,
+            1152
+          ]
+        ]
+      },
+      "edgeDespill": {
+        "method": "Original source G-max(R,B)>4 intersected with seven-source-pixel alpha edge and visible alpha; replace only G by floor((R+B)/2)",
+        "changedPixels": 53627,
+        "alphaUnchanged": true,
+        "redAndBlueUnchanged": true,
+        "alphaSha256": "87302794ecad61000458f14aaa229b77800f3ad079e3fa7b7303a6f6ca7e2408",
+        "maskSha256": "8a9414bd75b6a23770286b7cc8177cbd3ee835de1d2cf76f6d9899a3ccc4a05c"
+      },
+      "rowRepartition": {
+        "idealRowSplitY": 512,
+        "actualRowSplitY": 512,
+        "sharedVerticalPadding": 0,
+        "preparedSize": [
+          1536,
+          1024
+        ]
+      },
+      "columnRepartition": {
+        "idealColumnSplits": [
+          384,
+          768,
+          1152
+        ],
+        "actualColumnSplitsByRow": [
+          [
+            384,
+            768,
+            1152
+          ],
+          [
+            384,
+            768,
+            1152
+          ]
+        ],
+        "sharedHorizontalPadding": 0,
+        "preparedSize": [
+          1536,
+          1024
+        ]
+      },
+      "visualAcceptance": "root-reviewed-light-dark-and-cleanup",
+      "localProcessingReport": "output/imagegen/male-pets/reports/male-xieguanlan-normalization.json"
+    },
+    {
+      "id": "character-knight",
+      "slug": "knight",
+      "name": "圣骑士",
+      "layout": "atlas",
+      "identitySourceSha256": "176a16d79dd154c832dbfa29e5bb2182f7bd573d5118c6afa04164d0b1e94851",
+      "inputImages": [
+        {
+          "index": 1,
+          "role": "complete-male-identity-turnaround",
+          "path": "output/imagegen/male-pets/references/male-knight-identity-turnaround.png",
+          "sha256": "176a16d79dd154c832dbfa29e5bb2182f7bd573d5118c6afa04164d0b1e94851",
+          "preservation": "Complete original bytes; all three views; no crop or downscale"
+        },
+        {
+          "index": 2,
+          "role": "style-only-not-character-identity",
+          "path": "output/imagegen/male-pets/references/female-dusk-star-standing-style-only.png",
+          "sha256": "a4cfb0f1b1de21c4bc5fbe040fae2439752c01932a116897b69dbf9d92513ae1"
+        }
+      ],
+      "prompt": {
+        "path": "docs/conversation-pet-prompts/redraw-20261120/male-knight-base.txt",
+        "sha256": "7c4ca0b1d60b23c05dc2b7498a31e57285acb7a6d1339262cda8985c0fa459a4",
+        "bytes": 4389
+      },
+      "source": {
+        "path": "output/imagegen/pet-redraw-20261120/male-knight-base.png",
+        "sha256": "aa136379cccbdf0f987f5f467dcb835a8501d0e38357a1b56b17721cc7f3926e",
+        "bytes": 2183672,
+        "actualSize": [
+          1536,
+          1024
+        ],
+        "mode": "RGB",
+        "originalPreserved": true
+      },
+      "backgroundKey": "#00FF00",
+      "runtime": {
+        "path": "src/assets/pets/male-knight-atlas.png",
+        "sha256": "4c30c0b27c4d49d7aebcfa30c881c962296047d6db23a3bf9aaf992d504276a5",
+        "bytes": 577223
+      },
+      "normalization": {
+        "inputSize": [
+          1536,
+          1024
+        ],
+        "sourceCellSize": [
+          384,
+          512
+        ],
+        "cellSize": 384,
+        "baseline": 378,
+        "alphaFloor": 0,
+        "rowSeams": [
+          [
+            0,
+            384,
+            768,
+            1152,
+            1536
+          ],
+          [
+            0,
+            384,
+            768,
+            1152,
+            1536
+          ]
+        ],
+        "sharedHorizontalPadding": 0,
+        "sharedAlphaBounds": [
+          15,
+          7,
+          361,
+          485
+        ],
+        "uniformScale": 0.5711297071129707,
+        "normalizedGroupSize": [
+          198,
+          273
+        ],
+        "cellOffset": [
+          93,
+          105
+        ],
+        "outputSize": [
+          1536,
+          768
+        ],
+        "frameAlphaBounds": [
+          [
+            101,
+            109,
+            269,
+            371
+          ],
+          [
+            97,
+            111,
+            264,
+            370
+          ],
+          [
+            99,
+            110,
+            273,
+            371
+          ],
+          [
+            97,
+            110,
+            268,
+            371
+          ],
+          [
+            115,
+            105,
+            269,
+            378
+          ],
+          [
+            93,
+            151,
+            291,
+            378
+          ],
+          [
+            105,
+            105,
+            284,
+            359
+          ],
+          [
+            109,
+            105,
+            283,
+            378
+          ]
+        ],
+        "sourceAudit": {
+          "frames": 8,
+          "distinctVisibleFrames": 8,
+          "frameSha256": [
+            "9a2b4846dbd87dd48d04ceadb8937a278cb614415ac726b91d0d219da08129ec",
+            "2715f6138907c786398f4e033aab272d810013b7477f9a87591c57727f7019a9",
+            "ffd26512752e9e2de57fce978b20f713939603c6fd2d4ccab9da0535ef2c1ed4",
+            "249dc26850664d591d349aae099f812a3cafedfe860c210f1f262966fb4db74d",
+            "0668147a7270782dcdce61c38f8a6929fa230accc7b51c12a99a80da8fc38dd4",
+            "fee292778839b6e9948d33bb21e4324acd84e5720e628044cf2f0b6cb0562c31",
+            "a42f79b986381e970913d3349ac2b06bfabf9918c709f32807406119fd2f03a7",
+            "747a0df1932e83e824b6cdfa8427c2d5b07726f6be04b7822476859a27bf41a8"
+          ],
+          "frameAlphaBounds": [
+            [
+              33,
+              19,
+              318,
+              468
+            ],
+            [
+              27,
+              21,
+              310,
+              467
+            ],
+            [
+              30,
+              20,
+              326,
+              468
+            ],
+            [
+              27,
+              20,
+              317,
+              468
+            ],
+            [
+              57,
+              8,
+              318,
+              485
+            ],
+            [
+              15,
+              92,
+              361,
+              482
+            ],
+            [
+              40,
+              7,
+              344,
+              448
+            ],
+            [
+              48,
+              9,
+              342,
+              485
+            ]
+          ],
+          "sharedAlphaBounds": [
+            15,
+            7,
+            361,
+            485
+          ],
+          "fourEdgesAlphaZero": true,
+          "sourceCellSize": [
+            384,
+            512
+          ],
+          "maxFrameVisibleHeight": 477,
+          "visualActionCorrectness": "requires-human-review-hashes-are-not-proof-of-motion"
+        },
+        "artworkNeverUpscaled": true,
+        "registration": "one-shared-union-one-uniform-scale-one-fixed-offset"
+      },
+      "audit": {
+        "frames": 8,
+        "distinctVisibleFrames": 8,
+        "frameSha256": [
+          "f58c6dfaee2f7a752abf0248df52ea1991ba1fe87dffbba5e04f62896e0279c6",
+          "2eb7b9c3138bf6478d8a1c237e1890b1208ec5149de7c3fd0958f6b46ec69f4f",
+          "f3762bfacf0f2e3d8743cc9f47ed3954b17ba83c2e0e91edc5416a922dadb365",
+          "3f9105bbe59c0cbd3220149eec305db708be28d7a48667b31f70178f38cc702d",
+          "929ac40dec980cf6395972a94ce32617d46ca3499cfd9d5d58bd451722ed3857",
+          "bfb20c82f59e493e76d113471fa0f06f07ad27b1145143de0e733e28ffcde310",
+          "9edd45e68d8b64d8a48711f111f4e31c70fe30366648340b84578e51e679331c",
+          "4022929b6774225bfb05515d85c1c6839ea8fce5776ed5b3d2a77c65824edea3"
+        ],
+        "frameAlphaBounds": [
+          [
+            101,
+            109,
+            269,
+            371
+          ],
+          [
+            97,
+            111,
+            264,
+            370
+          ],
+          [
+            99,
+            110,
+            273,
+            371
+          ],
+          [
+            97,
+            110,
+            268,
+            371
+          ],
+          [
+            115,
+            105,
+            269,
+            378
+          ],
+          [
+            93,
+            151,
+            291,
+            378
+          ],
+          [
+            105,
+            105,
+            284,
+            359
+          ],
+          [
+            109,
+            105,
+            283,
+            378
+          ]
+        ],
+        "sharedAlphaBounds": [
+          93,
+          105,
+          291,
+          378
+        ],
+        "fourEdgesAlphaZero": true,
+        "sourceCellSize": [
+          384,
+          384
+        ],
+        "maxFrameVisibleHeight": 273,
+        "visualActionCorrectness": "requires-human-review-hashes-are-not-proof-of-motion"
+      },
+      "cleanup": {
+        "background": {
+          "method": "edge-connected-sampled-key-family-residue-only",
+          "sampleBoxes": [
+            [
+              0,
+              0,
+              16,
+              16
+            ],
+            [
+              1520,
+              0,
+              1536,
+              16
+            ],
+            [
+              0,
+              1008,
+              16,
+              1024
+            ],
+            [
+              1520,
+              1008,
+              1536,
+              1024
+            ]
+          ],
+          "observedRgbEnvelope": [
+            [
+              8,
+              66
+            ],
+            [
+              227,
+              255
+            ],
+            [
+              0,
+              45
+            ]
+          ],
+          "colorEnvelopePadding": 12,
+          "maxResidualAlphaAllowed": 64,
+          "removedPixels": 325,
+          "maximumRemovedAlpha": 29,
+          "opaqueArtworkRemovalAllowed": false
+        },
+        "isolatedComponents": [],
+        "isolatedRectangles": []
+      },
+      "cleanupOverrides": {
+        "sourceSha256": "aa136379cccbdf0f987f5f467dcb835a8501d0e38357a1b56b17721cc7f3926e",
+        "reason": "New source visually reviewed; remove only edge-connected corner-sampled green background residue. Character anatomy is unchanged.",
+        "backgroundCleanup": {
+          "sampleBoxes": [
+            [
+              0,
+              0,
+              16,
+              16
+            ],
+            [
+              1520,
+              0,
+              1536,
+              16
+            ],
+            [
+              0,
+              1008,
+              16,
+              1024
+            ],
+            [
+              1520,
+              1008,
+              1536,
+              1024
+            ]
+          ],
+          "colorEnvelopePadding": 12,
+          "maxResidualAlpha": 64
+        },
+        "rowSplitY": 512,
+        "columnSplitsByRow": [
+          [
+            384,
+            768,
+            1152
+          ],
+          [
+            384,
+            768,
+            1152
+          ]
+        ],
+        "chromaShadowRegions": [
+          {
+            "box": [
+              90,
+              458,
+              330,
+              474
+            ],
+            "rMax": 80,
+            "bMax": 60,
+            "greenExcessMin": 80,
+            "expectedPixelCount": 890,
+            "expectedAlphaSha256": "1fde1ff276564e04cbcae376550fb5edacfd2a21879046c11c07759b92327309",
+            "maximumRemovedAlpha": 165,
+            "reason": "Root identified green ground shadow under walking shoes; exact green-only source mask, white/gold boots preserved."
+          },
+          {
+            "box": [
+              474,
+              458,
+              714,
+              474
+            ],
+            "rMax": 80,
+            "bMax": 60,
+            "greenExcessMin": 80,
+            "expectedPixelCount": 880,
+            "expectedAlphaSha256": "277e8fa3fe324fb0f229453020ca2397ddae83704bc7eadf62f49bfb0fa0f0b8",
+            "maximumRemovedAlpha": 167,
+            "reason": "Root identified green ground shadow under walking shoes; exact green-only source mask, white/gold boots preserved."
+          },
+          {
+            "box": [
+              858,
+              458,
+              1098,
+              474
+            ],
+            "rMax": 80,
+            "bMax": 60,
+            "greenExcessMin": 80,
+            "expectedPixelCount": 507,
+            "expectedAlphaSha256": "8b9c193239ff4d3db79b97a780e517fd71274c402d1f6ac0f92d243ec540cbfa",
+            "maximumRemovedAlpha": 167,
+            "reason": "Root identified green ground shadow under walking shoes; exact green-only source mask, white/gold boots preserved."
+          },
+          {
+            "box": [
+              1242,
+              458,
+              1482,
+              474
+            ],
+            "rMax": 80,
+            "bMax": 60,
+            "greenExcessMin": 80,
+            "expectedPixelCount": 387,
+            "expectedAlphaSha256": "015981863953c95268ab2e6423de28746b01a30eff8d0433523fb98659ed8e09",
+            "maximumRemovedAlpha": 167,
+            "reason": "Root identified green ground shadow under walking shoes; exact green-only source mask, white/gold boots preserved."
+          }
+        ]
+      },
+      "edgeDespill": null,
+      "rowRepartition": {
+        "idealRowSplitY": 512,
+        "actualRowSplitY": 512,
+        "sharedVerticalPadding": 0,
+        "preparedSize": [
+          1536,
+          1024
+        ]
+      },
+      "columnRepartition": {
+        "idealColumnSplits": [
+          384,
+          768,
+          1152
+        ],
+        "actualColumnSplitsByRow": [
+          [
+            384,
+            768,
+            1152
+          ],
+          [
+            384,
+            768,
+            1152
+          ]
+        ],
+        "sharedHorizontalPadding": 0,
+        "preparedSize": [
+          1536,
+          1024
+        ]
+      },
+      "visualAcceptance": "root-reviewed-light-dark-and-cleanup",
+      "localProcessingReport": "output/imagegen/pet-redraw-20261120/staged/character-knight-base/report.json",
+      "previousArtwork": {
+        "prompt": {
+          "path": "docs/conversation-pet-prompts/male-knight.txt",
+          "sha256": "20f3d1885c90a646173dfb49cec32799dcf3ef8e2338f7ebcdb83118d34ff438",
+          "bytes": 5768
+        },
+        "source": {
+          "path": "output/imagegen/male-pets/raw/male-knight-source.png",
+          "sha256": "8ec7b0d5ebcad0cb74c1bd07df56ec8330966776ff741f3a289add2e5af00cc9",
+          "bytes": 2273336,
+          "actualSize": [
+            1536,
+            1024
+          ],
+          "mode": "RGB",
+          "originalPreserved": true
+        },
+        "runtime": {
+          "path": "src/assets/pets/male-knight-atlas.png",
+          "sha256": "394d260e5ee37afe4365f7365facd4a4383499920fb715b3f4cdb5f9a13f02f6",
+          "bytes": 608079
+        },
+        "localProcessingReport": "output/imagegen/male-pets/reports/male-knight-normalization.json"
+      },
+      "groundShadowCleanup": [
+        {
+          "box": [
+            90,
+            458,
+            330,
+            474
+          ],
+          "rMax": 80,
+          "bMax": 60,
+          "greenExcessMin": 80,
+          "expectedPixelCount": 890,
+          "expectedAlphaSha256": "1fde1ff276564e04cbcae376550fb5edacfd2a21879046c11c07759b92327309",
+          "maximumRemovedAlpha": 165,
+          "reason": "Root identified green ground shadow under walking shoes; exact green-only source mask, white/gold boots preserved."
+        },
+        {
+          "box": [
+            474,
+            458,
+            714,
+            474
+          ],
+          "rMax": 80,
+          "bMax": 60,
+          "greenExcessMin": 80,
+          "expectedPixelCount": 880,
+          "expectedAlphaSha256": "277e8fa3fe324fb0f229453020ca2397ddae83704bc7eadf62f49bfb0fa0f0b8",
+          "maximumRemovedAlpha": 167,
+          "reason": "Root identified green ground shadow under walking shoes; exact green-only source mask, white/gold boots preserved."
+        },
+        {
+          "box": [
+            858,
+            458,
+            1098,
+            474
+          ],
+          "rMax": 80,
+          "bMax": 60,
+          "greenExcessMin": 80,
+          "expectedPixelCount": 507,
+          "expectedAlphaSha256": "8b9c193239ff4d3db79b97a780e517fd71274c402d1f6ac0f92d243ec540cbfa",
+          "maximumRemovedAlpha": 167,
+          "reason": "Root identified green ground shadow under walking shoes; exact green-only source mask, white/gold boots preserved."
+        },
+        {
+          "box": [
+            1242,
+            458,
+            1482,
+            474
+          ],
+          "rMax": 80,
+          "bMax": 60,
+          "greenExcessMin": 80,
+          "expectedPixelCount": 387,
+          "expectedAlphaSha256": "015981863953c95268ab2e6423de28746b01a30eff8d0433523fb98659ed8e09",
+          "maximumRemovedAlpha": 167,
+          "reason": "Root identified green ground shadow under walking shoes; exact green-only source mask, white/gold boots preserved."
+        }
+      ],
+      "redraw": {
+        "date": "2026-11-20",
+        "reason": "Correct extra hands and legs in prior artwork",
+        "model": "gpt-image-2",
+        "toolMode": "user-authorized-imagegen-fallback-cli",
+        "generationHistoryPreserved": true
+      }
+    },
+    {
+      "id": "character-mage",
+      "slug": "mage",
+      "name": "大法师",
+      "layout": "atlas",
+      "identitySourceSha256": "9443e6ab3e9054987d93f8772eef4515d3e716b90bfb00cebcd5b0601eb57777",
+      "inputImages": [
+        {
+          "index": 1,
+          "role": "complete-male-identity-turnaround",
+          "path": "output/imagegen/male-pets/references/male-mage-identity-turnaround.png",
+          "sha256": "9443e6ab3e9054987d93f8772eef4515d3e716b90bfb00cebcd5b0601eb57777",
+          "preservation": "Complete original bytes; all three views; no crop or downscale"
+        },
+        {
+          "index": 2,
+          "role": "style-only-not-character-identity",
+          "path": "output/imagegen/male-pets/references/female-dusk-star-standing-style-only.png",
+          "sha256": "a4cfb0f1b1de21c4bc5fbe040fae2439752c01932a116897b69dbf9d92513ae1"
+        }
+      ],
+      "prompt": {
+        "path": "docs/conversation-pet-prompts/male-mage.txt",
+        "sha256": "cd04453cace49a440e5baab50ef556d944026851a44584239c6d5ea0b43793da",
+        "bytes": 5816
+      },
+      "source": {
+        "path": "output/imagegen/male-pets/raw/male-mage-source.png",
+        "sha256": "14e1c9a0abbb4c59cf8268de3e26aac955250ef3f71531724aa8d3e3dac2992a",
+        "bytes": 2591308,
+        "actualSize": [
+          1536,
+          1024
+        ],
+        "mode": "RGB",
+        "originalPreserved": true
+      },
+      "backgroundKey": "#00FF00",
+      "runtime": {
+        "path": "src/assets/pets/male-mage-atlas.png",
+        "sha256": "2c850e28d694a365f7723bbee66b2966e121448ed7132d1401581f62d61accd2",
+        "bytes": 852244
+      },
+      "normalization": {
+        "inputSize": [
+          1552,
+          1024
+        ],
+        "sourceCellSize": [
+          388,
+          512
+        ],
+        "cellSize": 384,
+        "baseline": 378,
+        "alphaFloor": 0,
+        "rowSeams": [
+          [
+            0,
+            388,
+            776,
+            1164,
+            1552
+          ],
+          [
+            0,
+            388,
+            776,
+            1164,
+            1552
+          ]
+        ],
+        "sharedHorizontalPadding": 0,
+        "sharedAlphaBounds": [
+          2,
+          27,
+          379,
+          478
+        ],
+        "uniformScale": 0.6053215077605322,
+        "normalizedGroupSize": [
+          228,
+          273
+        ],
+        "cellOffset": [
+          78,
+          105
+        ],
+        "outputSize": [
+          1536,
+          768
+        ],
+        "frameAlphaBounds": [
+          [
+            91,
+            108,
+            297,
+            378
+          ],
+          [
+            91,
+            109,
+            298,
+            378
+          ],
+          [
+            91,
+            110,
+            297,
+            378
+          ],
+          [
+            91,
+            109,
+            298,
+            378
+          ],
+          [
+            92,
+            105,
+            296,
+            371
+          ],
+          [
+            78,
+            145,
+            306,
+            367
+          ],
+          [
+            90,
+            105,
+            301,
+            357
+          ],
+          [
+            91,
+            109,
+            298,
+            371
+          ]
+        ],
+        "sourceAudit": {
+          "frames": 8,
+          "distinctVisibleFrames": 8,
+          "frameSha256": [
+            "5c5419a416de2ead8038983e4bc0dfb2ea75d69098a635bbd748b394251836f5",
+            "7f9e4852754ad00271fdafc1ee0926c42e5da6009767ab9119608a9afb4a6dbc",
+            "315d2119039f74eba23aff1ba77fd5671711f44dc091d7f859ea2c6f44c1498e",
+            "7231c9cb6349f4fc88864aa78cab4f9b24a62d60c31e0ce764bbdb8ac72e8754",
+            "b071c7d38a623c1c8f93fc9aaf710859610ce557d9514333042ffe1b2a985ec4",
+            "42a02e1a81adbe9148583d495901e583c251dc38f4ecc229b16aefbbfb990f13",
+            "a551a767fbfc46dbd2aad180631febdd766fa5fa28ae64e48e886eb6a5e33916",
+            "d40c34c269ec4b3192465a163771e73a628db417940616cd7540dcea73e5ccb2"
+          ],
+          "frameAlphaBounds": [
+            [
+              28,
+              36,
+              361,
+              478
+            ],
+            [
+              27,
+              37,
+              362,
+              477
+            ],
+            [
+              28,
+              36,
+              361,
+              478
+            ],
+            [
+              27,
+              37,
+              362,
+              478
+            ],
+            [
+              29,
+              27,
+              359,
+              463
+            ],
+            [
+              2,
+              98,
+              379,
+              456
+            ],
+            [
+              26,
+              28,
+              366,
+              439
+            ],
+            [
+              27,
+              37,
+              362,
+              463
+            ]
+          ],
+          "sharedAlphaBounds": [
+            2,
+            27,
+            379,
+            478
+          ],
+          "fourEdgesAlphaZero": true,
+          "sourceCellSize": [
+            388,
+            512
+          ],
+          "maxFrameVisibleHeight": 442,
+          "visualActionCorrectness": "requires-human-review-hashes-are-not-proof-of-motion"
+        },
+        "artworkNeverUpscaled": true,
+        "registration": "one-shared-union-one-uniform-scale-one-fixed-offset"
+      },
+      "audit": {
+        "frames": 8,
+        "distinctVisibleFrames": 8,
+        "frameSha256": [
+          "c469dd54d07fbbbc8b2d0ac8b5ded056c1d47333b88182041e42f6f429be187a",
+          "2965449275c311614f7125205489d5cb641fd90dabe5f7fd4efd84eb97daa116",
+          "87777485442026d24cabb4781a41da04ab2f277b47f1e86358954799c7194476",
+          "827dadfda8e53af8bb7c35184d1945fb22158f2a71aa03025fd2f35106f59f29",
+          "8323402ac51f9565d47751c33c6678ec21792f10b9ca0bf433684a9f176b41e9",
+          "938ada844c3a30f87a458c4f88a9c4c5ba99bd7d538566344e4018361de00863",
+          "3534726d734d5b8afd66086ff19fb4be01e7b6f84601f97f53d3970e2d27f217",
+          "06527e3c18184e8c2543194a713595fb341473c7714038a20b68a87194d99adb"
+        ],
+        "frameAlphaBounds": [
+          [
+            91,
+            108,
+            297,
+            378
+          ],
+          [
+            91,
+            109,
+            298,
+            378
+          ],
+          [
+            91,
+            110,
+            297,
+            378
+          ],
+          [
+            91,
+            109,
+            298,
+            378
+          ],
+          [
+            92,
+            105,
+            296,
+            371
+          ],
+          [
+            78,
+            145,
+            306,
+            367
+          ],
+          [
+            90,
+            105,
+            301,
+            357
+          ],
+          [
+            91,
+            109,
+            298,
+            371
+          ]
+        ],
+        "sharedAlphaBounds": [
+          78,
+          105,
+          306,
+          378
+        ],
+        "fourEdgesAlphaZero": true,
+        "sourceCellSize": [
+          384,
+          384
+        ],
+        "maxFrameVisibleHeight": 270,
+        "visualActionCorrectness": "requires-human-review-hashes-are-not-proof-of-motion"
+      },
+      "cleanup": {
+        "background": {
+          "method": "edge-connected-sampled-key-family-residue-only",
+          "sampleBoxes": [
+            [
+              0,
+              0,
+              16,
+              16
+            ],
+            [
+              1520,
+              0,
+              1536,
+              16
+            ],
+            [
+              0,
+              1008,
+              16,
+              1024
+            ],
+            [
+              1520,
+              1008,
+              1536,
+              1024
+            ]
+          ],
+          "observedRgbEnvelope": [
+            [
+              0,
+              39
+            ],
+            [
+              228,
+              255
+            ],
+            [
+              0,
+              39
+            ]
+          ],
+          "colorEnvelopePadding": 12,
+          "maxResidualAlphaAllowed": 64,
+          "removedPixels": 607,
+          "maximumRemovedAlpha": 25,
+          "opaqueArtworkRemovalAllowed": false
+        },
+        "isolatedComponents": [
+          {
+            "seed": [
+              873,
+              569
+            ],
+            "searchBox": [
+              858,
+              555,
+              890,
+              593
+            ],
+            "expectedBounds": [
+              869,
+              565,
+              880,
+              587
+            ],
+            "expectedPixelCount": 127,
+            "expectedPixelSha256": "bc3908684c63b1a7cff4e3d45ddc510819d6c9757dd49b84b72310958922242f",
+            "rootReviewedCandidateBox": [
+              866,
+              563,
+              882,
+              585
+            ],
+            "reason": "Root reviewed isolated non-character expression symbol mage-0; remove only this exact seeded component, not the surrounding bbox.",
+            "actual": {
+              "bounds": [
+                869,
+                565,
+                880,
+                587
+              ],
+              "pixelCount": 127,
+              "pixelSha256": "bc3908684c63b1a7cff4e3d45ddc510819d6c9757dd49b84b72310958922242f"
+            },
+            "method": "bounded-seeded-connected-component-only"
+          },
+          {
+            "seed": [
+              864,
+              584
+            ],
+            "searchBox": [
+              845,
+              565,
+              884,
+              603
+            ],
+            "expectedBounds": [
+              856,
+              571,
+              874,
+              594
+            ],
+            "expectedPixelCount": 171,
+            "expectedPixelSha256": "3fb42f7a8b8d2009e04a16b27678a1096f0f7a69bc32eb0a653869c7626ce19c",
+            "rootReviewedCandidateBox": [
+              853,
+              573,
+              876,
+              595
+            ],
+            "reason": "Root reviewed isolated non-character expression symbol mage-1; remove only this exact seeded component, not the surrounding bbox.",
+            "actual": {
+              "bounds": [
+                856,
+                571,
+                874,
+                594
+              ],
+              "pixelCount": 171,
+              "pixelSha256": "3fb42f7a8b8d2009e04a16b27678a1096f0f7a69bc32eb0a653869c7626ce19c"
+            },
+            "method": "bounded-seeded-connected-component-only"
+          },
+          {
+            "seed": [
+              857,
+              602
+            ],
+            "searchBox": [
+              837,
+              586,
+              877,
+              619
+            ],
+            "expectedBounds": [
+              848,
+              597,
+              866,
+              609
+            ],
+            "expectedPixelCount": 139,
+            "expectedPixelSha256": "0c6432a4f89ef52957ad5693197184f1b2771168cf0be8e7c14550c91825e8f2",
+            "rootReviewedCandidateBox": [
+              845,
+              594,
+              869,
+              611
+            ],
+            "reason": "Root reviewed isolated non-character expression symbol mage-2; remove only this exact seeded component, not the surrounding bbox.",
+            "actual": {
+              "bounds": [
+                848,
+                597,
+                866,
+                609
+              ],
+              "pixelCount": 139,
+              "pixelSha256": "0c6432a4f89ef52957ad5693197184f1b2771168cf0be8e7c14550c91825e8f2"
+            },
+            "method": "bounded-seeded-connected-component-only"
+          },
+          {
+            "seed": [
+              1237,
+              649
+            ],
+            "searchBox": [
+              1214,
+              627,
+              1261,
+              672
+            ],
+            "expectedBounds": [
+              1225,
+              637,
+              1251,
+              661
+            ],
+            "expectedPixelCount": 449,
+            "expectedPixelSha256": "c8d1b7cc60cc298d022f1b9bccf172a93c9be944f496aa176bbfcc84eddc40ad",
+            "rootReviewedCandidateBox": [
+              1222,
+              635,
+              1253,
+              664
+            ],
+            "reason": "Root reviewed isolated non-character expression symbol mage-3; remove only this exact seeded component, not the surrounding bbox.",
+            "actual": {
+              "bounds": [
+                1225,
+                637,
+                1251,
+                661
+              ],
+              "pixelCount": 449,
+              "pixelSha256": "c8d1b7cc60cc298d022f1b9bccf172a93c9be944f496aa176bbfcc84eddc40ad"
+            },
+            "method": "bounded-seeded-connected-component-only"
+          }
+        ],
+        "isolatedRectangles": []
+      },
+      "cleanupOverrides": {
+        "sourceSha256": "14e1c9a0abbb4c59cf8268de3e26aac955250ef3f71531724aa8d3e3dac2992a",
+        "reason": "Root visually reviewed this original male atlas and identified non-character symbols; background samples are corner-only, source pixels remain preserved.",
+        "backgroundCleanup": {
+          "sampleBoxes": [
+            [
+              0,
+              0,
+              16,
+              16
+            ],
+            [
+              1520,
+              0,
+              1536,
+              16
+            ],
+            [
+              0,
+              1008,
+              16,
+              1024
+            ],
+            [
+              1520,
+              1008,
+              1536,
+              1024
+            ]
+          ],
+          "colorEnvelopePadding": 12,
+          "maxResidualAlpha": 64
+        },
+        "eraseComponents": [
+          {
+            "seed": [
+              873,
+              569
+            ],
+            "searchBox": [
+              858,
+              555,
+              890,
+              593
+            ],
+            "expectedBounds": [
+              869,
+              565,
+              880,
+              587
+            ],
+            "expectedPixelCount": 127,
+            "expectedPixelSha256": "bc3908684c63b1a7cff4e3d45ddc510819d6c9757dd49b84b72310958922242f",
+            "rootReviewedCandidateBox": [
+              866,
+              563,
+              882,
+              585
+            ],
+            "reason": "Root reviewed isolated non-character expression symbol mage-0; remove only this exact seeded component, not the surrounding bbox."
+          },
+          {
+            "seed": [
+              864,
+              584
+            ],
+            "searchBox": [
+              845,
+              565,
+              884,
+              603
+            ],
+            "expectedBounds": [
+              856,
+              571,
+              874,
+              594
+            ],
+            "expectedPixelCount": 171,
+            "expectedPixelSha256": "3fb42f7a8b8d2009e04a16b27678a1096f0f7a69bc32eb0a653869c7626ce19c",
+            "rootReviewedCandidateBox": [
+              853,
+              573,
+              876,
+              595
+            ],
+            "reason": "Root reviewed isolated non-character expression symbol mage-1; remove only this exact seeded component, not the surrounding bbox."
+          },
+          {
+            "seed": [
+              857,
+              602
+            ],
+            "searchBox": [
+              837,
+              586,
+              877,
+              619
+            ],
+            "expectedBounds": [
+              848,
+              597,
+              866,
+              609
+            ],
+            "expectedPixelCount": 139,
+            "expectedPixelSha256": "0c6432a4f89ef52957ad5693197184f1b2771168cf0be8e7c14550c91825e8f2",
+            "rootReviewedCandidateBox": [
+              845,
+              594,
+              869,
+              611
+            ],
+            "reason": "Root reviewed isolated non-character expression symbol mage-2; remove only this exact seeded component, not the surrounding bbox."
+          },
+          {
+            "seed": [
+              1237,
+              649
+            ],
+            "searchBox": [
+              1214,
+              627,
+              1261,
+              672
+            ],
+            "expectedBounds": [
+              1225,
+              637,
+              1251,
+              661
+            ],
+            "expectedPixelCount": 449,
+            "expectedPixelSha256": "c8d1b7cc60cc298d022f1b9bccf172a93c9be944f496aa176bbfcc84eddc40ad",
+            "rootReviewedCandidateBox": [
+              1222,
+              635,
+              1253,
+              664
+            ],
+            "reason": "Root reviewed isolated non-character expression symbol mage-3; remove only this exact seeded component, not the surrounding bbox."
+          }
+        ],
+        "unresolvedSymbolCandidates": [],
+        "rowSplitY": 512,
+        "transparentRowEvidence": {
+          "ideal": 512,
+          "selected": 512,
+          "verifiedEmptyRows": [
+            478,
+            479,
+            480,
+            481,
+            482,
+            483,
+            484,
+            485,
+            486,
+            487,
+            488,
+            489,
+            490,
+            491,
+            492,
+            493,
+            494,
+            495,
+            496,
+            497,
+            498,
+            499,
+            500,
+            501,
+            502,
+            503,
+            504,
+            505,
+            506,
+            507,
+            508,
+            509,
+            510,
+            511,
+            512,
+            513,
+            514,
+            515,
+            516,
+            517,
+            518,
+            519,
+            520,
+            521,
+            522,
+            523,
+            524,
+            525,
+            526,
+            527,
+            528,
+            529,
+            530,
+            531,
+            532,
+            533,
+            534,
+            535,
+            536,
+            537,
+            538
+          ]
+        },
+        "columnSplitsByRow": [
+          [
+            384,
+            768,
+            1152
+          ],
+          [
+            383,
+            768,
+            1152
+          ]
+        ]
+      },
+      "edgeDespill": {
+        "method": "Original source G-max(R,B)>4 intersected with seven-source-pixel alpha edge and visible alpha; replace only G by floor((R+B)/2)",
+        "changedPixels": 74293,
+        "alphaUnchanged": true,
+        "redAndBlueUnchanged": true,
+        "alphaSha256": "321b51b65668b517c2b80315e8ba7f0e2e96b9de2956e26fb876d1b3eb6908f9",
+        "maskSha256": "d7c5b847b2843f15c1051d8c89fdb8a69dd028c9f37bd8e4e12a570c8590c660"
+      },
+      "rowRepartition": {
+        "idealRowSplitY": 512,
+        "actualRowSplitY": 512,
+        "sharedVerticalPadding": 0,
+        "preparedSize": [
+          1536,
+          1024
+        ]
+      },
+      "columnRepartition": {
+        "idealColumnSplits": [
+          384,
+          768,
+          1152
+        ],
+        "actualColumnSplitsByRow": [
+          [
+            384,
+            768,
+            1152
+          ],
+          [
+            383,
+            768,
+            1152
+          ]
+        ],
+        "sharedHorizontalPadding": 2,
+        "preparedSize": [
+          1552,
+          1024
+        ],
+        "originalLocalCoordinatesPreserved": true,
+        "columnAlphaSumPreserved": true,
+        "chosenSeamsFullyTransparent": true
+      },
+      "visualAcceptance": "root-reviewed-light-dark-and-cleanup",
+      "localProcessingReport": "output/imagegen/male-pets/reports/male-mage-normalization.json"
+    },
+    {
+      "id": "character-demonlord",
+      "slug": "demonlord",
+      "name": "魔王",
+      "layout": "atlas",
+      "identitySourceSha256": "b2b58bb921d1eca95b8bea260bacd5792bef7fd8a0ef17203ba02fb3e7ae34c0",
+      "inputImages": [
+        {
+          "index": 1,
+          "role": "complete-male-identity-turnaround",
+          "path": "output/imagegen/male-pets/references/male-demonlord-identity-turnaround.png",
+          "sha256": "b2b58bb921d1eca95b8bea260bacd5792bef7fd8a0ef17203ba02fb3e7ae34c0",
+          "preservation": "Complete original bytes; all three views; no crop or downscale"
+        },
+        {
+          "index": 2,
+          "role": "style-only-not-character-identity",
+          "path": "output/imagegen/male-pets/references/female-dusk-star-standing-style-only.png",
+          "sha256": "a4cfb0f1b1de21c4bc5fbe040fae2439752c01932a116897b69dbf9d92513ae1"
+        }
+      ],
+      "prompt": {
+        "path": "docs/conversation-pet-prompts/redraw-20261120/male-demonlord-base.txt",
+        "sha256": "fe75d7348c486d11c35cade699fd483a96db891d134681154e1819275e3d79d2",
+        "bytes": 4416
+      },
+      "source": {
+        "path": "output/imagegen/pet-redraw-20261120/male-demonlord-base.png",
+        "sha256": "ad3ccd29c0d31e00548242b030a32780f6d031b9fd02ef45ad2e9e3656be54dd",
+        "bytes": 2311757,
+        "actualSize": [
+          1536,
+          1024
+        ],
+        "mode": "RGB",
+        "originalPreserved": true
+      },
+      "backgroundKey": "#00FF00",
+      "runtime": {
+        "path": "src/assets/pets/male-demonlord-atlas.png",
+        "sha256": "11db8456f1f791a1009162acd6d7b70fe7d3544bcf3e7c66c0f9082d006eadc0",
+        "bytes": 650968
+      },
+      "normalization": {
+        "inputSize": [
+          1560,
+          1024
+        ],
+        "sourceCellSize": [
+          390,
+          512
+        ],
+        "cellSize": 384,
+        "baseline": 378,
+        "alphaFloor": 0,
+        "rowSeams": [
+          [
+            0,
+            390,
+            780,
+            1170,
+            1560
+          ],
+          [
+            0,
+            390,
+            780,
+            1170,
+            1560
+          ]
+        ],
+        "sharedHorizontalPadding": 0,
+        "sharedAlphaBounds": [
+          2,
+          16,
+          387,
+          486
+        ],
+        "uniformScale": 0.5808510638297872,
+        "normalizedGroupSize": [
+          224,
+          273
+        ],
+        "cellOffset": [
+          80,
+          105
+        ],
+        "outputSize": [
+          1536,
+          768
+        ],
+        "frameAlphaBounds": [
+          [
+            92,
+            107,
+            279,
+            377
+          ],
+          [
+            90,
+            107,
+            269,
+            376
+          ],
+          [
+            91,
+            107,
+            261,
+            378
+          ],
+          [
+            90,
+            107,
+            266,
+            378
+          ],
+          [
+            96,
+            105,
+            288,
+            378
+          ],
+          [
+            80,
+            130,
+            304,
+            368
+          ],
+          [
+            98,
+            105,
+            277,
+            367
+          ],
+          [
+            94,
+            106,
+            274,
+            378
+          ]
+        ],
+        "sourceAudit": {
+          "frames": 8,
+          "distinctVisibleFrames": 8,
+          "frameSha256": [
+            "830ee307958553968777976e382a8c737ae49419b457bf73d35da06f11e793a3",
+            "0f3d3a1291316901b31d3aaa4ef8f06194834fdad607e6031f56422a201d1118",
+            "ad2420f01b3e304424b619265531f181c6bfe07ba50a363136a253da0b8d0eb1",
+            "0665caaf79670ecfd9e4595b3ae38c57476ea5ec743ef03de45755d643bdb8fb",
+            "64b942f5bf35abf08882fb5c2cba8083c84b3e7e0826207d3b8767c3bd7990ae",
+            "b178ebd48eb0f505f9c914c113d4c7f32b29cf1049ec2344f2eb195b468e2889",
+            "f1a738d39cc50ee5f556764ef0f70159c6f9b5653a21efd504e365957d895512",
+            "0c4ac1d0bb7d85e9565ee7ceb533efe899600df7c397087c58fdfce926fc1a41"
+          ],
+          "frameAlphaBounds": [
+            [
+              27,
+              22,
+              339,
+              480
+            ],
+            [
+              23,
+              23,
+              323,
+              478
+            ],
+            [
+              26,
+              23,
+              309,
+              482
+            ],
+            [
+              23,
+              23,
+              318,
+              482
+            ],
+            [
+              33,
+              16,
+              355,
+              486
+            ],
+            [
+              2,
+              64,
+              387,
+              464
+            ],
+            [
+              37,
+              16,
+              337,
+              464
+            ],
+            [
+              31,
+              22,
+              332,
+              485
+            ]
+          ],
+          "sharedAlphaBounds": [
+            2,
+            16,
+            387,
+            486
+          ],
+          "fourEdgesAlphaZero": true,
+          "sourceCellSize": [
+            390,
+            512
+          ],
+          "maxFrameVisibleHeight": 470,
+          "visualActionCorrectness": "requires-human-review-hashes-are-not-proof-of-motion"
+        },
+        "artworkNeverUpscaled": true,
+        "registration": "one-shared-union-one-uniform-scale-one-fixed-offset"
+      },
+      "audit": {
+        "frames": 8,
+        "distinctVisibleFrames": 8,
+        "frameSha256": [
+          "f5db2ec6da2201532372fa5dc098a332085a40feb9994fbfb686c1a5a8184149",
+          "7663862180325ed28cf31ce703baf074e71d75f3f648c9dbb45ff722bb859471",
+          "ce070b26c91781bf5a3ba73fe59067af663455396a4818ff662c3b7aa7767e1b",
+          "ab45c7190492a0eeafddcce49968983b9ff6014e862ae3cb870893cfa5b12727",
+          "8ac397f07209344e2dc2398003a5d54da0155a8df8cbf45922a5be9f81cf02e9",
+          "1a100ce70cf6606507d1bb5182ab29b6ea750ec6e38bc445aa2d3e5cd37b0812",
+          "78badb79a9fdff5d55451bea506fd9fbf63abcc7fc3ff14d7b5f4f002cfa81e9",
+          "8413c74e303ab4a33a70bd56cbffdb3016c9d4c359331bff16abfcb6e033796a"
+        ],
+        "frameAlphaBounds": [
+          [
+            92,
+            107,
+            279,
+            377
+          ],
+          [
+            90,
+            107,
+            269,
+            376
+          ],
+          [
+            91,
+            107,
+            261,
+            378
+          ],
+          [
+            90,
+            107,
+            266,
+            378
+          ],
+          [
+            96,
+            105,
+            288,
+            378
+          ],
+          [
+            80,
+            130,
+            304,
+            368
+          ],
+          [
+            98,
+            105,
+            277,
+            367
+          ],
+          [
+            94,
+            106,
+            274,
+            378
+          ]
+        ],
+        "sharedAlphaBounds": [
+          80,
+          105,
+          304,
+          378
+        ],
+        "fourEdgesAlphaZero": true,
+        "sourceCellSize": [
+          384,
+          384
+        ],
+        "maxFrameVisibleHeight": 273,
+        "visualActionCorrectness": "requires-human-review-hashes-are-not-proof-of-motion"
+      },
+      "cleanup": {
+        "background": {
+          "method": "edge-connected-sampled-key-family-residue-only",
+          "sampleBoxes": [
+            [
+              0,
+              0,
+              16,
+              16
+            ],
+            [
+              1520,
+              0,
+              1536,
+              16
+            ],
+            [
+              0,
+              1008,
+              16,
+              1024
+            ],
+            [
+              1520,
+              1008,
+              1536,
+              1024
+            ]
+          ],
+          "observedRgbEnvelope": [
+            [
+              24,
+              80
+            ],
+            [
+              227,
+              255
+            ],
+            [
+              8,
+              52
+            ]
+          ],
+          "colorEnvelopePadding": 12,
+          "maxResidualAlphaAllowed": 64,
+          "removedPixels": 333,
+          "maximumRemovedAlpha": 33,
+          "opaqueArtworkRemovalAllowed": false
+        },
+        "isolatedComponents": [],
+        "isolatedRectangles": []
+      },
+      "cleanupOverrides": {
+        "sourceSha256": "ad3ccd29c0d31e00548242b030a32780f6d031b9fd02ef45ad2e9e3656be54dd",
+        "reason": "New source reviewed; remove edge-connected corner-sampled green background residue, then use verified transparent seams preserving all artwork and source anchors.",
+        "backgroundCleanup": {
+          "sampleBoxes": [
+            [
+              0,
+              0,
+              16,
+              16
+            ],
+            [
+              1520,
+              0,
+              1536,
+              16
+            ],
+            [
+              0,
+              1008,
+              16,
+              1024
+            ],
+            [
+              1520,
+              1008,
+              1536,
+              1024
+            ]
+          ],
+          "colorEnvelopePadding": 12,
+          "maxResidualAlpha": 64
+        },
+        "columnSplitsByRow": [
+          [
+            384,
+            768,
+            1152
+          ],
+          [
+            382,
+            768,
+            1152
+          ]
+        ],
+        "rowSplitY": 512
+      },
+      "edgeDespill": null,
+      "rowRepartition": {
+        "idealRowSplitY": 512,
+        "actualRowSplitY": 512,
+        "sharedVerticalPadding": 0,
+        "preparedSize": [
+          1536,
+          1024
+        ]
+      },
+      "columnRepartition": {
+        "idealColumnSplits": [
+          384,
+          768,
+          1152
+        ],
+        "actualColumnSplitsByRow": [
+          [
+            384,
+            768,
+            1152
+          ],
+          [
+            382,
+            768,
+            1152
+          ]
+        ],
+        "sharedHorizontalPadding": 3,
+        "preparedSize": [
+          1560,
+          1024
+        ],
+        "originalLocalCoordinatesPreserved": true,
+        "columnAlphaSumPreserved": true,
+        "chosenSeamsFullyTransparent": true
+      },
+      "visualAcceptance": "root-reviewed-light-dark-and-cleanup",
+      "localProcessingReport": "output/imagegen/pet-redraw-20261120/staged/character-demonlord-base/report.json",
+      "previousArtwork": {
+        "prompt": {
+          "path": "docs/conversation-pet-prompts/male-demonlord.txt",
+          "sha256": "be96eb3523bd6ebce3f8d6af873db9baf0c0263976d594e38902356783fd4c14",
+          "bytes": 5796
+        },
+        "source": {
+          "path": "output/imagegen/male-pets/raw/male-demonlord-source.png",
+          "sha256": "f7e20ab0cac311da5de0772edcecf1e22c50acc406e0b027a88bf44221dd264f",
+          "bytes": 2216993,
+          "actualSize": [
+            1536,
+            1024
+          ],
+          "mode": "RGB",
+          "originalPreserved": true
+        },
+        "runtime": {
+          "path": "src/assets/pets/male-demonlord-atlas.png",
+          "sha256": "352bcaef483ccb9afa0333679d319ee360ac0981d7a808c5903104484d34d514",
+          "bytes": 599459
+        },
+        "localProcessingReport": "output/imagegen/male-pets/reports/male-demonlord-normalization.json"
+      },
+      "groundShadowCleanup": [],
+      "redraw": {
+        "date": "2026-11-20",
+        "reason": "Correct extra hands and legs in prior artwork",
+        "model": "gpt-image-2",
+        "toolMode": "user-authorized-imagegen-fallback-cli",
+        "generationHistoryPreserved": true
+      }
+    },
+    {
+      "id": "character-dragknight",
+      "slug": "dragknight",
+      "name": "龙骑士",
+      "layout": "atlas",
+      "identitySourceSha256": "1141b64aac265b4e4a32da0188399631ebc391119f435b284542157a0c1a76df",
+      "inputImages": [
+        {
+          "index": 1,
+          "role": "complete-male-identity-turnaround",
+          "path": "output/imagegen/male-pets/references/male-dragknight-identity-turnaround.png",
+          "sha256": "1141b64aac265b4e4a32da0188399631ebc391119f435b284542157a0c1a76df",
+          "preservation": "Complete original bytes; all three views; no crop or downscale"
+        },
+        {
+          "index": 2,
+          "role": "style-only-not-character-identity",
+          "path": "output/imagegen/male-pets/references/female-dusk-star-standing-style-only.png",
+          "sha256": "a4cfb0f1b1de21c4bc5fbe040fae2439752c01932a116897b69dbf9d92513ae1"
+        }
+      ],
+      "prompt": {
+        "path": "docs/conversation-pet-prompts/male-dragknight.txt",
+        "sha256": "c022597635c587bfb61a5990f4cb5190df71abf80a2da5234a3ac192d1181436",
+        "bytes": 5841
+      },
+      "source": {
+        "path": "output/imagegen/male-pets/raw/male-dragknight-source.png",
+        "sha256": "50310671ef21807343a199282cf303a2b94e721a4293c49f3f04725841d57dbc",
+        "bytes": 2522145,
+        "actualSize": [
+          1536,
+          1024
+        ],
+        "mode": "RGB",
+        "originalPreserved": true
+      },
+      "backgroundKey": "#FF00FF",
+      "runtime": {
+        "path": "src/assets/pets/male-dragknight-atlas.png",
+        "sha256": "3205494f1f542e48797934657c970272bac4ba40f684b0e17d1e65ec55ed2c22",
+        "bytes": 698841
+      },
+      "normalization": {
+        "inputSize": [
+          1536,
+          1024
+        ],
+        "sourceCellSize": [
+          384,
+          512
+        ],
+        "cellSize": 384,
+        "baseline": 378,
+        "alphaFloor": 0,
+        "rowSeams": [
+          [
+            0,
+            384,
+            768,
+            1152,
+            1536
+          ],
+          [
+            0,
+            384,
+            768,
+            1152,
+            1536
+          ]
+        ],
+        "sharedHorizontalPadding": 0,
+        "sharedAlphaBounds": [
+          14,
+          12,
+          375,
+          493
+        ],
+        "uniformScale": 0.5675675675675675,
+        "normalizedGroupSize": [
+          205,
+          273
+        ],
+        "cellOffset": [
+          89,
+          105
+        ],
+        "outputSize": [
+          1536,
+          768
+        ],
+        "frameAlphaBounds": [
+          [
+            100,
+            105,
+            281,
+            378
+          ],
+          [
+            97,
+            105,
+            282,
+            378
+          ],
+          [
+            90,
+            106,
+            281,
+            378
+          ],
+          [
+            100,
+            105,
+            282,
+            378
+          ],
+          [
+            122,
+            106,
+            275,
+            375
+          ],
+          [
+            89,
+            145,
+            294,
+            367
+          ],
+          [
+            106,
+            105,
+            280,
+            373
+          ],
+          [
+            108,
+            106,
+            279,
+            375
+          ]
+        ],
+        "sourceAudit": {
+          "frames": 8,
+          "distinctVisibleFrames": 8,
+          "frameSha256": [
+            "da994154598c146f9bc6311a5964f98c013568b133b6a5372e0a9c44f8ff3554",
+            "6bf5a90a271984577166b7d7f843b246797ec6bba4090a09a59b40d053035b2a",
+            "5426813d8ae180eb850095837a6554f94eb02d2cd84902abecab3d05c2e911e1",
+            "f0796256bc5523378521333b66f3675b2e84a7056c3f97e6a04ed56bc5c4122f",
+            "4b1ecc40da510aa1475358e731eb68e5eb5081b0452b9558f86db05d7ce02efd",
+            "8609cc05192d4f841f1aedb9049e24382dacdf1394717d660466e0c839dcabd0",
+            "8b41060df0a5b0c526afeb0ba25ed4a1a27e9804b53ff9d6a91794c6aafe115f",
+            "733c4fa08841db2fbd67c46ee8c34b1e0be380e0b7bc6e649ab8c144dcba2bda"
+          ],
+          "frameAlphaBounds": [
+            [
+              37,
+              12,
+              348,
+              493
+            ],
+            [
+              33,
+              13,
+              350,
+              493
+            ],
+            [
+              19,
+              15,
+              348,
+              493
+            ],
+            [
+              37,
+              14,
+              350,
+              493
+            ],
+            [
+              77,
+              17,
+              337,
+              484
+            ],
+            [
+              14,
+              87,
+              375,
+              470
+            ],
+            [
+              49,
+              16,
+              347,
+              482
+            ],
+            [
+              52,
+              17,
+              345,
+              484
+            ]
+          ],
+          "sharedAlphaBounds": [
+            14,
+            12,
+            375,
+            493
+          ],
+          "fourEdgesAlphaZero": true,
+          "sourceCellSize": [
+            384,
+            512
+          ],
+          "maxFrameVisibleHeight": 481,
+          "visualActionCorrectness": "requires-human-review-hashes-are-not-proof-of-motion"
+        },
+        "artworkNeverUpscaled": true,
+        "registration": "one-shared-union-one-uniform-scale-one-fixed-offset"
+      },
+      "audit": {
+        "frames": 8,
+        "distinctVisibleFrames": 8,
+        "frameSha256": [
+          "0673e36b77dffb4d3fbdf1e3ac9e07516098e293880efcb3c40e1bac2ede0337",
+          "c80ac8951adfb40f33b73db8b62b2c7e26dd2520409918c729ffb2c341562f54",
+          "9cf22c1dcfa15b77c8438b420cf79fcdfd62b458d05e9f35ab4e4ddad08571af",
+          "e07e5b60b24ae9a84ee75dcbee7223ee6ea45da38b739b3717ac7a467fc647c4",
+          "a5369cc5d3aab2877d36af0227a2bf40887e829e46ebe88b5a25847e7b7958dd",
+          "514da7c1197bc8810d77251bb3dfa6f04b8bedf2b5da8b64bc5866897460d711",
+          "9119e02ce6c84f259c50a3b640fc887985ce47d66d0378d918cdc26c9e6d017b",
+          "a2b788f8dc3c2f19671a8c4a29818929e1cc58bcf7392b4e5b07904b58fb488a"
+        ],
+        "frameAlphaBounds": [
+          [
+            100,
+            105,
+            281,
+            378
+          ],
+          [
+            97,
+            105,
+            282,
+            378
+          ],
+          [
+            90,
+            106,
+            281,
+            378
+          ],
+          [
+            100,
+            105,
+            282,
+            378
+          ],
+          [
+            122,
+            106,
+            275,
+            375
+          ],
+          [
+            89,
+            145,
+            294,
+            367
+          ],
+          [
+            106,
+            105,
+            280,
+            373
+          ],
+          [
+            108,
+            106,
+            279,
+            375
+          ]
+        ],
+        "sharedAlphaBounds": [
+          89,
+          105,
+          294,
+          378
+        ],
+        "fourEdgesAlphaZero": true,
+        "sourceCellSize": [
+          384,
+          384
+        ],
+        "maxFrameVisibleHeight": 273,
+        "visualActionCorrectness": "requires-human-review-hashes-are-not-proof-of-motion"
+      },
+      "cleanup": {
+        "background": {
+          "method": "edge-connected-sampled-key-family-residue-only",
+          "sampleBoxes": [
+            [
+              0,
+              0,
+              16,
+              16
+            ],
+            [
+              1520,
+              0,
+              1536,
+              16
+            ],
+            [
+              0,
+              1008,
+              16,
+              1024
+            ],
+            [
+              1520,
+              1008,
+              1536,
+              1024
+            ]
+          ],
+          "observedRgbEnvelope": [
+            [
+              223,
+              255
+            ],
+            [
+              0,
+              55
+            ],
+            [
+              225,
+              255
+            ]
+          ],
+          "colorEnvelopePadding": 12,
+          "maxResidualAlphaAllowed": 64,
+          "removedPixels": 2279,
+          "maximumRemovedAlpha": 36,
+          "opaqueArtworkRemovalAllowed": false
+        },
+        "isolatedComponents": [
+          {
+            "seed": [
+              833,
+              590
+            ],
+            "searchBox": [
+              809,
+              573,
+              858,
+              652
+            ],
+            "expectedBounds": [
+              819,
+              587,
+              850,
+              635
+            ],
+            "expectedPixelCount": 746,
+            "expectedPixelSha256": "37f3f510aa97eb0f118bf48065d31b03d7f5e805c3e15929342e6e51ef73a019",
+            "rootReviewedCandidateBox": [
+              814,
+              578,
+              853,
+              647
+            ],
+            "reason": "Root reviewed non-character yellow symbol group dragknight-0; offline visual inspection verified its exact bounds including at most four pixels of antialiased fringe. Remove only this isolated seeded component.",
+            "actual": {
+              "bounds": [
+                819,
+                587,
+                850,
+                635
+              ],
+              "pixelCount": 746,
+              "pixelSha256": "37f3f510aa97eb0f118bf48065d31b03d7f5e805c3e15929342e6e51ef73a019"
+            },
+            "method": "bounded-seeded-connected-component-only"
+          },
+          {
+            "seed": [
+              836,
+              639
+            ],
+            "searchBox": [
+              809,
+              573,
+              858,
+              652
+            ],
+            "expectedBounds": [
+              824,
+              634,
+              841,
+              643
+            ],
+            "expectedPixelCount": 86,
+            "expectedPixelSha256": "8afcafe8d7b222c2bb5000aec1506987dffb78892ad5286eac4e2f9aab76e7c3",
+            "rootReviewedCandidateBox": [
+              814,
+              578,
+              853,
+              647
+            ],
+            "reason": "Root reviewed non-character yellow symbol group dragknight-0; offline visual inspection verified its exact bounds including at most four pixels of antialiased fringe. Remove only this isolated seeded component.",
+            "actual": {
+              "bounds": [
+                824,
+                634,
+                841,
+                643
+              ],
+              "pixelCount": 86,
+              "pixelSha256": "8afcafe8d7b222c2bb5000aec1506987dffb78892ad5286eac4e2f9aab76e7c3"
+            },
+            "method": "bounded-seeded-connected-component-only"
+          },
+          {
+            "seed": [
+              893,
+              555
+            ],
+            "searchBox": [
+              875,
+              541,
+              916,
+              603
+            ],
+            "expectedBounds": [
+              886,
+              553,
+              912,
+              580
+            ],
+            "expectedPixelCount": 326,
+            "expectedPixelSha256": "b51a5473558631d8ec796b3375379b475cee8e5b3190cc4b4f99f7264e37082d",
+            "rootReviewedCandidateBox": [
+              880,
+              546,
+              911,
+              598
+            ],
+            "reason": "Root reviewed non-character yellow symbol group dragknight-1; offline visual inspection verified its exact bounds including at most four pixels of antialiased fringe. Remove only this isolated seeded component.",
+            "actual": {
+              "bounds": [
+                886,
+                553,
+                912,
+                580
+              ],
+              "pixelCount": 326,
+              "pixelSha256": "b51a5473558631d8ec796b3375379b475cee8e5b3190cc4b4f99f7264e37082d"
+            },
+            "method": "bounded-seeded-connected-component-only"
+          },
+          {
+            "seed": [
+              886,
+              576
+            ],
+            "searchBox": [
+              875,
+              541,
+              916,
+              603
+            ],
+            "expectedBounds": [
+              883,
+              574,
+              902,
+              590
+            ],
+            "expectedPixelCount": 165,
+            "expectedPixelSha256": "fd8995590115a11caf0481e17735f0540752559450cf1f57aea938e3b3cecdc9",
+            "rootReviewedCandidateBox": [
+              880,
+              546,
+              911,
+              598
+            ],
+            "reason": "Root reviewed non-character yellow symbol group dragknight-1; offline visual inspection verified its exact bounds including at most four pixels of antialiased fringe. Remove only this isolated seeded component.",
+            "actual": {
+              "bounds": [
+                883,
+                574,
+                902,
+                590
+              ],
+              "pixelCount": 165,
+              "pixelSha256": "fd8995590115a11caf0481e17735f0540752559450cf1f57aea938e3b3cecdc9"
+            },
+            "method": "bounded-seeded-connected-component-only"
+          },
+          {
+            "seed": [
+              1097,
+              575
+            ],
+            "searchBox": [
+              1075,
+              563,
+              1130,
+              628
+            ],
+            "expectedBounds": [
+              1084,
+              573,
+              1105,
+              597
+            ],
+            "expectedPixelCount": 292,
+            "expectedPixelSha256": "f037d1a9ef83ed4cf19dff02a56f0d72c8956e0b4700c4c6dd88fa9232373aa2",
+            "rootReviewedCandidateBox": [
+              1080,
+              568,
+              1125,
+              623
+            ],
+            "reason": "Root reviewed non-character yellow symbol group dragknight-2; offline visual inspection verified its exact bounds including at most four pixels of antialiased fringe. Remove only this isolated seeded component.",
+            "actual": {
+              "bounds": [
+                1084,
+                573,
+                1105,
+                597
+              ],
+              "pixelCount": 292,
+              "pixelSha256": "f037d1a9ef83ed4cf19dff02a56f0d72c8956e0b4700c4c6dd88fa9232373aa2"
+            },
+            "method": "bounded-seeded-connected-component-only"
+          },
+          {
+            "seed": [
+              1107,
+              593
+            ],
+            "searchBox": [
+              1075,
+              563,
+              1130,
+              628
+            ],
+            "expectedBounds": [
+              1094,
+              591,
+              1115,
+              613
+            ],
+            "expectedPixelCount": 306,
+            "expectedPixelSha256": "8e750810696ffaa574ffb245ab46ffade172e3d894165fd5fd6a59d2edaed18d",
+            "rootReviewedCandidateBox": [
+              1080,
+              568,
+              1125,
+              623
+            ],
+            "reason": "Root reviewed non-character yellow symbol group dragknight-2; offline visual inspection verified its exact bounds including at most four pixels of antialiased fringe. Remove only this isolated seeded component.",
+            "actual": {
+              "bounds": [
+                1094,
+                591,
+                1115,
+                613
+              ],
+              "pixelCount": 306,
+              "pixelSha256": "8e750810696ffaa574ffb245ab46ffade172e3d894165fd5fd6a59d2edaed18d"
+            },
+            "method": "bounded-seeded-connected-component-only"
+          }
+        ],
+        "isolatedRectangles": []
+      },
+      "cleanupOverrides": {
+        "sourceSha256": "50310671ef21807343a199282cf303a2b94e721a4293c49f3f04725841d57dbc",
+        "reason": "Root visually reviewed this original male atlas and identified non-character symbols; background samples are corner-only, source pixels remain preserved.",
+        "backgroundCleanup": {
+          "sampleBoxes": [
+            [
+              0,
+              0,
+              16,
+              16
+            ],
+            [
+              1520,
+              0,
+              1536,
+              16
+            ],
+            [
+              0,
+              1008,
+              16,
+              1024
+            ],
+            [
+              1520,
+              1008,
+              1536,
+              1024
+            ]
+          ],
+          "colorEnvelopePadding": 12,
+          "maxResidualAlpha": 64
+        },
+        "eraseComponents": [
+          {
+            "seed": [
+              833,
+              590
+            ],
+            "searchBox": [
+              809,
+              573,
+              858,
+              652
+            ],
+            "expectedBounds": [
+              819,
+              587,
+              850,
+              635
+            ],
+            "expectedPixelCount": 746,
+            "expectedPixelSha256": "37f3f510aa97eb0f118bf48065d31b03d7f5e805c3e15929342e6e51ef73a019",
+            "rootReviewedCandidateBox": [
+              814,
+              578,
+              853,
+              647
+            ],
+            "reason": "Root reviewed non-character yellow symbol group dragknight-0; offline visual inspection verified its exact bounds including at most four pixels of antialiased fringe. Remove only this isolated seeded component."
+          },
+          {
+            "seed": [
+              836,
+              639
+            ],
+            "searchBox": [
+              809,
+              573,
+              858,
+              652
+            ],
+            "expectedBounds": [
+              824,
+              634,
+              841,
+              643
+            ],
+            "expectedPixelCount": 86,
+            "expectedPixelSha256": "8afcafe8d7b222c2bb5000aec1506987dffb78892ad5286eac4e2f9aab76e7c3",
+            "rootReviewedCandidateBox": [
+              814,
+              578,
+              853,
+              647
+            ],
+            "reason": "Root reviewed non-character yellow symbol group dragknight-0; offline visual inspection verified its exact bounds including at most four pixels of antialiased fringe. Remove only this isolated seeded component."
+          },
+          {
+            "seed": [
+              893,
+              555
+            ],
+            "searchBox": [
+              875,
+              541,
+              916,
+              603
+            ],
+            "expectedBounds": [
+              886,
+              553,
+              912,
+              580
+            ],
+            "expectedPixelCount": 326,
+            "expectedPixelSha256": "b51a5473558631d8ec796b3375379b475cee8e5b3190cc4b4f99f7264e37082d",
+            "rootReviewedCandidateBox": [
+              880,
+              546,
+              911,
+              598
+            ],
+            "reason": "Root reviewed non-character yellow symbol group dragknight-1; offline visual inspection verified its exact bounds including at most four pixels of antialiased fringe. Remove only this isolated seeded component."
+          },
+          {
+            "seed": [
+              886,
+              576
+            ],
+            "searchBox": [
+              875,
+              541,
+              916,
+              603
+            ],
+            "expectedBounds": [
+              883,
+              574,
+              902,
+              590
+            ],
+            "expectedPixelCount": 165,
+            "expectedPixelSha256": "fd8995590115a11caf0481e17735f0540752559450cf1f57aea938e3b3cecdc9",
+            "rootReviewedCandidateBox": [
+              880,
+              546,
+              911,
+              598
+            ],
+            "reason": "Root reviewed non-character yellow symbol group dragknight-1; offline visual inspection verified its exact bounds including at most four pixels of antialiased fringe. Remove only this isolated seeded component."
+          },
+          {
+            "seed": [
+              1097,
+              575
+            ],
+            "searchBox": [
+              1075,
+              563,
+              1130,
+              628
+            ],
+            "expectedBounds": [
+              1084,
+              573,
+              1105,
+              597
+            ],
+            "expectedPixelCount": 292,
+            "expectedPixelSha256": "f037d1a9ef83ed4cf19dff02a56f0d72c8956e0b4700c4c6dd88fa9232373aa2",
+            "rootReviewedCandidateBox": [
+              1080,
+              568,
+              1125,
+              623
+            ],
+            "reason": "Root reviewed non-character yellow symbol group dragknight-2; offline visual inspection verified its exact bounds including at most four pixels of antialiased fringe. Remove only this isolated seeded component."
+          },
+          {
+            "seed": [
+              1107,
+              593
+            ],
+            "searchBox": [
+              1075,
+              563,
+              1130,
+              628
+            ],
+            "expectedBounds": [
+              1094,
+              591,
+              1115,
+              613
+            ],
+            "expectedPixelCount": 306,
+            "expectedPixelSha256": "8e750810696ffaa574ffb245ab46ffade172e3d894165fd5fd6a59d2edaed18d",
+            "rootReviewedCandidateBox": [
+              1080,
+              568,
+              1125,
+              623
+            ],
+            "reason": "Root reviewed non-character yellow symbol group dragknight-2; offline visual inspection verified its exact bounds including at most four pixels of antialiased fringe. Remove only this isolated seeded component."
+          }
+        ],
+        "unresolvedSymbolCandidates": [
+          {
+            "groupIndex": 0,
+            "box": [
+              814,
+              578,
+              853,
+              647
+            ],
+            "seed": [
+              852,
+              644
+            ],
+            "reason": "Symbol component reaches its search border or is connected to character artwork"
+          },
+          {
+            "groupIndex": 2,
+            "box": [
+              1080,
+              568,
+              1125,
+              623
+            ],
+            "seed": [
+              1083,
+              609
+            ],
+            "reason": "Symbol component reaches its search border or is connected to character artwork"
+          }
+        ],
+        "rowSplitY": 512,
+        "transparentRowEvidence": {
+          "ideal": 512,
+          "selected": 512,
+          "verifiedEmptyRows": [
+            493,
+            494,
+            495,
+            496,
+            497,
+            498,
+            499,
+            500,
+            501,
+            502,
+            503,
+            504,
+            505,
+            506,
+            507,
+            508,
+            509,
+            510,
+            511,
+            512,
+            513,
+            514,
+            515,
+            516,
+            517,
+            518,
+            519,
+            520,
+            521,
+            522,
+            523,
+            524,
+            525,
+            526,
+            527
+          ]
+        },
+        "columnSplitsByRow": [
+          [
+            384,
+            768,
+            1152
+          ],
+          [
+            384,
+            768,
+            1152
+          ]
+        ]
+      },
+      "edgeDespill": {
+        "method": "preserve-intentional-green-on-magenta-designs",
+        "changedPixels": 0
+      },
+      "rowRepartition": {
+        "idealRowSplitY": 512,
+        "actualRowSplitY": 512,
+        "sharedVerticalPadding": 0,
+        "preparedSize": [
+          1536,
+          1024
+        ]
+      },
+      "columnRepartition": {
+        "idealColumnSplits": [
+          384,
+          768,
+          1152
+        ],
+        "actualColumnSplitsByRow": [
+          [
+            384,
+            768,
+            1152
+          ],
+          [
+            384,
+            768,
+            1152
+          ]
+        ],
+        "sharedHorizontalPadding": 0,
+        "preparedSize": [
+          1536,
+          1024
+        ]
+      },
+      "visualAcceptance": "root-reviewed-light-dark-and-cleanup",
+      "localProcessingReport": "output/imagegen/male-pets/reports/male-dragknight-normalization.json"
+    },
+    {
+      "id": "character-elfprince",
+      "slug": "elfprince",
+      "name": "精灵王子",
+      "layout": "atlas",
+      "identitySourceSha256": "fea4d778ae69c5da9d6b24f258d67aaba918f8a579278e4fa81ccb0feb522b3a",
+      "inputImages": [
+        {
+          "index": 1,
+          "role": "complete-male-identity-turnaround",
+          "path": "output/imagegen/male-pets/references/male-elfprince-identity-turnaround.png",
+          "sha256": "fea4d778ae69c5da9d6b24f258d67aaba918f8a579278e4fa81ccb0feb522b3a",
+          "preservation": "Complete original bytes; all three views; no crop or downscale"
+        },
+        {
+          "index": 2,
+          "role": "style-only-not-character-identity",
+          "path": "output/imagegen/male-pets/references/female-dusk-star-standing-style-only.png",
+          "sha256": "a4cfb0f1b1de21c4bc5fbe040fae2439752c01932a116897b69dbf9d92513ae1"
+        }
+      ],
+      "prompt": {
+        "path": "docs/conversation-pet-prompts/male-elfprince.txt",
+        "sha256": "01be74156bd4ef5e9cc1bd00766a726fd4839dd5a2c27b54ee4a6b1157b0fec2",
+        "bytes": 5796
+      },
+      "source": {
+        "path": "output/imagegen/male-pets/raw/male-elfprince-source.png",
+        "sha256": "bc46b6f2cc780a1e41f930e8cf1cdf363df8f888988d64e52080423b3c1d14aa",
+        "bytes": 2464140,
+        "actualSize": [
+          1536,
+          1024
+        ],
+        "mode": "RGB",
+        "originalPreserved": true
+      },
+      "backgroundKey": "#FF00FF",
+      "runtime": {
+        "path": "src/assets/pets/male-elfprince-atlas.png",
+        "sha256": "925042a12aa474258e7e3afa3944b4585893173489dc6bb99be1ed1bf6120419",
+        "bytes": 705345
+      },
+      "normalization": {
+        "inputSize": [
+          1536,
+          1024
+        ],
+        "sourceCellSize": [
+          384,
+          512
+        ],
+        "cellSize": 384,
+        "baseline": 378,
+        "alphaFloor": 0,
+        "rowSeams": [
+          [
+            0,
+            384,
+            768,
+            1152,
+            1536
+          ],
+          [
+            0,
+            384,
+            768,
+            1152,
+            1536
+          ]
+        ],
+        "sharedHorizontalPadding": 0,
+        "sharedAlphaBounds": [
+          14,
+          14,
+          371,
+          485
+        ],
+        "uniformScale": 0.5796178343949044,
+        "normalizedGroupSize": [
+          207,
+          273
+        ],
+        "cellOffset": [
+          88,
+          105
+        ],
+        "outputSize": [
+          1536,
+          768
+        ],
+        "frameAlphaBounds": [
+          [
+            94,
+            113,
+            267,
+            378
+          ],
+          [
+            93,
+            114,
+            275,
+            378
+          ],
+          [
+            94,
+            114,
+            274,
+            378
+          ],
+          [
+            93,
+            114,
+            267,
+            378
+          ],
+          [
+            115,
+            105,
+            288,
+            378
+          ],
+          [
+            88,
+            162,
+            295,
+            372
+          ],
+          [
+            91,
+            105,
+            284,
+            356
+          ],
+          [
+            112,
+            107,
+            272,
+            378
+          ]
+        ],
+        "sourceAudit": {
+          "frames": 8,
+          "distinctVisibleFrames": 8,
+          "frameSha256": [
+            "a1f8b045cd33b9e32422b6d8ba46359486a7b3d007a83ab5ec061afec2fb59fe",
+            "7169756a5ade9b9adc0bb1a952228a49f1b1af3de40f65b7550c6c868a9eaccb",
+            "89cea8dad64fb01571525cee77b6dd8d580764b7bd9f37505e6ed53dab851d84",
+            "e879f0db287fd66cee47cff9710ca013bc1643620b61b44b73ffe02d6faff8fc",
+            "d7b42f11753d4008f8ffa94114ee392b63f8b37cbd96566b352ddb517c49a0a1",
+            "561e268af9a4f5d75a5f137d0cddd5ec54ec76e61ff78f44a4779daafc22aab4",
+            "6ded4f2b81d33845891a3e9b2d2dc046d0cbb7b9600a68ac55639a138ee9803d",
+            "2d1ffd9112cb638468c16327fb3b8952f87bf78246e20203163f077dc0034212"
+          ],
+          "frameAlphaBounds": [
+            [
+              28,
+              32,
+              320,
+              485
+            ],
+            [
+              27,
+              33,
+              332,
+              485
+            ],
+            [
+              28,
+              33,
+              330,
+              485
+            ],
+            [
+              27,
+              33,
+              319,
+              485
+            ],
+            [
+              65,
+              17,
+              355,
+              483
+            ],
+            [
+              14,
+              116,
+              371,
+              470
+            ],
+            [
+              22,
+              14,
+              347,
+              443
+            ],
+            [
+              59,
+              22,
+              327,
+              483
+            ]
+          ],
+          "sharedAlphaBounds": [
+            14,
+            14,
+            371,
+            485
+          ],
+          "fourEdgesAlphaZero": true,
+          "sourceCellSize": [
+            384,
+            512
+          ],
+          "maxFrameVisibleHeight": 466,
+          "visualActionCorrectness": "requires-human-review-hashes-are-not-proof-of-motion"
+        },
+        "artworkNeverUpscaled": true,
+        "registration": "one-shared-union-one-uniform-scale-one-fixed-offset"
+      },
+      "audit": {
+        "frames": 8,
+        "distinctVisibleFrames": 8,
+        "frameSha256": [
+          "7195489d408235263a235c5b0233fb10998d819de190e393dc2229531a37917c",
+          "734c71c4b85d6857363a0e2bd195e78b7c9fcad128187827c087187de6fcc4ba",
+          "e78cb515dccb0b4c5ab73f9d27eff18de813dbf6b846f3ef85dc96b545804f2e",
+          "fc5a828099043f84cf99fb63a13f1ed3e276fca0be85b8b2cb0c549a041a381d",
+          "15ebe3de94a8e67b0600525873ef46979546e69ca728a6522efe9576c66998ef",
+          "b263301d6713f8df4622b82112d6c99856447946e9037a2390e773fae57d08ba",
+          "081fa2ceeeb4c73860564dbda29c8223bcac2492ec513525abc332a702aedeeb",
+          "9c63705f43ca98cb8a89d73ddc18d9360794b4e84a7a3386b57183ff33b82b2e"
+        ],
+        "frameAlphaBounds": [
+          [
+            94,
+            113,
+            267,
+            378
+          ],
+          [
+            93,
+            114,
+            275,
+            378
+          ],
+          [
+            94,
+            114,
+            274,
+            378
+          ],
+          [
+            93,
+            114,
+            267,
+            378
+          ],
+          [
+            115,
+            105,
+            288,
+            378
+          ],
+          [
+            88,
+            162,
+            295,
+            372
+          ],
+          [
+            91,
+            105,
+            284,
+            356
+          ],
+          [
+            112,
+            107,
+            272,
+            378
+          ]
+        ],
+        "sharedAlphaBounds": [
+          88,
+          105,
+          295,
+          378
+        ],
+        "fourEdgesAlphaZero": true,
+        "sourceCellSize": [
+          384,
+          384
+        ],
+        "maxFrameVisibleHeight": 273,
+        "visualActionCorrectness": "requires-human-review-hashes-are-not-proof-of-motion"
+      },
+      "cleanup": {
+        "background": {
+          "method": "edge-connected-sampled-key-family-residue-only",
+          "sampleBoxes": [
+            [
+              0,
+              0,
+              16,
+              16
+            ],
+            [
+              1520,
+              0,
+              1536,
+              16
+            ],
+            [
+              0,
+              1008,
+              16,
+              1024
+            ],
+            [
+              1520,
+              1008,
+              1536,
+              1024
+            ]
+          ],
+          "observedRgbEnvelope": [
+            [
+              222,
+              255
+            ],
+            [
+              0,
+              53
+            ],
+            [
+              224,
+              255
+            ]
+          ],
+          "colorEnvelopePadding": 12,
+          "maxResidualAlphaAllowed": 64,
+          "removedPixels": 2199,
+          "maximumRemovedAlpha": 37,
+          "opaqueArtworkRemovalAllowed": false
+        },
+        "isolatedComponents": [],
+        "isolatedRectangles": []
+      },
+      "cleanupOverrides": {
+        "sourceSha256": "bc46b6f2cc780a1e41f930e8cf1cdf363df8f888988d64e52080423b3c1d14aa",
+        "reason": "Root visually reviewed this original male atlas and identified non-character symbols; background samples are corner-only, source pixels remain preserved.",
+        "backgroundCleanup": {
+          "sampleBoxes": [
+            [
+              0,
+              0,
+              16,
+              16
+            ],
+            [
+              1520,
+              0,
+              1536,
+              16
+            ],
+            [
+              0,
+              1008,
+              16,
+              1024
+            ],
+            [
+              1520,
+              1008,
+              1536,
+              1024
+            ]
+          ],
+          "colorEnvelopePadding": 12,
+          "maxResidualAlpha": 64
+        },
+        "eraseComponents": [],
+        "unresolvedSymbolCandidates": [],
+        "rowSplitY": 512,
+        "transparentRowEvidence": {
+          "ideal": 512,
+          "selected": 512,
+          "verifiedEmptyRows": [
+            485,
+            486,
+            487,
+            488,
+            489,
+            490,
+            491,
+            492,
+            493,
+            494,
+            495,
+            496,
+            497,
+            498,
+            499,
+            500,
+            501,
+            502,
+            503,
+            504,
+            505,
+            506,
+            507,
+            508,
+            509,
+            510,
+            511,
+            512,
+            513,
+            514,
+            515,
+            516,
+            517,
+            518,
+            519,
+            520,
+            521,
+            522,
+            523,
+            524,
+            525
+          ]
+        },
+        "columnSplitsByRow": [
+          [
+            384,
+            768,
+            1152
+          ],
+          [
+            384,
+            768,
+            1152
+          ]
+        ]
+      },
+      "edgeDespill": {
+        "method": "preserve-intentional-green-on-magenta-designs",
+        "changedPixels": 0
+      },
+      "rowRepartition": {
+        "idealRowSplitY": 512,
+        "actualRowSplitY": 512,
+        "sharedVerticalPadding": 0,
+        "preparedSize": [
+          1536,
+          1024
+        ]
+      },
+      "columnRepartition": {
+        "idealColumnSplits": [
+          384,
+          768,
+          1152
+        ],
+        "actualColumnSplitsByRow": [
+          [
+            384,
+            768,
+            1152
+          ],
+          [
+            384,
+            768,
+            1152
+          ]
+        ],
+        "sharedHorizontalPadding": 0,
+        "preparedSize": [
+          1536,
+          1024
+        ]
+      },
+      "visualAcceptance": "root-reviewed-light-dark-and-cleanup",
+      "localProcessingReport": "output/imagegen/male-pets/reports/male-elfprince-normalization.json"
+    },
+    {
+      "id": "character-priest",
+      "slug": "priest",
+      "name": "神官",
+      "layout": "atlas",
+      "identitySourceSha256": "1052d85b32d786e7a32db6b644f4b22fa8f7ff67d3f6506300e56bd3a4f49e3a",
+      "inputImages": [
+        {
+          "index": 1,
+          "role": "complete-male-identity-turnaround",
+          "path": "output/imagegen/male-pets/references/male-priest-identity-turnaround.png",
+          "sha256": "1052d85b32d786e7a32db6b644f4b22fa8f7ff67d3f6506300e56bd3a4f49e3a",
+          "preservation": "Complete original bytes; all three views; no crop or downscale"
+        },
+        {
+          "index": 2,
+          "role": "style-only-not-character-identity",
+          "path": "output/imagegen/male-pets/references/female-dusk-star-standing-style-only.png",
+          "sha256": "a4cfb0f1b1de21c4bc5fbe040fae2439752c01932a116897b69dbf9d92513ae1"
+        }
+      ],
+      "prompt": {
+        "path": "docs/conversation-pet-prompts/male-priest.txt",
+        "sha256": "1197a6f60c277a326034aa4e82655a211a9e7765c46cd6b5796113c27d8ec751",
+        "bytes": 5801
+      },
+      "source": {
+        "path": "output/imagegen/male-pets/raw/male-priest-source.png",
+        "sha256": "3843ec6866e7e0288cb4b9644bddf0cdb4e2575c02eaec47fe792e4aa3617af0",
+        "bytes": 2565457,
+        "actualSize": [
+          1536,
+          1024
+        ],
+        "mode": "RGB",
+        "originalPreserved": true
+      },
+      "backgroundKey": "#00FF00",
+      "runtime": {
+        "path": "src/assets/pets/male-priest-atlas.png",
+        "sha256": "0059f6bca1faa2df325ae11a3b32ddfd3c874054d7aecd6d0791df21d809b173",
+        "bytes": 804397
+      },
+      "normalization": {
+        "inputSize": [
+          1536,
+          1024
+        ],
+        "sourceCellSize": [
+          384,
+          512
+        ],
+        "cellSize": 384,
+        "baseline": 378,
+        "alphaFloor": 0,
+        "rowSeams": [
+          [
+            0,
+            384,
+            768,
+            1152,
+            1536
+          ],
+          [
+            0,
+            384,
+            768,
+            1152,
+            1536
+          ]
+        ],
+        "sharedHorizontalPadding": 0,
+        "sharedAlphaBounds": [
+          20,
+          16,
+          367,
+          493
+        ],
+        "uniformScale": 0.5723270440251572,
+        "normalizedGroupSize": [
+          199,
+          273
+        ],
+        "cellOffset": [
+          92,
+          105
+        ],
+        "outputSize": [
+          1536,
+          768
+        ],
+        "frameAlphaBounds": [
+          [
+            96,
+            105,
+            287,
+            378
+          ],
+          [
+            95,
+            105,
+            283,
+            378
+          ],
+          [
+            92,
+            105,
+            281,
+            378
+          ],
+          [
+            94,
+            106,
+            280,
+            378
+          ],
+          [
+            102,
+            105,
+            268,
+            378
+          ],
+          [
+            92,
+            144,
+            291,
+            364
+          ],
+          [
+            93,
+            105,
+            289,
+            344
+          ],
+          [
+            100,
+            107,
+            268,
+            378
+          ]
+        ],
+        "sourceAudit": {
+          "frames": 8,
+          "distinctVisibleFrames": 8,
+          "frameSha256": [
+            "e43d2ec77cb89909ee84ea3071640beeb99b83366538c54070597e151ff1dd95",
+            "b15e2ee53c894ed46d59bd70728f48bf4f8cd35eb705d98739972a29b079e088",
+            "a42984970152db78e1ab03590570ca6bc9fc1ad36f0cebc55ce1901468251f31",
+            "611501fda257821fbbc6e10ac315beccf0be3289684d403d4c4eb353f3fdda35",
+            "dd7d4ff339e41ff898617ca340874709b3a4a28e6aeb08c39bbed74cec28f0fa",
+            "e1ca66a798868dfe2e54a2f191f55fb2ebefab017a3a459ae173bbb87a976fda",
+            "c51931700f51c78745860e1eaff26ebb2571bf33b31301a9b32bafdb9a180f21",
+            "7ea29a8adad65094602da00b86da91342b42feb8579dc58f55da12a5cae8ab25"
+          ],
+          "frameAlphaBounds": [
+            [
+              31,
+              20,
+              355,
+              491
+            ],
+            [
+              29,
+              21,
+              348,
+              490
+            ],
+            [
+              24,
+              21,
+              346,
+              491
+            ],
+            [
+              28,
+              21,
+              343,
+              490
+            ],
+            [
+              42,
+              16,
+              323,
+              493
+            ],
+            [
+              20,
+              88,
+              367,
+              464
+            ],
+            [
+              26,
+              18,
+              359,
+              430
+            ],
+            [
+              39,
+              24,
+              322,
+              493
+            ]
+          ],
+          "sharedAlphaBounds": [
+            20,
+            16,
+            367,
+            493
+          ],
+          "fourEdgesAlphaZero": true,
+          "sourceCellSize": [
+            384,
+            512
+          ],
+          "maxFrameVisibleHeight": 477,
+          "visualActionCorrectness": "requires-human-review-hashes-are-not-proof-of-motion"
+        },
+        "artworkNeverUpscaled": true,
+        "registration": "one-shared-union-one-uniform-scale-one-fixed-offset"
+      },
+      "audit": {
+        "frames": 8,
+        "distinctVisibleFrames": 8,
+        "frameSha256": [
+          "ef88edc46550ae9be398bff4bb1cf04965a8293701845c15da8ce1bd8d009f76",
+          "1e4467b99266226d5340e89a02321a6b5b7344eab9da4283fa5a45dcb26d8e8c",
+          "ca97140d6a391b34cf55c834d0a59fb341002c1cb6a1e774a9c6d736d71ee986",
+          "4894fc2eac0188295a926a0af9f12609c4b1d91f8217c6dc9bf110e8dc9c1e77",
+          "2ca117062f9950e0757a9a57da06bb4fde944e8056df996ec7d45c6f8bbd17ca",
+          "a3d9cef700c8b8901ccf254bad561ac2d7ba2defed64e25d1d0bb1e66d2e55cf",
+          "8e73d9d406565fef73d77067937a4a236aefbd8330355f4b8e506de04722b60e",
+          "ee862d2c335f12d44fb7210d6a175ad1f0bcc712818f3b545bdfb66168eb3d8a"
+        ],
+        "frameAlphaBounds": [
+          [
+            96,
+            105,
+            287,
+            378
+          ],
+          [
+            95,
+            105,
+            283,
+            378
+          ],
+          [
+            92,
+            105,
+            281,
+            378
+          ],
+          [
+            94,
+            106,
+            280,
+            378
+          ],
+          [
+            102,
+            105,
+            268,
+            378
+          ],
+          [
+            92,
+            144,
+            291,
+            364
+          ],
+          [
+            93,
+            105,
+            289,
+            344
+          ],
+          [
+            100,
+            107,
+            268,
+            378
+          ]
+        ],
+        "sharedAlphaBounds": [
+          92,
+          105,
+          291,
+          378
+        ],
+        "fourEdgesAlphaZero": true,
+        "sourceCellSize": [
+          384,
+          384
+        ],
+        "maxFrameVisibleHeight": 273,
+        "visualActionCorrectness": "requires-human-review-hashes-are-not-proof-of-motion"
+      },
+      "cleanup": {
+        "background": {
+          "method": "edge-connected-sampled-key-family-residue-only",
+          "sampleBoxes": [
+            [
+              0,
+              0,
+              16,
+              16
+            ],
+            [
+              1520,
+              0,
+              1536,
+              16
+            ],
+            [
+              0,
+              1008,
+              16,
+              1024
+            ],
+            [
+              1520,
+              1008,
+              1536,
+              1024
+            ]
+          ],
+          "observedRgbEnvelope": [
+            [
+              0,
+              52
+            ],
+            [
+              228,
+              255
+            ],
+            [
+              0,
+              39
+            ]
+          ],
+          "colorEnvelopePadding": 12,
+          "maxResidualAlphaAllowed": 64,
+          "removedPixels": 1646,
+          "maximumRemovedAlpha": 28,
+          "opaqueArtworkRemovalAllowed": false
+        },
+        "isolatedComponents": [
+          {
+            "seed": [
+              1081,
+              557
+            ],
+            "searchBox": [
+              1061,
+              534,
+              1102,
+              581
+            ],
+            "expectedBounds": [
+              1071,
+              545,
+              1091,
+              571
+            ],
+            "expectedPixelCount": 292,
+            "expectedPixelSha256": "99b422c96662b7402baa1ee8da31fde1925bcd35b4fa789d84d9bd98b9d2ed09",
+            "rootReviewedCandidateBox": [
+              1069,
+              542,
+              1094,
+              573
+            ],
+            "reason": "Root reviewed isolated non-character expression symbol priest-0; remove only this exact seeded component, not the surrounding bbox.",
+            "actual": {
+              "bounds": [
+                1071,
+                545,
+                1091,
+                571
+              ],
+              "pixelCount": 292,
+              "pixelSha256": "99b422c96662b7402baa1ee8da31fde1925bcd35b4fa789d84d9bd98b9d2ed09"
+            },
+            "method": "bounded-seeded-connected-component-only"
+          },
+          {
+            "seed": [
+              1094,
+              577
+            ],
+            "searchBox": [
+              1071,
+              557,
+              1117,
+              597
+            ],
+            "expectedBounds": [
+              1082,
+              567,
+              1106,
+              587
+            ],
+            "expectedPixelCount": 306,
+            "expectedPixelSha256": "79f73dd3c66004d63f38fc3f4786b689dc8005253e036193c30a59a673077ec6",
+            "rootReviewedCandidateBox": [
+              1079,
+              565,
+              1109,
+              589
+            ],
+            "reason": "Root reviewed isolated non-character expression symbol priest-1; remove only this exact seeded component, not the surrounding bbox.",
+            "actual": {
+              "bounds": [
+                1082,
+                567,
+                1106,
+                587
+              ],
+              "pixelCount": 306,
+              "pixelSha256": "79f73dd3c66004d63f38fc3f4786b689dc8005253e036193c30a59a673077ec6"
+            },
+            "method": "bounded-seeded-connected-component-only"
+          },
+          {
+            "seed": [
+              1485,
+              660
+            ],
+            "searchBox": [
+              1464,
+              639,
+              1507,
+              682
+            ],
+            "expectedBounds": [
+              1474,
+              649,
+              1496,
+              671
+            ],
+            "expectedPixelCount": 244,
+            "expectedPixelSha256": "74377e77972f70ca2d25b2ccc6215f7f2d17218b9c743d1c7980acb8713e3b2f",
+            "rootReviewedCandidateBox": [
+              1472,
+              647,
+              1499,
+              674
+            ],
+            "reason": "Root reviewed isolated non-character expression symbol priest-2; remove only this exact seeded component, not the surrounding bbox.",
+            "actual": {
+              "bounds": [
+                1474,
+                649,
+                1496,
+                671
+              ],
+              "pixelCount": 244,
+              "pixelSha256": "74377e77972f70ca2d25b2ccc6215f7f2d17218b9c743d1c7980acb8713e3b2f"
+            },
+            "method": "bounded-seeded-connected-component-only"
+          },
+          {
+            "seed": [
+              1491,
+              684
+            ],
+            "searchBox": [
+              1469,
+              666,
+              1514,
+              703
+            ],
+            "expectedBounds": [
+              1480,
+              676,
+              1503,
+              693
+            ],
+            "expectedPixelCount": 259,
+            "expectedPixelSha256": "7d58d8ab61dd7e3a326fc60f85eb5746748f0262d89baf4045edefb320d9f0e1",
+            "rootReviewedCandidateBox": [
+              1477,
+              674,
+              1506,
+              695
+            ],
+            "reason": "Root reviewed isolated non-character expression symbol priest-3; remove only this exact seeded component, not the surrounding bbox.",
+            "actual": {
+              "bounds": [
+                1480,
+                676,
+                1503,
+                693
+              ],
+              "pixelCount": 259,
+              "pixelSha256": "7d58d8ab61dd7e3a326fc60f85eb5746748f0262d89baf4045edefb320d9f0e1"
+            },
+            "method": "bounded-seeded-connected-component-only"
+          }
+        ],
+        "isolatedRectangles": []
+      },
+      "cleanupOverrides": {
+        "sourceSha256": "3843ec6866e7e0288cb4b9644bddf0cdb4e2575c02eaec47fe792e4aa3617af0",
+        "reason": "Root visually reviewed this original male atlas and identified non-character symbols; background samples are corner-only, source pixels remain preserved.",
+        "backgroundCleanup": {
+          "sampleBoxes": [
+            [
+              0,
+              0,
+              16,
+              16
+            ],
+            [
+              1520,
+              0,
+              1536,
+              16
+            ],
+            [
+              0,
+              1008,
+              16,
+              1024
+            ],
+            [
+              1520,
+              1008,
+              1536,
+              1024
+            ]
+          ],
+          "colorEnvelopePadding": 12,
+          "maxResidualAlpha": 64
+        },
+        "eraseComponents": [
+          {
+            "seed": [
+              1081,
+              557
+            ],
+            "searchBox": [
+              1061,
+              534,
+              1102,
+              581
+            ],
+            "expectedBounds": [
+              1071,
+              545,
+              1091,
+              571
+            ],
+            "expectedPixelCount": 292,
+            "expectedPixelSha256": "99b422c96662b7402baa1ee8da31fde1925bcd35b4fa789d84d9bd98b9d2ed09",
+            "rootReviewedCandidateBox": [
+              1069,
+              542,
+              1094,
+              573
+            ],
+            "reason": "Root reviewed isolated non-character expression symbol priest-0; remove only this exact seeded component, not the surrounding bbox."
+          },
+          {
+            "seed": [
+              1094,
+              577
+            ],
+            "searchBox": [
+              1071,
+              557,
+              1117,
+              597
+            ],
+            "expectedBounds": [
+              1082,
+              567,
+              1106,
+              587
+            ],
+            "expectedPixelCount": 306,
+            "expectedPixelSha256": "79f73dd3c66004d63f38fc3f4786b689dc8005253e036193c30a59a673077ec6",
+            "rootReviewedCandidateBox": [
+              1079,
+              565,
+              1109,
+              589
+            ],
+            "reason": "Root reviewed isolated non-character expression symbol priest-1; remove only this exact seeded component, not the surrounding bbox."
+          },
+          {
+            "seed": [
+              1485,
+              660
+            ],
+            "searchBox": [
+              1464,
+              639,
+              1507,
+              682
+            ],
+            "expectedBounds": [
+              1474,
+              649,
+              1496,
+              671
+            ],
+            "expectedPixelCount": 244,
+            "expectedPixelSha256": "74377e77972f70ca2d25b2ccc6215f7f2d17218b9c743d1c7980acb8713e3b2f",
+            "rootReviewedCandidateBox": [
+              1472,
+              647,
+              1499,
+              674
+            ],
+            "reason": "Root reviewed isolated non-character expression symbol priest-2; remove only this exact seeded component, not the surrounding bbox."
+          },
+          {
+            "seed": [
+              1491,
+              684
+            ],
+            "searchBox": [
+              1469,
+              666,
+              1514,
+              703
+            ],
+            "expectedBounds": [
+              1480,
+              676,
+              1503,
+              693
+            ],
+            "expectedPixelCount": 259,
+            "expectedPixelSha256": "7d58d8ab61dd7e3a326fc60f85eb5746748f0262d89baf4045edefb320d9f0e1",
+            "rootReviewedCandidateBox": [
+              1477,
+              674,
+              1506,
+              695
+            ],
+            "reason": "Root reviewed isolated non-character expression symbol priest-3; remove only this exact seeded component, not the surrounding bbox."
+          }
+        ],
+        "unresolvedSymbolCandidates": [],
+        "rowSplitY": 512,
+        "transparentRowEvidence": {
+          "ideal": 512,
+          "selected": 512,
+          "verifiedEmptyRows": [
+            491,
+            492,
+            493,
+            494,
+            495,
+            496,
+            497,
+            498,
+            499,
+            500,
+            501,
+            502,
+            503,
+            504,
+            505,
+            506,
+            507,
+            508,
+            509,
+            510,
+            511,
+            512,
+            513,
+            514,
+            515,
+            516,
+            517,
+            518,
+            519,
+            520,
+            521,
+            522,
+            523,
+            524,
+            525,
+            526,
+            527
+          ]
+        },
+        "columnSplitsByRow": [
+          [
+            384,
+            768,
+            1152
+          ],
+          [
+            384,
+            768,
+            1152
+          ]
+        ]
+      },
+      "edgeDespill": {
+        "method": "Original source G-max(R,B)>4 intersected with seven-source-pixel alpha edge and visible alpha; replace only G by floor((R+B)/2)",
+        "changedPixels": 71021,
+        "alphaUnchanged": true,
+        "redAndBlueUnchanged": true,
+        "alphaSha256": "2054a7b02c761faa1e7fb45199bf237b199b8c4d67abe34ccb0dda084633ea74",
+        "maskSha256": "407cccbf43c3573e5e34433e95788988118ac9cf202b835e4e2a771c47501151"
+      },
+      "rowRepartition": {
+        "idealRowSplitY": 512,
+        "actualRowSplitY": 512,
+        "sharedVerticalPadding": 0,
+        "preparedSize": [
+          1536,
+          1024
+        ]
+      },
+      "columnRepartition": {
+        "idealColumnSplits": [
+          384,
+          768,
+          1152
+        ],
+        "actualColumnSplitsByRow": [
+          [
+            384,
+            768,
+            1152
+          ],
+          [
+            384,
+            768,
+            1152
+          ]
+        ],
+        "sharedHorizontalPadding": 0,
+        "preparedSize": [
+          1536,
+          1024
+        ]
+      },
+      "visualAcceptance": "root-reviewed-light-dark-and-cleanup",
+      "localProcessingReport": "output/imagegen/male-pets/reports/male-priest-normalization.json"
+    },
+    {
+      "id": "character-assassin",
+      "slug": "assassin",
+      "name": "刺客",
+      "layout": "atlas",
+      "identitySourceSha256": "9216a1be44dea85f9e9f2fee1fdb7cd028cc00c7eab5f05d14591118648182bc",
+      "inputImages": [
+        {
+          "index": 1,
+          "role": "complete-male-identity-turnaround",
+          "path": "output/imagegen/male-pets/references/male-assassin-identity-turnaround.png",
+          "sha256": "9216a1be44dea85f9e9f2fee1fdb7cd028cc00c7eab5f05d14591118648182bc",
+          "preservation": "Complete original bytes; all three views; no crop or downscale"
+        },
+        {
+          "index": 2,
+          "role": "style-only-not-character-identity",
+          "path": "output/imagegen/male-pets/references/female-dusk-star-standing-style-only.png",
+          "sha256": "a4cfb0f1b1de21c4bc5fbe040fae2439752c01932a116897b69dbf9d92513ae1"
+        }
+      ],
+      "prompt": {
+        "path": "docs/conversation-pet-prompts/male-assassin.txt",
+        "sha256": "820790b21e73ed5bf5206f30b96157488aa0946e3cbfdd912af5fef36642c181",
+        "bytes": 5814
+      },
+      "source": {
+        "path": "output/imagegen/male-pets/raw/male-assassin-source.png",
+        "sha256": "8f04640143f5307fde7f09cee09a4c8cf117aa729cfd3b2957468e8629cfcd97",
+        "bytes": 2262109,
+        "actualSize": [
+          1536,
+          1024
+        ],
+        "mode": "RGB",
+        "originalPreserved": true
+      },
+      "backgroundKey": "#00FF00",
+      "runtime": {
+        "path": "src/assets/pets/male-assassin-atlas.png",
+        "sha256": "1604d63d3a776b45a95e831d4439708ab721df7e324b3a6ef8ec174042a77934",
+        "bytes": 616712
+      },
+      "normalization": {
+        "inputSize": [
+          1576,
+          1024
+        ],
+        "sourceCellSize": [
+          394,
+          512
+        ],
+        "cellSize": 384,
+        "baseline": 378,
+        "alphaFloor": 0,
+        "rowSeams": [
+          [
+            0,
+            394,
+            788,
+            1182,
+            1576
+          ],
+          [
+            0,
+            394,
+            788,
+            1182,
+            1576
+          ]
+        ],
+        "sharedHorizontalPadding": 0,
+        "sharedAlphaBounds": [
+          2,
+          8,
+          381,
+          483
+        ],
+        "uniformScale": 0.5747368421052632,
+        "normalizedGroupSize": [
+          218,
+          273
+        ],
+        "cellOffset": [
+          83,
+          105
+        ],
+        "outputSize": [
+          1536,
+          768
+        ],
+        "frameAlphaBounds": [
+          [
+            107,
+            111,
+            279,
+            378
+          ],
+          [
+            97,
+            113,
+            279,
+            378
+          ],
+          [
+            88,
+            112,
+            271,
+            378
+          ],
+          [
+            83,
+            112,
+            271,
+            378
+          ],
+          [
+            109,
+            105,
+            276,
+            378
+          ],
+          [
+            92,
+            145,
+            301,
+            368
+          ],
+          [
+            94,
+            105,
+            270,
+            363
+          ],
+          [
+            83,
+            108,
+            268,
+            378
+          ]
+        ],
+        "sourceAudit": {
+          "frames": 8,
+          "distinctVisibleFrames": 8,
+          "frameSha256": [
+            "496bb33e23e622f3942e69624fd20d4fe8b86b4366c296ef091dc3c9c0d61e35",
+            "6bc2447839b256a552be7c1c2f46cd1aa211bb2153d061cb2079f4ff31b9a6ec",
+            "bfd41290a3330b811b2b9f8094782de2e5d5e00c3ca7cf64d105c48747ed9692",
+            "5442055975e48d7da13d00344986117b07cf6c37f6019d2385c18865f9cc4605",
+            "2f7eb59941aa55840b2fce529b2db888aa7a47383d001c5f08fec9ccefec316a",
+            "b775f189dbc3adc1b336cf696b2fe6192507250eaaf79784a87f7c4cb2b80360",
+            "644cebc2c583dedccec310b30e9e37cd54f1e4a43822c9c1a0da8f647e800293",
+            "f08fa0aa59318b1e953ac268957b5a41e6c3bb14fbb2d7c3470f3d7bd243fbd4"
+          ],
+          "frameAlphaBounds": [
+            [
+              48,
+              22,
+              338,
+              482
+            ],
+            [
+              30,
+              26,
+              338,
+              481
+            ],
+            [
+              14,
+              25,
+              324,
+              481
+            ],
+            [
+              5,
+              24,
+              324,
+              481
+            ],
+            [
+              51,
+              9,
+              334,
+              482
+            ],
+            [
+              21,
+              81,
+              381,
+              462
+            ],
+            [
+              25,
+              8,
+              323,
+              452
+            ],
+            [
+              2,
+              17,
+              319,
+              483
+            ]
+          ],
+          "sharedAlphaBounds": [
+            2,
+            8,
+            381,
+            483
+          ],
+          "fourEdgesAlphaZero": true,
+          "sourceCellSize": [
+            394,
+            512
+          ],
+          "maxFrameVisibleHeight": 473,
+          "visualActionCorrectness": "requires-human-review-hashes-are-not-proof-of-motion"
+        },
+        "artworkNeverUpscaled": true,
+        "registration": "one-shared-union-one-uniform-scale-one-fixed-offset"
+      },
+      "audit": {
+        "frames": 8,
+        "distinctVisibleFrames": 8,
+        "frameSha256": [
+          "a1bef5bb4dc4e54d0fa4fade14a16a3d2a538eabb1c36771672addf55cf2ef28",
+          "d241a383c6c91d94da1ee3c58480a6c6e1a602ada5af50b5ae263eb1b2cc05c7",
+          "b6c44049899bca8c8c123b9f94246bcb171743ec06022178651ad54c159ae37d",
+          "59814cd59796f6b4f46f4e5d674474294d1fba9d9c888e1722224fab34f3c120",
+          "1e06d1d32322379236a39040a5e28dd4e40ac6266e61827db6bc26a3dbd9e979",
+          "2ebb118ca5f4793ddbcb66698646b12145b0d9e6cf86a94f48d3663197de7e7c",
+          "4fd2b3f89b8c65b7f8d9e0c018ceb15e9ff809cac853d605642d005fc043a9e7",
+          "84fb230ce3a2f6a1062a4aed960356625ee02897acf99053ac96fc0973fcbaa1"
+        ],
+        "frameAlphaBounds": [
+          [
+            107,
+            111,
+            279,
+            378
+          ],
+          [
+            97,
+            113,
+            279,
+            378
+          ],
+          [
+            88,
+            112,
+            271,
+            378
+          ],
+          [
+            83,
+            112,
+            271,
+            378
+          ],
+          [
+            109,
+            105,
+            276,
+            378
+          ],
+          [
+            92,
+            145,
+            301,
+            368
+          ],
+          [
+            94,
+            105,
+            270,
+            363
+          ],
+          [
+            83,
+            108,
+            268,
+            378
+          ]
+        ],
+        "sharedAlphaBounds": [
+          83,
+          105,
+          301,
+          378
+        ],
+        "fourEdgesAlphaZero": true,
+        "sourceCellSize": [
+          384,
+          384
+        ],
+        "maxFrameVisibleHeight": 273,
+        "visualActionCorrectness": "requires-human-review-hashes-are-not-proof-of-motion"
+      },
+      "cleanup": {
+        "background": {
+          "method": "edge-connected-sampled-key-family-residue-only",
+          "sampleBoxes": [
+            [
+              0,
+              0,
+              16,
+              16
+            ],
+            [
+              1520,
+              0,
+              1536,
+              16
+            ],
+            [
+              0,
+              1008,
+              16,
+              1024
+            ],
+            [
+              1520,
+              1008,
+              1536,
+              1024
+            ]
+          ],
+          "observedRgbEnvelope": [
+            [
+              0,
+              46
+            ],
+            [
+              228,
+              255
+            ],
+            [
+              0,
+              29
+            ]
+          ],
+          "colorEnvelopePadding": 12,
+          "maxResidualAlphaAllowed": 64,
+          "removedPixels": 574,
+          "maximumRemovedAlpha": 26,
+          "opaqueArtworkRemovalAllowed": false
+        },
+        "isolatedComponents": [
+          {
+            "seed": [
+              1081,
+              561
+            ],
+            "searchBox": [
+              1063,
+              546,
+              1116,
+              634
+            ],
+            "expectedBounds": [
+              1072,
+              560,
+              1097,
+              588
+            ],
+            "expectedPixelCount": 388,
+            "expectedPixelSha256": "74bfc09f2028978dfa32e9b1afba425f74103f695833c1b7a4504085dffb08b2",
+            "rootReviewedCandidateBox": [
+              1068,
+              551,
+              1111,
+              629
+            ],
+            "reason": "Root reviewed non-character yellow symbol group assassin-0; remove only this exact isolated seeded component including its antialiased fringe.",
+            "actual": {
+              "bounds": [
+                1072,
+                560,
+                1097,
+                588
+              ],
+              "pixelCount": 388,
+              "pixelSha256": "74bfc09f2028978dfa32e9b1afba425f74103f695833c1b7a4504085dffb08b2"
+            },
+            "method": "bounded-seeded-connected-component-only"
+          },
+          {
+            "seed": [
+              1099,
+              582
+            ],
+            "searchBox": [
+              1063,
+              546,
+              1116,
+              634
+            ],
+            "expectedBounds": [
+              1081,
+              581,
+              1106,
+              601
+            ],
+            "expectedPixelCount": 369,
+            "expectedPixelSha256": "837d9c905e6429fc0d2046a51998b9399446a379ae79fbea3798315d7abd6dc6",
+            "rootReviewedCandidateBox": [
+              1068,
+              551,
+              1111,
+              629
+            ],
+            "reason": "Root reviewed non-character yellow symbol group assassin-0; remove only this exact isolated seeded component including its antialiased fringe.",
+            "actual": {
+              "bounds": [
+                1081,
+                581,
+                1106,
+                601
+              ],
+              "pixelCount": 369,
+              "pixelSha256": "837d9c905e6429fc0d2046a51998b9399446a379ae79fbea3798315d7abd6dc6"
+            },
+            "method": "bounded-seeded-connected-component-only"
+          },
+          {
+            "seed": [
+              1084,
+              608
+            ],
+            "searchBox": [
+              1063,
+              546,
+              1116,
+              634
+            ],
+            "expectedBounds": [
+              1082,
+              606,
+              1105,
+              623
+            ],
+            "expectedPixelCount": 280,
+            "expectedPixelSha256": "9960cef765652fdd02af6fea55743a6cda38823395cf57b476c254dbb5977a01",
+            "rootReviewedCandidateBox": [
+              1068,
+              551,
+              1111,
+              629
+            ],
+            "reason": "Root reviewed non-character yellow symbol group assassin-0; remove only this exact isolated seeded component including its antialiased fringe.",
+            "actual": {
+              "bounds": [
+                1082,
+                606,
+                1105,
+                623
+              ],
+              "pixelCount": 280,
+              "pixelSha256": "9960cef765652fdd02af6fea55743a6cda38823395cf57b476c254dbb5977a01"
+            },
+            "method": "bounded-seeded-connected-component-only"
+          },
+          {
+            "seed": [
+              1458,
+              615
+            ],
+            "searchBox": [
+              1441,
+              601,
+              1509,
+              680
+            ],
+            "expectedBounds": [
+              1450,
+              614,
+              1474,
+              645
+            ],
+            "expectedPixelCount": 476,
+            "expectedPixelSha256": "261a5f8e927a0c6f11a53a17aecd3bd634b2e6a0728c18e6c25f2bd6663250f4",
+            "rootReviewedCandidateBox": [
+              1446,
+              606,
+              1504,
+              675
+            ],
+            "reason": "Root reviewed non-character yellow symbol group assassin-1; remove only this exact isolated seeded component including its antialiased fringe.",
+            "actual": {
+              "bounds": [
+                1450,
+                614,
+                1474,
+                645
+              ],
+              "pixelCount": 476,
+              "pixelSha256": "261a5f8e927a0c6f11a53a17aecd3bd634b2e6a0728c18e6c25f2bd6663250f4"
+            },
+            "method": "bounded-seeded-connected-component-only"
+          },
+          {
+            "seed": [
+              1483,
+              630
+            ],
+            "searchBox": [
+              1441,
+              601,
+              1509,
+              680
+            ],
+            "expectedBounds": [
+              1465,
+              629,
+              1494,
+              667
+            ],
+            "expectedPixelCount": 673,
+            "expectedPixelSha256": "4466d7570100cac943485dc49ebc921143adef2af2598e818b2635c06cab1287",
+            "rootReviewedCandidateBox": [
+              1446,
+              606,
+              1504,
+              675
+            ],
+            "reason": "Root reviewed non-character yellow symbol group assassin-1; remove only this exact isolated seeded component including its antialiased fringe.",
+            "actual": {
+              "bounds": [
+                1465,
+                629,
+                1494,
+                667
+              ],
+              "pixelCount": 673,
+              "pixelSha256": "4466d7570100cac943485dc49ebc921143adef2af2598e818b2635c06cab1287"
+            },
+            "method": "bounded-seeded-connected-component-only"
+          }
+        ],
+        "isolatedRectangles": []
+      },
+      "cleanupOverrides": {
+        "sourceSha256": "8f04640143f5307fde7f09cee09a4c8cf117aa729cfd3b2957468e8629cfcd97",
+        "reason": "Root visually reviewed this original male atlas and identified non-character symbols; background samples are corner-only, source pixels remain preserved.",
+        "backgroundCleanup": {
+          "sampleBoxes": [
+            [
+              0,
+              0,
+              16,
+              16
+            ],
+            [
+              1520,
+              0,
+              1536,
+              16
+            ],
+            [
+              0,
+              1008,
+              16,
+              1024
+            ],
+            [
+              1520,
+              1008,
+              1536,
+              1024
+            ]
+          ],
+          "colorEnvelopePadding": 12,
+          "maxResidualAlpha": 64
+        },
+        "eraseComponents": [
+          {
+            "seed": [
+              1081,
+              561
+            ],
+            "searchBox": [
+              1063,
+              546,
+              1116,
+              634
+            ],
+            "expectedBounds": [
+              1072,
+              560,
+              1097,
+              588
+            ],
+            "expectedPixelCount": 388,
+            "expectedPixelSha256": "74bfc09f2028978dfa32e9b1afba425f74103f695833c1b7a4504085dffb08b2",
+            "rootReviewedCandidateBox": [
+              1068,
+              551,
+              1111,
+              629
+            ],
+            "reason": "Root reviewed non-character yellow symbol group assassin-0; remove only this exact isolated seeded component including its antialiased fringe."
+          },
+          {
+            "seed": [
+              1099,
+              582
+            ],
+            "searchBox": [
+              1063,
+              546,
+              1116,
+              634
+            ],
+            "expectedBounds": [
+              1081,
+              581,
+              1106,
+              601
+            ],
+            "expectedPixelCount": 369,
+            "expectedPixelSha256": "837d9c905e6429fc0d2046a51998b9399446a379ae79fbea3798315d7abd6dc6",
+            "rootReviewedCandidateBox": [
+              1068,
+              551,
+              1111,
+              629
+            ],
+            "reason": "Root reviewed non-character yellow symbol group assassin-0; remove only this exact isolated seeded component including its antialiased fringe."
+          },
+          {
+            "seed": [
+              1084,
+              608
+            ],
+            "searchBox": [
+              1063,
+              546,
+              1116,
+              634
+            ],
+            "expectedBounds": [
+              1082,
+              606,
+              1105,
+              623
+            ],
+            "expectedPixelCount": 280,
+            "expectedPixelSha256": "9960cef765652fdd02af6fea55743a6cda38823395cf57b476c254dbb5977a01",
+            "rootReviewedCandidateBox": [
+              1068,
+              551,
+              1111,
+              629
+            ],
+            "reason": "Root reviewed non-character yellow symbol group assassin-0; remove only this exact isolated seeded component including its antialiased fringe."
+          },
+          {
+            "seed": [
+              1458,
+              615
+            ],
+            "searchBox": [
+              1441,
+              601,
+              1509,
+              680
+            ],
+            "expectedBounds": [
+              1450,
+              614,
+              1474,
+              645
+            ],
+            "expectedPixelCount": 476,
+            "expectedPixelSha256": "261a5f8e927a0c6f11a53a17aecd3bd634b2e6a0728c18e6c25f2bd6663250f4",
+            "rootReviewedCandidateBox": [
+              1446,
+              606,
+              1504,
+              675
+            ],
+            "reason": "Root reviewed non-character yellow symbol group assassin-1; remove only this exact isolated seeded component including its antialiased fringe."
+          },
+          {
+            "seed": [
+              1483,
+              630
+            ],
+            "searchBox": [
+              1441,
+              601,
+              1509,
+              680
+            ],
+            "expectedBounds": [
+              1465,
+              629,
+              1494,
+              667
+            ],
+            "expectedPixelCount": 673,
+            "expectedPixelSha256": "4466d7570100cac943485dc49ebc921143adef2af2598e818b2635c06cab1287",
+            "rootReviewedCandidateBox": [
+              1446,
+              606,
+              1504,
+              675
+            ],
+            "reason": "Root reviewed non-character yellow symbol group assassin-1; remove only this exact isolated seeded component including its antialiased fringe."
+          }
+        ],
+        "unresolvedSymbolCandidates": [
+          {
+            "groupIndex": 1,
+            "box": [
+              1446,
+              606,
+              1504,
+              675
+            ],
+            "seed": [
+              1451,
+              659
+            ],
+            "reason": "Symbol component reaches its search border or is connected to character artwork"
+          }
+        ],
+        "rowSplitY": 512,
+        "transparentRowEvidence": {
+          "ideal": 512,
+          "selected": 512,
+          "verifiedEmptyRows": [
+            482,
+            483,
+            484,
+            485,
+            486,
+            487,
+            488,
+            489,
+            490,
+            491,
+            492,
+            493,
+            494,
+            495,
+            496,
+            497,
+            498,
+            499,
+            500,
+            501,
+            502,
+            503,
+            504,
+            505,
+            506,
+            507,
+            508,
+            509,
+            510,
+            511,
+            512,
+            513,
+            514,
+            515,
+            516,
+            517,
+            518,
+            519
+          ]
+        },
+        "columnSplitsByRow": [
+          [
+            384,
+            768,
+            1151
+          ],
+          [
+            384,
+            768,
+            1148
+          ]
+        ]
+      },
+      "edgeDespill": {
+        "method": "Original source G-max(R,B)>4 intersected with seven-source-pixel alpha edge and visible alpha; replace only G by floor((R+B)/2)",
+        "changedPixels": 35936,
+        "alphaUnchanged": true,
+        "redAndBlueUnchanged": true,
+        "alphaSha256": "283dec46eb10e8db7454db3369d3032280da07794e4210b06bf2795ed48714c3",
+        "maskSha256": "e82e44551b2a975510dbbe1c97bb41490f5391331671c0691d3a2bbaaaccb0cf"
+      },
+      "rowRepartition": {
+        "idealRowSplitY": 512,
+        "actualRowSplitY": 512,
+        "sharedVerticalPadding": 0,
+        "preparedSize": [
+          1536,
+          1024
+        ]
+      },
+      "columnRepartition": {
+        "idealColumnSplits": [
+          384,
+          768,
+          1152
+        ],
+        "actualColumnSplitsByRow": [
+          [
+            384,
+            768,
+            1151
+          ],
+          [
+            384,
+            768,
+            1148
+          ]
+        ],
+        "sharedHorizontalPadding": 5,
+        "preparedSize": [
+          1576,
+          1024
+        ],
+        "originalLocalCoordinatesPreserved": true,
+        "columnAlphaSumPreserved": true,
+        "chosenSeamsFullyTransparent": true
+      },
+      "visualAcceptance": "root-reviewed-light-dark-and-cleanup",
+      "localProcessingReport": "output/imagegen/male-pets/reports/male-assassin-normalization.json"
+    },
+    {
+      "id": "character-king",
+      "slug": "king",
+      "name": "国王",
+      "layout": "atlas",
+      "identitySourceSha256": "c69a7b7e4ec78ee2cce237d1724f73ae5440dbfd22f10f45d967230bc9a01446",
+      "inputImages": [
+        {
+          "index": 1,
+          "role": "complete-male-identity-turnaround",
+          "path": "output/imagegen/male-pets/references/male-king-identity-turnaround.png",
+          "sha256": "c69a7b7e4ec78ee2cce237d1724f73ae5440dbfd22f10f45d967230bc9a01446",
+          "preservation": "Complete original bytes; all three views; no crop or downscale"
+        },
+        {
+          "index": 2,
+          "role": "style-only-not-character-identity",
+          "path": "output/imagegen/male-pets/references/female-dusk-star-standing-style-only.png",
+          "sha256": "a4cfb0f1b1de21c4bc5fbe040fae2439752c01932a116897b69dbf9d92513ae1"
+        }
+      ],
+      "prompt": {
+        "path": "docs/conversation-pet-prompts/redraw-20261120/male-king-base.txt",
+        "sha256": "b95b399d67d0475963db2b37cd2b0fbc5497649840d436336dec81ea2e4d7439",
+        "bytes": 4377
+      },
+      "source": {
+        "path": "output/imagegen/pet-redraw-20261120/male-king-base.png",
+        "sha256": "17871d35765348745e79c6184e476659b026be1a2c374707a7c1e1d7f58c6917",
+        "bytes": 2197146,
+        "actualSize": [
+          1536,
+          1024
+        ],
+        "mode": "RGB",
+        "originalPreserved": true
+      },
+      "backgroundKey": "#00FF00",
+      "runtime": {
+        "path": "src/assets/pets/male-king-atlas.png",
+        "sha256": "5b76691f1d466ea5b337d1d08a0641ab9feb1f5251ca01174ed6816943c50be8",
+        "bytes": 600573
+      },
+      "normalization": {
+        "inputSize": [
+          1568,
+          1024
+        ],
+        "sourceCellSize": [
+          392,
+          512
+        ],
+        "cellSize": 384,
+        "baseline": 378,
+        "alphaFloor": 0,
+        "rowSeams": [
+          [
+            0,
+            392,
+            784,
+            1176,
+            1568
+          ],
+          [
+            0,
+            392,
+            784,
+            1176,
+            1568
+          ]
+        ],
+        "sharedHorizontalPadding": 0,
+        "sharedAlphaBounds": [
+          2,
+          16,
+          359,
+          486
+        ],
+        "uniformScale": 0.5808510638297872,
+        "normalizedGroupSize": [
+          207,
+          273
+        ],
+        "cellOffset": [
+          88,
+          105
+        ],
+        "outputSize": [
+          1536,
+          768
+        ],
+        "frameAlphaBounds": [
+          [
+            106,
+            105,
+            262,
+            378
+          ],
+          [
+            103,
+            107,
+            254,
+            378
+          ],
+          [
+            104,
+            106,
+            268,
+            378
+          ],
+          [
+            108,
+            106,
+            263,
+            378
+          ],
+          [
+            110,
+            105,
+            269,
+            378
+          ],
+          [
+            88,
+            131,
+            295,
+            365
+          ],
+          [
+            99,
+            116,
+            281,
+            359
+          ],
+          [
+            117,
+            105,
+            278,
+            378
+          ]
+        ],
+        "sourceAudit": {
+          "frames": 8,
+          "distinctVisibleFrames": 8,
+          "frameSha256": [
+            "b2523e4f73c2ae05bd33e33266365b70228ba8cc299dba2c3f171db491b76e4e",
+            "56089a52bc957dfebd81576c339f7b9b67c5ac27460a1dd9b6066a424f8b5b1e",
+            "903fa4514fcf14ecdb0f45b825aeb604bbfc5583dda3c8ec036deae1fb303130",
+            "cd422d425e1268b3e01acb616f0800803d0315ee4538bb2c123e62a11464e324",
+            "0e233d770aa9d48f9c57155d0b1085be24178d297c156d12e0842a93aa4be585",
+            "f429b8a4debbfa86949b5f42e5ac5da1a722217874609f5c7235153380ffe6a7",
+            "dd685908891d38ed7a25dacf4d689459a019f385a3d88ad72faecd4745448438",
+            "49fc61a9af897105b0dfafd916fce3127b61c2fc38e9685f5b36d20ea2bfedf7"
+          ],
+          "frameAlphaBounds": [
+            [
+              37,
+              20,
+              297,
+              486
+            ],
+            [
+              32,
+              24,
+              284,
+              486
+            ],
+            [
+              34,
+              21,
+              308,
+              485
+            ],
+            [
+              40,
+              21,
+              300,
+              486
+            ],
+            [
+              45,
+              16,
+              309,
+              484
+            ],
+            [
+              2,
+              65,
+              359,
+              460
+            ],
+            [
+              26,
+              39,
+              330,
+              449
+            ],
+            [
+              57,
+              17,
+              325,
+              483
+            ]
+          ],
+          "sharedAlphaBounds": [
+            2,
+            16,
+            359,
+            486
+          ],
+          "fourEdgesAlphaZero": true,
+          "sourceCellSize": [
+            392,
+            512
+          ],
+          "maxFrameVisibleHeight": 468,
+          "visualActionCorrectness": "requires-human-review-hashes-are-not-proof-of-motion"
+        },
+        "artworkNeverUpscaled": true,
+        "registration": "one-shared-union-one-uniform-scale-one-fixed-offset"
+      },
+      "audit": {
+        "frames": 8,
+        "distinctVisibleFrames": 8,
+        "frameSha256": [
+          "495ac6f002e4b428d059de6863009b4dc1b0cf96523b10651d0d4eda6c199a5c",
+          "bc3b0d941caa01a7d622c87507c5a93e612a9f9fb16b58fa340ea08ce9e5df02",
+          "587e1743e120fab24f146c29c20273061b6ef9eccb460e8e388bb45c29a263ea",
+          "58c7cb52ecd54c66d617ce56841725cacadb4a99011a1787e4d64b7f28bdbbb7",
+          "51a8588695556dd7e5b629c054fdb1bd3a9e5eccb572e8e1a759799f8497456a",
+          "97bd97ab64c9ab3e89be701ad0489c06dab91fcbc5d82351a5701912438ac558",
+          "60b93ea23bb19169e8b4c99e17a47aaae2ad06a9ef64401127bda5d6eb9bc095",
+          "2c9b4bb47a7eadf9bf1eb0943f805e3052c0a160914213d0da445d528236e5dc"
+        ],
+        "frameAlphaBounds": [
+          [
+            106,
+            105,
+            262,
+            378
+          ],
+          [
+            103,
+            107,
+            254,
+            378
+          ],
+          [
+            104,
+            106,
+            268,
+            378
+          ],
+          [
+            108,
+            106,
+            263,
+            378
+          ],
+          [
+            110,
+            105,
+            269,
+            378
+          ],
+          [
+            88,
+            131,
+            295,
+            365
+          ],
+          [
+            99,
+            116,
+            281,
+            359
+          ],
+          [
+            117,
+            105,
+            278,
+            378
+          ]
+        ],
+        "sharedAlphaBounds": [
+          88,
+          105,
+          295,
+          378
+        ],
+        "fourEdgesAlphaZero": true,
+        "sourceCellSize": [
+          384,
+          384
+        ],
+        "maxFrameVisibleHeight": 273,
+        "visualActionCorrectness": "requires-human-review-hashes-are-not-proof-of-motion"
+      },
+      "cleanup": {
+        "background": {
+          "method": "edge-connected-sampled-key-family-residue-only",
+          "sampleBoxes": [
+            [
+              0,
+              0,
+              16,
+              16
+            ],
+            [
+              1520,
+              0,
+              1536,
+              16
+            ],
+            [
+              0,
+              1008,
+              16,
+              1024
+            ],
+            [
+              1520,
+              1008,
+              1536,
+              1024
+            ]
+          ],
+          "observedRgbEnvelope": [
+            [
+              0,
+              46
+            ],
+            [
+              228,
+              255
+            ],
+            [
+              0,
+              35
+            ]
+          ],
+          "colorEnvelopePadding": 12,
+          "maxResidualAlphaAllowed": 64,
+          "removedPixels": 528,
+          "maximumRemovedAlpha": 26,
+          "opaqueArtworkRemovalAllowed": false
+        },
+        "isolatedComponents": [],
+        "isolatedRectangles": []
+      },
+      "cleanupOverrides": {
+        "sourceSha256": "17871d35765348745e79c6184e476659b026be1a2c374707a7c1e1d7f58c6917",
+        "reason": "New source reviewed; remove edge-connected corner-sampled green background residue only, preserve artwork and source anchors with verified transparent separators.",
+        "backgroundCleanup": {
+          "sampleBoxes": [
+            [
+              0,
+              0,
+              16,
+              16
+            ],
+            [
+              1520,
+              0,
+              1536,
+              16
+            ],
+            [
+              0,
+              1008,
+              16,
+              1024
+            ],
+            [
+              1520,
+              1008,
+              1536,
+              1024
+            ]
+          ],
+          "colorEnvelopePadding": 12,
+          "maxResidualAlpha": 64
+        },
+        "rowSplitY": 512,
+        "columnSplitsByRow": [
+          [
+            384,
+            768,
+            1152
+          ],
+          [
+            381,
+            768,
+            1152
+          ]
+        ]
+      },
+      "edgeDespill": null,
+      "rowRepartition": {
+        "idealRowSplitY": 512,
+        "actualRowSplitY": 512,
+        "sharedVerticalPadding": 0,
+        "preparedSize": [
+          1536,
+          1024
+        ]
+      },
+      "columnRepartition": {
+        "idealColumnSplits": [
+          384,
+          768,
+          1152
+        ],
+        "actualColumnSplitsByRow": [
+          [
+            384,
+            768,
+            1152
+          ],
+          [
+            381,
+            768,
+            1152
+          ]
+        ],
+        "sharedHorizontalPadding": 4,
+        "preparedSize": [
+          1568,
+          1024
+        ],
+        "originalLocalCoordinatesPreserved": true,
+        "columnAlphaSumPreserved": true,
+        "chosenSeamsFullyTransparent": true
+      },
+      "visualAcceptance": "root-reviewed-light-dark-and-cleanup",
+      "localProcessingReport": "output/imagegen/pet-redraw-20261120/staged/character-king-base/report.json",
+      "previousArtwork": {
+        "prompt": {
+          "path": "docs/conversation-pet-prompts/male-king.txt",
+          "sha256": "ac6209a37e4148d26657e0c77d273ce5ff19d56c22c47ae5a3a830717584756f",
+          "bytes": 5788
+        },
+        "source": {
+          "path": "output/imagegen/male-pets/raw/male-king-source.png",
+          "sha256": "38936f8a2530f3bcd251f298f97e32995acfc63f85e220fdd8db2d7a49e798ba",
+          "bytes": 2246299,
+          "actualSize": [
+            1536,
+            1024
+          ],
+          "mode": "RGB",
+          "originalPreserved": true
+        },
+        "runtime": {
+          "path": "src/assets/pets/male-king-atlas.png",
+          "sha256": "dd1665cf81efb711ac11ea09c33fc60d0039bd9e7f36e8ef4831873c48e9066c",
+          "bytes": 593430
+        },
+        "localProcessingReport": "output/imagegen/male-pets/reports/male-king-normalization.json"
+      },
+      "groundShadowCleanup": [],
+      "redraw": {
+        "date": "2026-11-20",
+        "reason": "Correct extra hands and legs in prior artwork",
+        "model": "gpt-image-2",
+        "toolMode": "user-authorized-imagegen-fallback-cli",
+        "generationHistoryPreserved": true
+      }
+    }
+  ],
+  "validation": {
+    "offlineNegativeAndRegistrationChecks": 12,
+    "installedReadOnlyPixelReconstruction": "passed-all-11",
+    "targetedUnitTests": {
+      "files": 7,
+      "passed": 129,
+      "log": ".cache/male-pet-atlas-final-unit.log"
+    },
+    "targetedBrowserTests": {
+      "passed": 3,
+      "viewports": [
+        320,
+        390,
+        1280
+      ],
+      "coverage": "male selection/refresh/PNG dimensions; all 25 human clicks and input; drag; dark four-frame walk",
+      "log": ".cache/male-pet-atlas-browser.log"
+    },
+    "eslint": "passed-targeted-files",
+    "build": {
+      "result": "passed",
+      "log": ".cache/current-final-build.log"
+    }
+  },
+  "redraws": [
+    {
+      "date": "2026-11-20",
+      "characters": [
+        "character-demonlord",
+        "character-king",
+        "character-knight"
+      ],
+      "newAtlasCount": 3,
+      "newIllustratedFrames": 24,
+      "record": "docs/pet-redraw-20261120.json",
+      "originalElevenRequestGenerationRetained": true
+    }
+  ]
+}
